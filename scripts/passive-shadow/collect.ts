@@ -5,7 +5,7 @@
  *     --provider=tago-direct|tapso-public-api [--api-base=https://tapso-api.vercel.app] \
  *     [--city=39] [--routes=JEB405136521,JEB405136522] [--route-numbers=365] \
  *     [--max-routes=3] [--interval-ms=5000] [--minutes=30] [--max-calls=1080] \
- *     [--out=work/passive-shadow]
+ *     [--out=work/passive-shadow] [--result-file=work/collection-result.json]
  *
  * `tago-direct` reads TAGO through the one `TagoTransitProvider` with
  * TAGO_SERVICE_KEY from the environment (never printed, never written).
@@ -70,7 +70,10 @@ if (recordedPath === "synthetic") log(`--api-base is not ${PRODUCTION_API_ORIGIN
 let provider: TransitProvider;
 let discovery: RouteDiscovery | undefined;
 if (providerPath === "tago-direct") {
-  const tago = new TagoTransitProvider({ serviceKey });
+  const tago = new TagoTransitProvider({
+    serviceKey,
+    onRequest: (entry) => console.error(JSON.stringify({ event: "provider_request", ...entry })),
+  });
   provider = tago;
   discovery = { routes: (city, number) => tago.routes(city, number) };
 } else {
@@ -86,9 +89,15 @@ await mkdir(path.join(directory, "streams"), { recursive: true, mode: 0o700 });
 const preflight = await preflightRoutes({ provider, discovery, cityCode, routeIds, routeNumbers, maxRoutes, maxCalls: Math.min(40, maxCalls) });
 log(`preflight: ${preflight.preflight.map((row) => `${row.routeId}=${row.vehicles ?? `error(${row.error})`}`).join(" ")}`);
 if (preflight.selected.length === 0) {
-  await writeManifest({ stopReason: "NO_ROUTE_WITH_VEHICLES", streams: [], preflight: preflight.preflight, providerCalls: preflight.calls, failedCalls: 0, incidents: [] });
-  log("no route reported an active vehicle; nothing collected");
-  process.exit(4);
+  const failed = preflight.failedCalls > 0;
+  const stopReason = failed ? "PREFLIGHT_PROVIDER_FAILURE" : "NO_ROUTE_WITH_VEHICLES";
+  await writeManifest({
+    stopReason, streams: [], preflight: preflight.preflight,
+    providerCalls: preflight.calls, failedCalls: preflight.failedCalls, incidents: [],
+  });
+  await publishResult();
+  log(stopReason);
+  process.exit(failed ? 5 : 4);
 }
 log(`collecting ${preflight.selected.map((route) => route.routeId).join(",")} for ${minutes} min every ${intervalMs} ms via ${providerPath}`);
 
@@ -109,9 +118,18 @@ const result = await collectPassiveStreams({
   checkpoint: async (streams) => { for (const stream of streams) await writeStream(stream); },
   log: (line) => { if (/calls=\d*0 /.test(line)) log(line); },
 });
-await writeManifest({ ...result, preflight: preflight.preflight, providerCalls: result.providerCalls + preflight.calls });
+await writeManifest({
+  ...result, preflight: preflight.preflight, providerCalls: result.providerCalls + preflight.calls,
+  failedCalls: result.failedCalls + preflight.failedCalls,
+});
+await publishResult();
 log(`done: ${result.stopReason}; ${result.providerCalls + preflight.calls} provider calls (${result.failedCalls} failed); ${result.streams.map((stream) => `${stream.routeId}:${stream.snapshots.length}`).join(" ")}`);
-console.log(directory);
+if (!args.has("result-file")) console.log(directory);
+
+async function publishResult(): Promise<void> {
+  const file = args.get("result-file");
+  if (file) await writeAtomic(path.resolve(file), JSON.stringify({ collectionId }));
+}
 
 async function writeStream(stream: PassiveObservationStream): Promise<void> {
   await writeAtomic(path.join(directory, "streams", `${stream.streamId}.json`), JSON.stringify(stream));
