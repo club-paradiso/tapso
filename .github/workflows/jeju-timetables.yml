@@ -6,7 +6,7 @@ name: Jeju timetable import
 # what changed since the last import (scripts/timetables/build_bundle.py). No
 # secret. Never commits to main:
 # - run by hand on a topic branch, it commits the import to that branch;
-# - weekly from main, it pushes to data/jeju-timetable-refresh and opens a
+# - weekly from main, it publishes a unique snapshot and opens a
 #   draft pull request when anything changed, with the change report as its body.
 # A changed file is never served until that pull request is reviewed and merged;
 # a file the parser refuses or finds contradictory is reported, never forced.
@@ -31,10 +31,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Check for a pending refresh review
+        id: review
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/refresh/propose.sh timetable check
       # Same check as data-source-probe.yml: bus.jeju.go.kr omits its intermediate certificate.
       # Fetch it from the certificate's own CA Issuers URL and use it only if it and the site's
       # certificate verify against the runner's system roots.
       - name: Complete bus.jeju.go.kr's certificate chain (verified against the system roots)
+        if: steps.review.outputs.pending != 'true'
         run: |
           set -euo pipefail
           # The site sometimes does not answer for minutes (2026-10-26 and 2026-11-02 runs
@@ -53,45 +60,47 @@ jobs:
           openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt -untrusted issuer.pem leaf.pem
           cp issuer.pem "$RUNNER_TEMP/bis-intermediate.pem"
           rm -f chain.txt leaf.pem issuer.raw issuer.pem
+      - uses: actions/setup-node@v4
+        if: steps.review.outputs.pending != 'true'
+        with:
+          node-version: 22
       - name: Keep the previous import for the change report
+        if: steps.review.outputs.pending != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/previous"
           cp fixtures/jeju/timetables/bis/*.json "$RUNNER_TEMP/previous/" 2>/dev/null || true
       - name: Download and parse every timetable (one request per second)
+        if: steps.review.outputs.pending != 'true'
         run: python3 scripts/timetables/fetch_jeju_bis.py fixtures/jeju/timetables/bis --intermediate "$RUNNER_TEMP/bis-intermediate.pem"
       - name: Parser tests against the new files, then the bundle and the change report
+        if: steps.review.outputs.pending != 'true'
         run: |
           python3 -m unittest discover -s scripts/timetables -p 'test_*.py'
           python3 scripts/timetables/build_bundle.py --previous "$RUNNER_TEMP/previous/manifest.json"
-      - name: Commit the import
+          node --experimental-strip-types scripts/journey/timetable-views.ts
+          node --experimental-strip-types --test services/api/test/officialTimetable.test.ts services/api/test/timetableViews.test.ts
+          node --experimental-strip-types scripts/release-gates/jeju-v1.ts --check
+      - name: Commit and propose the validated timetable
+        id: publish
+        if: steps.review.outputs.pending != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          REFRESH_PR_MODE: ${{ vars.TRANSIT_REFRESH_PR_MODE }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then git checkout -B data/jeju-timetable-refresh; fi
-          git add fixtures/jeju/timetables/bis services/api/data/jeju-timetables.json artifacts/timetables
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          counts=$(python3 -c 'import json;print(json.load(open("fixtures/jeju/timetables/bis/manifest.json"))["counts"])')
-          git commit -m "timetable: import every bus.jeju.go.kr timetable ($(TZ=Asia/Seoul date +%F)) $counts" -m "Workflow run ${GITHUB_RUN_ID}."
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            git push --force origin HEAD:data/jeju-timetable-refresh
-            # Same silent failure as the catalog refresh (fixed in #204): with Actions not
-            # permitted to create pull requests, refreshes stayed on the branch and the run
-            # stayed green. An existing open PR is fine; any other failure turns the run red.
-            if ! gh pr create --base main --head data/jeju-timetable-refresh --draft \
-              --title "data: refresh Jeju official timetables ($(TZ=Asia/Seoul date +%F))" \
-              --body-file artifacts/timetables/jeju-timetable-census.md; then
-              open=$(gh pr list --head data/jeju-timetable-refresh --base main --state open --json number --jq length || echo 0)
-              if [ "${open}" -gt 0 ]; then
-                echo "a pull request for data/jeju-timetable-refresh is already open; the refresh is on it"
-              else
-                echo "::error title=Timetable refresh not proposed::The refreshed timetables are on data/jeju-timetable-refresh, but no pull request could be opened. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open one from that branch by hand."
-                echo "The refreshed timetables are on \`data/jeju-timetable-refresh\` but no pull request could be opened." >> "$GITHUB_STEP_SUMMARY"
-                exit 1
-              fi
-            fi
+          git add fixtures/jeju/timetables/bis services/api/data/jeju-timetables.json artifacts/timetables fixtures/journey/timetable-views-v1.json artifacts/release-gates/jeju-v1.{json,md}
+          if git diff --cached --quiet; then echo "Timetable output unchanged." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          date_kst=$(TZ=Asia/Seoul date +%F)
+          git commit -m "timetable: import Jeju official timetables ($date_kst)" -m "Workflow run $GITHUB_RUN_ID."
+          if [[ "$GITHUB_REF_NAME" == main ]]; then
+            bash scripts/refresh/propose.sh timetable publish "data: refresh Jeju official timetables ($date_kst)" artifacts/timetables/jeju-timetable-census.md
           else
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
           fi
+      - name: Summarize a failed refresh
+        if: failure()
+        run: |
+          echo "::error title=Transit refresh failed::Check the failed stage above. A failed run does not update production."
+          echo "Refresh failed. Check the failed step for source access, validation, branch publication or PR creation." >> "$GITHUB_STEP_SUMMARY"
