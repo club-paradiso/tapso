@@ -222,6 +222,10 @@ jobs:
       - run: python3 -m unittest discover -s scripts/timetables -p 'test_*.py'
       - name: Release gates the repository decides (docs/exec-plans/JEJU_PRODUCTION_V1.md)
         run: node --experimental-strip-types scripts/release-gates/jeju-v1.ts --check
+      - name: Generated release-gate evidence matches the checked-in record
+        run: git diff --exit-code -- artifacts/release-gates/jeju-v1.json artifacts/release-gates/jeju-v1.md
+      - name: Refresh publication contract (synthetic Git and GitHub CLI)
+        run: bash scripts/refresh/test-propose.sh
       - name: Stop crosswalk table matches the committed audit
         run: node --experimental-strip-types scripts/crosswalk/jeju-stop-crosswalk.ts --check
 

@@ -11,8 +11,8 @@ name: Jeju transit catalog
 #   (순환버스 are late-night routes, 22:00-23:40 KST, shorter than a full probe).
 #   "onlyRoutes": "900,910" with "passes" (1-12) and "passEverySeconds" (60-900) probes only
 #   those route numbers, repeatedly, for routes TAGO gives no type and that run a few trips a day.
-# - Weekly on main, it refreshes onto the branch data/jeju-catalog-refresh and
-#   opens a pull request when the catalog changed. It never commits to main.
+# - Weekly on main, it refreshes the catalog and
+#   publishes a unique snapshot and proposes it for review. It never commits to main.
 on:
   push:
     paths:
@@ -35,19 +35,18 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+      - name: Check for a pending refresh review
+        id: review
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/refresh/propose.sh catalog check
       - uses: actions/setup-node@v4
+        if: steps.review.outputs.pending != 'true'
         with:
           node-version: 22
-      - name: Pick the branch the result goes to
-        id: target
-        run: |
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            echo "branch=data/jeju-catalog-refresh" >> "$GITHUB_OUTPUT"
-            git checkout -B data/jeju-catalog-refresh
-          else
-            echo "branch=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
       - name: Read the request
+        if: steps.review.outputs.pending != 'true'
         id: request
         run: |
           node -e '
@@ -63,29 +62,10 @@ jobs:
             out.write(`probe_only=${probeOnly}\nlive=${probeOnly || r.live === true}\nfirst_type=${firstType}\nonly_routes=${onlyRoutes}\npasses=${passes}\npass_every=${every}\n`);
           '
       - name: Build the catalog (paced, read-only)
-        if: steps.request.outputs.probe_only != 'true'
+        if: steps.review.outputs.pending != 'true' && steps.request.outputs.probe_only != 'true'
         run: node --experimental-strip-types scripts/catalog/build-jeju-catalog.ts
-      - name: Commit the catalog before the slower probe
-        if: steps.request.outputs.probe_only != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET: ${{ steps.target.outputs.branch }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add services/api/data/jeju-transit-catalog.json artifacts/route-coverage
-          if git diff --cached --quiet; then echo "catalog unchanged"; exit 0; fi
-          version=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("services/api/data/jeju-transit-catalog.json","utf8")).catalogVersion)')
-          git commit -m "data: Jeju transit catalog ${version} ($(TZ=Asia/Seoul date +%F))" -m "Workflow run ${GITHUB_RUN_ID}."
-          if [ "${GITHUB_REF_NAME}" != "main" ]; then
-            for attempt in 1 2 3; do
-              git pull --rebase origin "${TARGET}" && git push origin "HEAD:${TARGET}" && break
-              sleep $((attempt * 5))
-            done
-          fi
       - name: Probe every variant's live endpoint (counts only, no vehicle number)
-        if: steps.request.outputs.live == 'true'
+        if: steps.review.outputs.pending != 'true' && steps.request.outputs.live == 'true'
         env:
           FIRST_TYPE: ${{ steps.request.outputs.first_type }}
           ONLY_ROUTES: ${{ steps.request.outputs.only_routes }}
@@ -100,6 +80,7 @@ jobs:
             node --experimental-strip-types scripts/catalog/build-jeju-catalog.ts --probe-only
           fi
       - name: Production-readiness audit (offline, from the files just written)
+        if: steps.review.outputs.pending != 'true'
         run: |
           if [ -f scripts/route-coverage/production-readiness.ts ]; then
             node --experimental-strip-types scripts/route-coverage/production-readiness.ts
@@ -108,41 +89,41 @@ jobs:
           if [ -f scripts/route-coverage/live-coverage.ts ]; then
             node --experimental-strip-types scripts/route-coverage/live-coverage.ts
           fi
-      - name: Commit the result
+      - name: Validate the catalog, derived artifacts and release gates
+        if: steps.review.outputs.pending != 'true'
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test services/api/test/transitCatalog.test.ts
+          node --experimental-strip-types scripts/crosswalk/jeju-stop-crosswalk.ts
+          node --experimental-strip-types scripts/crosswalk/jeju-stop-crosswalk.ts --check
+          node --experimental-strip-types scripts/route-coverage/live-coverage.ts --check
+          node --experimental-strip-types scripts/release-gates/jeju-v1.ts --check
+      - name: Commit and propose the validated catalog
+        id: publish
+        if: steps.review.outputs.pending != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET: ${{ steps.target.outputs.branch }}
+          REFRESH_PR_MODE: ${{ vars.TRANSIT_REFRESH_PR_MODE }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add services/api/data/jeju-transit-catalog.json artifacts/route-coverage
-          if [ -f services/api/data/jeju-live-coverage.json ]; then git add services/api/data/jeju-live-coverage.json; fi
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          version=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("services/api/data/jeju-transit-catalog.json","utf8")).catalogVersion)')
-          git commit -m "data: Jeju transit catalog ${version} ($(TZ=Asia/Seoul date +%F))" -m "Workflow run ${GITHUB_RUN_ID}."
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            git push --force origin "HEAD:${TARGET}"
-            # A refresh nobody is asked to review never reaches main: from 2026-10-11 to
-            # 2026-11-09 every weekly run stayed green while `gh pr create` failed with
-            # "GitHub Actions is not permitted to create or approve pull requests".
-            # An existing open PR is fine; any other failure turns the run red.
-            if ! gh pr create --base main --head "${TARGET}" --draft \
-              --title "data: refresh the Jeju transit catalog (${version})" \
-              --body "Weekly catalog refresh from workflow run ${GITHUB_RUN_ID}. Review artifacts/route-coverage/jeju-production-readiness.md for added, removed and changed variants before merging."; then
-              open=$(gh pr list --head "${TARGET}" --base main --state open --json number --jq length || echo 0)
-              if [ "${open}" -gt 0 ]; then
-                echo "a pull request for ${TARGET} is already open; the refresh is on it"
-              else
-                echo "::error title=Catalog refresh not proposed::The refreshed catalog is on ${TARGET}, but no pull request could be opened. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open one from ${TARGET} by hand."
-                echo "The refreshed catalog (${version}) is on \`${TARGET}\` but no pull request could be opened." >> "$GITHUB_STEP_SUMMARY"
-                exit 1
-              fi
-            fi
+          git add services/api/data/jeju-transit-catalog.json services/api/data/jeju-live-coverage.json artifacts/route-coverage artifacts/jeju-stop-crosswalk/summary.json packages/transit-core/Sources/TapsoTransit/JejuStopCrosswalkData.swift artifacts/release-gates/jeju-v1.{json,md}
+          if git diff --cached --quiet; then echo "Catalog output unchanged." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          version=$(node -p 'require("./services/api/data/jeju-transit-catalog.json").catalogVersion')
+          git commit -m "data: Jeju transit catalog $version" -m "Workflow run $GITHUB_RUN_ID."
+          if [[ "$GITHUB_REF_NAME" == main ]]; then
+            git show "$GITHUB_SHA:services/api/data/jeju-transit-catalog.json" > "$RUNNER_TEMP/previous-catalog.json"
+            {
+              printf '%s\n\n' "Workflow run $GITHUB_RUN_ID. Review discovery, live probes, crosswalk and release gates before merging."
+              node --experimental-strip-types scripts/catalog/refresh-review.ts "$RUNNER_TEMP/previous-catalog.json" services/api/data/jeju-transit-catalog.json
+            } > "$RUNNER_TEMP/catalog-review.md"
+            bash scripts/refresh/propose.sh catalog publish "data: refresh Jeju transit catalog ($version)" "$RUNNER_TEMP/catalog-review.md"
           else
-            for attempt in 1 2 3; do
-              git pull --rebase origin "${TARGET}" && git push origin "HEAD:${TARGET}" && exit 0
-              sleep $((attempt * 5))
-            done
-            exit 1
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
           fi
+      - name: Summarize a failed refresh
+        if: failure()
+        run: |
+          echo "::error title=Transit refresh failed::Check the failed stage above. A failed run does not update production."
+          echo "Refresh failed. Check the failed step for source access, validation, branch publication or PR creation." >> "$GITHUB_STEP_SUMMARY"
