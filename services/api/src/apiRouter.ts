@@ -12,6 +12,8 @@
  *    one fails closed instead of treating receipt time as freshness.
  */
 
+import { randomBytes } from "node:crypto";
+import { isIP } from "node:net";
 import type { MatchRequest } from "./domain.ts";
 import { matchVehicle } from "./matching.ts";
 import { analyzeRideCapture, classifyTopology, RideCaptureInputError, type RideCapture } from "./rideCapture.ts";
@@ -27,7 +29,7 @@ import { SessionCreateBudgetError, type SessionCreateBudget } from "./sessionCre
 import { parseFeedback, type FeedbackStore } from "./feedbackStore.ts";
 import { maskClientAddress } from "./rateLimit.ts";
 import { TtlCache } from "./ttlCache.ts";
-import { logEvent, sessionRef } from "./observability.ts";
+import { logEvent, safeTransitLogId, sessionRef } from "./observability.ts";
 import type { LiveActivityPusher } from "./liveActivityPusher.ts";
 import type { ProviderHealth } from "./providerHealth.ts";
 import { TAGO_CADENCE_POLICY_V1 } from "./sourceFreshness.ts";
@@ -114,6 +116,7 @@ const TIMETABLE_ROUTE_PATTERN = /^[0-9]{1,4}(?:-[0-9]{1,2})?$/;
 /** Route numbers with more variants than this are not read live in one request (cost bound). */
 const OPERATING_STATUS_MAX_VARIANTS = 12;
 const TIMEPOINT_PATTERN = /^[0-9A-Za-z가-힣 ().·,-]{1,40}$/;
+const LOGGED_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type LogLevel = "info" | "warn" | "error";
@@ -238,6 +241,7 @@ export function createTransitApiHandler(dependencies: TransitApiDependencies): T
       return preflight(config, resolved, cors);
     }
 
+    const requestId = randomBytes(12).toString("base64url");
     let cache = "none";
     let response: Response;
     try {
@@ -255,20 +259,22 @@ export function createTransitApiHandler(dependencies: TransitApiDependencies): T
       cache = result.cache ?? "none";
       response = withHeaders(result.response, cors);
     } catch (error) {
-      response = withHeaders(errorResponse(error, log), cors);
+      response = withHeaders(errorResponse(error, log, requestId), cors);
     }
 
     const status = response.status;
+    const address = clientAddress(request, context);
     log(status >= 500 ? "error" : "info", "transit_api_request", {
-      route: resolved ? resolved.route : "unknown",
-      path,
-      method: request.method,
+      // The resolved category is a server-owned route label, including for an unknown path.
+      route: resolved?.route ?? "unknown",
+      requestId,
+      method: LOGGED_METHODS.has(request.method) ? request.method : "OTHER",
       status,
       cache,
       provider: config.transitProvider,
       durationMs: Date.now() - startedAt,
-      client: maskClientAddress(clientAddress(request, context)),
-      ...safeQueryFields(url),
+      client: maskClientAddress(isIP(address) ? address : "unknown"),
+      ...safeQueryFields(resolved?.route, url),
     });
     return response;
   };
@@ -1308,15 +1314,15 @@ function safeUrl(value: string): URL | undefined {
 }
 
 /** Only official public identifiers are logged; never a credential or a query blob. */
-function safeQueryFields(url: URL | undefined): LogFields {
-  if (!url) return {};
+function safeQueryFields(route: Route | undefined, url: URL | undefined): LogFields {
+  if (!url || !route || route.startsWith("session_") || route.startsWith("operator_")) return {};
   const fields: LogFields = {};
   const cityCode = url.searchParams.get("cityCode");
   const routeId = url.searchParams.get("routeId");
   const routeNumber = url.searchParams.get("routeNo");
   if (cityCode && CITY_CODE_PATTERN.test(cityCode)) fields.cityCode = cityCode;
-  if (routeId && ROUTE_ID_PATTERN.test(routeId)) fields.routeId = routeId;
-  if (routeNumber && ROUTE_NUMBER_PATTERN.test(routeNumber)) fields.routeNo = routeNumber;
+  if (routeId && ROUTE_ID_PATTERN.test(routeId)) fields.routeId = safeTransitLogId(routeId);
+  if (routeNumber && ROUTE_NUMBER_PATTERN.test(routeNumber)) fields.routeNo = safeTransitLogId(routeNumber);
   return fields;
 }
 
@@ -1369,12 +1375,14 @@ const STATUS_BY_CODE: Record<string, number> = {
 function errorResponse(
   error: unknown,
   log: (level: LogLevel, event: string, fields: LogFields) => void,
+  requestId: string,
 ): Response {
-  const code = error && typeof error === "object" && "code" in error ? String((error as ApiError).code) : "INTERNAL_ERROR";
+  const reportedCode = error && typeof error === "object" && "code" in error ? (error as ApiError).code : undefined;
+  const code = typeof reportedCode === "string" && Object.hasOwn(STATUS_BY_CODE, reportedCode)
+    ? reportedCode : "INTERNAL_ERROR";
   const status = STATUS_BY_CODE[code] ?? 500;
-  // Only messages this service wrote are published. An unexpected throw could
-  // carry upstream detail, so it is logged and answered generically.
-  const message = status >= 500 && !(code in STATUS_BY_CODE)
+  // Unexpected exceptions can carry request data in messages, causes and metadata.
+  const message = code === "INTERNAL_ERROR"
     ? "internal error"
     : error instanceof Error
       ? error.message
@@ -1382,7 +1390,7 @@ function errorResponse(
   if (status >= 500) {
     log("error", "transit_api_unhandled", {
       code,
-      message: error instanceof Error ? error.message : "unknown error",
+      requestId,
     });
   }
   const headers: Record<string, string> = { "cache-control": "no-store" };

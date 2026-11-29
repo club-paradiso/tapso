@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTransitApiHandler, normalizePath, type TransitApiHandler } from "../src/apiRouter.ts";
+import { createTransitApiHandler, normalizePath, type TransitApiDependencies, type TransitApiHandler } from "../src/apiRouter.ts";
 import { readTransitApiConfig, type ServerEnv } from "../src/apiConfig.ts";
 import { CachedTransitProvider } from "../src/cachedTransitProvider.ts";
 import { JourneySessionCoordinator } from "../src/journeySession.ts";
@@ -74,7 +74,7 @@ type Harness = {
 
 function harness(
   env: ServerEnv = {},
-  overrides: { discoveryFailure?: Error; demonstratedReadiness?: ReadinessLevel; liveActivityPush?: boolean; sessionCreateBudget?: SessionCreateBudget } = {},
+  overrides: { discoveryFailure?: Error; demonstratedReadiness?: ReadinessLevel; liveActivityPush?: boolean; sessionCreateBudget?: SessionCreateBudget; log?: TransitApiDependencies["log"] } = {},
 ): Harness {
   const config = readTransitApiConfig(
     { TAGO_SERVICE_KEY: "synthetic-key", ...env },
@@ -115,7 +115,7 @@ function harness(
       : undefined,
     ...(overrides.liveActivityPush ? { liveActivityPush: { enabled: true, environment: "development" } } : {}),
     ...(overrides.sessionCreateBudget ? { sessionCreateBudget: overrides.sessionCreateBudget } : {}),
-    log: () => {},
+    log: overrides.log ?? (() => {}),
   });
   return { handler, upstream, discoveryCalls };
 }
@@ -418,6 +418,54 @@ test("an enabled session withholds automatic tracking while freshness is unknown
 
   const badId = await get(handler, "/v1/sessions/not%2Fa%2Fvalid%20id");
   assert.equal(badId.status, 400);
+});
+
+test("session logging allowlists request and error metadata across direct and rewritten routes", async (t) => {
+  const events: Array<[string, unknown]> = [];
+  const { handler, upstream } = harness({ TRANSIT_SESSIONS_ENABLED: "true" }, {
+    liveActivityPush: true,
+    log: (_level, event, fields) => events.push([event, fields]),
+  });
+  const info = t.mock.method(console, "info", (_line: string) => {});
+  const created = await postJson(handler, "/v1/sessions", {
+    routeId: ROUTE, cityCode: CITY, boardingStopSequence: 1, destinationStopSequence: 3,
+  });
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  const token = "ab".repeat(32);
+  const malformed = "synthetic%2Fprivate";
+  assert.equal((await get(handler, `/v1/sessions/${id}`)).status, 200);
+  assert.equal((await get(handler, `/api/v1/session?sessionId=${id}&routeId=${id}`)).status, 200);
+  assert.equal((await postJson(handler, `/v1/sessions/${id}/confirm`, { vehicleId: "제주70자1234" })).status, 200);
+  assert.equal((await get(handler, `/api/v1/session-live-activity?sessionId=${id}`, {
+    method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ pushToken: token }),
+  })).status, 200);
+  assert.equal((await get(handler, `/v1/sessions/${malformed}`)).status, 400);
+  assert.equal((await get(handler, `/v1/sessions/${id}/unrecognized`)).status, 404);
+  assert.equal((await get(handler, `/v1/vehicles?cityCode=39&routeId=${ROUTE}`)).status, 200);
+  upstream.vehicleFailure = Object.assign(new Error(`private upstream detail ${id} ${token}`), {
+    code: id, metadata: { session: { id, token } },
+  });
+  const failed = await get(handler, "/v1/vehicles?cityCode=39&routeId=JEB123456789");
+  assert.equal(failed.status, 500);
+  assert.equal((await get(handler, `/v1/sessions/${id}`, { method: "DELETE" })).status, 204);
+  assert.equal((await get(handler, `/v1/sessions/${id}`)).status, 404);
+
+  const serialized = JSON.stringify([events, info.mock.calls.map((call) => call.arguments)]);
+  for (const value of [id, token, malformed, "private upstream detail", "metadata"]) {
+    assert.ok(!serialized.includes(value), "private request and exception content is omitted");
+  }
+  assert.match(serialized, /session_confirm/);
+  assert.match(serialized, /session_live_activity/);
+  assert.match(serialized, /session_end/);
+  assert.match(serialized, /INTERNAL_ERROR/);
+  assert.match(serialized, new RegExp(sessionRef(id)));
+  const requestLogs = events.filter(([event]) => event === "transit_api_request");
+  assert.ok(requestLogs.some(([, entry]) => (entry as Record<string, unknown>).routeId === ROUTE));
+  const [, errorLog] = events.find(([event]) => event === "transit_api_unhandled")!;
+  assert.ok(requestLogs.some(([, entry]) =>
+    (entry as Record<string, unknown>).requestId === (errorLog as Record<string, unknown>).requestId));
+  assert.equal(typeof (errorLog as Record<string, unknown>).requestId, "string");
 });
 
 test("explicit confirmation stays degraded when the row's receipt is outside the evidence window", async () => {
