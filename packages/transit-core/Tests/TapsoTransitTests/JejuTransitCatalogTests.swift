@@ -97,6 +97,20 @@ final class JejuTransitCatalogTests: XCTestCase {
         XCTAssertTrue(loop.options.allSatisfy { $0.twin == nil })
     }
 
+    func testDifferentRouteNumbersSharingOrderedPolesRemainSeparate() throws {
+        let original = catalog()
+        let parallel = JejuTransitCatalog.Route(routeId: "SYN-X", routeNo: "999", stops: [9, 6, 5])
+        let index = DestinationSearchIndex(catalog: .init(catalogVersion: original.catalogVersion,
+            generatedAt: original.generatedAt, stops: original.stops, routes: original.routes + [parallel]))
+        let place = try XCTUnwrap(index.search("합성오일장").first)
+        let options = index.routeOptions(to: place).flatMap(\.options)
+        let shared = options.filter { $0.route.routeNo == "510" }
+        XCTAssertEqual(shared.count, 2)
+        XCTAssertTrue(shared.allSatisfy { $0.otherRouteNumbersWithSameStops == ["999"] })
+        XCTAssertEqual(options.first { $0.route.routeId == "SYN-X" }?.otherRouteNumbersWithSameStops, ["510"])
+        XCTAssertTrue(options.filter { $0.route.routeNo == "440" }.allSatisfy { $0.otherRouteNumbersWithSameStops.isEmpty })
+    }
+
     func testAStopVisitedTwiceOffersEachVisitWithTheProviderSequence() throws {
         let index = DestinationSearchIndex(catalog: catalog())
         let market = try XCTUnwrap(index.places.first { $0.name == "합성오일장" })

@@ -138,3 +138,9 @@ test("a session on a never-observed route says so; any other session does not", 
   const observed = await (await create("SYN-910-A")).json();
   assert.equal(observed.liveCoverage, undefined);
 });
+
+test("replayed collection windows cannot establish repeated absence", () => {
+  const windows = probes(2, 2);
+  const replayed = Array.from({ length: 10 }, (_, i) => windows[i % 2]!);
+  assert.deepEqual(computeLiveCoverage(catalog(), replayed).neverObserved, {});
+});

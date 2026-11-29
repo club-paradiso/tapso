@@ -140,6 +140,8 @@ public struct DestinationRouteOption: Hashable, Sendable, Identifiable {
     /// the same stops under more than one route ID (2026-10-03 catalog: 32 such pairs).
     /// Their buses report on their own route ID, so the rider must see they are distinct.
     public var twin: Twin? = nil
+    /// Other posted route numbers sharing this exact ordered list of boarding poles.
+    public var otherRouteNumbersWithSameStops: [String] = []
 
     public struct Twin: Hashable, Sendable {
         /// 1-based, in provider route ID order: stable across catalog builds of the same data.
@@ -161,7 +163,12 @@ public struct DestinationSearchIndex: Sendable {
     public let places: [DestinationPlace]
     private let keys: [(normalized: String, initials: String)]
 
+    private let numbersByStopList: [[Int]: Set<String>]
+
     public init(catalog: JejuTransitCatalog) {
+        var numbers: [[Int]: Set<String>] = [:]
+        for route in catalog.routes { numbers[route.stops, default: []].insert(route.routeNo) }
+        numbersByStopList = numbers
         self.catalog = catalog
         var byName: [String: [Int]] = [:]
         for (index, stop) in catalog.stops.enumerated() {
@@ -267,7 +274,15 @@ public struct DestinationSearchIndex: Sendable {
         }
         let grouped = Dictionary(grouping: options, by: { $0.route.routeNo })
         return grouped
-            .map { routeNo, list in DestinationRouteGroup(routeNo: routeNo, options: disambiguate(list.sorted(by: Self.optionOrder))) }
+            .map { routeNo, list in
+                let variants = disambiguate(list.sorted(by: Self.optionOrder)).map { option in
+                    var annotated = option
+                    annotated.otherRouteNumbersWithSameStops = (numbersByStopList[option.route.stops] ?? [])
+                        .filter { $0 != routeNo }.sorted(by: Self.routeNumberOrder)
+                    return annotated
+                }
+                return DestinationRouteGroup(routeNo: routeNo, options: variants)
+            }
             .sorted { Self.routeNumberOrder($0.routeNo, $1.routeNo) }
     }
 

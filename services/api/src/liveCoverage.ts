@@ -91,7 +91,7 @@ export function computeLiveCoverage(catalog: CatalogRoutes, history: readonly Li
   const neverObserved: Record<string, NeverObservedEntry> = {};
   for (const routeNo of [...moments.keys()].sort()) {
     if (seen.has(routeNo)) continue;
-    const at = moments.get(routeNo)!.slice().sort();
+    const at = [...new Set(moments.get(routeNo)!)].sort();
     const days = new Set(at.map(koreanDay)).size;
     if (at.length < LIVE_COVERAGE_CRITERION.minimumProbes || days < LIVE_COVERAGE_CRITERION.minimumDays) continue;
     neverObserved[routeNo] = { probes: at.length, days, since: at[0]!, until: at.at(-1)! };
