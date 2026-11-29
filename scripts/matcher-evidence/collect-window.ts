@@ -44,7 +44,9 @@ try {
       throw new Error("collector result does not match the exit status or requested real provider");
     }
     Object.assign(attempt, result, { directory: undefined });
-    if (result.status === "NO_RUNNING_SAMPLE" && index !== 0) continue;
+    // A complete public window may take 60 minutes. Only an empty preflight
+    // leaves enough time for a fallback inside the 100-minute workflow budget.
+    if (child.status === 4 && index !== 0) continue;
     if (result.status === "NO_RUNNING_SAMPLE") {
       console.log("::notice title=No live evidence::No active sample in the bounded collection windows.");
     } else if (result.status !== "USABLE") {

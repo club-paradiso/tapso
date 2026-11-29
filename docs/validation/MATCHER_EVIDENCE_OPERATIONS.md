@@ -1,6 +1,6 @@
 # Matcher evidence operations
 
-The scheduled collection reads one bounded window and can try pool 0 once after a verified no-sample result. Schedule slots are spread across morning, midday and evening in Korea. Direct collection uses a six-second cadence so the 30-minute, three-route window leaves capacity for preflight and stop lists under the existing call ceiling. Check the actual run time when comparing a no-sample result to vehicle activity.
+The scheduled collection reads one bounded window and can try pool 0 once after a verified no-sample preflight. A completed empty window ends the run, so fallback cannot overrun the job budget. Schedule slots are spread across morning, midday and evening in Korea. Direct collection uses a six-second cadence so the 30-minute, three-route window leaves capacity for preflight and stop lists under the existing call ceiling. Check the actual run time when comparing a no-sample result to vehicle activity.
 
 Each attempt ends in an atomic result file with a collection ID. The workflow resolves that ID inside its raw collection root and verifies the manifest, stream integrity and hashes before replay. The sanitized status artifact records the code commit, catalog version, collection ID, result, call counts and raw-tree hash. A missed or empty window provides no matcher validation. Provider failure, interruption, budget exhaustion, corrupt output and evaluation failures are visible in the job.
 
