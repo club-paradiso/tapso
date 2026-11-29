@@ -35,7 +35,7 @@ What the app deliberately does not do: automatic bus selection (the rider confir
 | Swift core | `packages/transit-core` (`TapsoTransit`) | no SwiftUI; ride guidance (`RideGuidancePolicy`), ride state (`RideSession`, see `JOURNEY_STATE_MACHINE.md`), freshness, last bus (`LastBus` + `SafeReturn`), past-the-stop rescue (`PassedStopRescue` + `Rescue`), NightGuard decoding, catalog search, screenshot import, the hybrid position engine (off), and a demo-only matcher |
 | Transit API | `services/api` | Vercel function `tapso-api`; TAGO adapter, sessions (Upstash), the matcher `directed-route-progress-v1`, timetables, NightGuard, operating status |
 | Website | `apps/web` | marketing site and waitlist, not the product |
-| Data | `services/api/data/` | catalog `c9eacac26d848f6a` (built 2026-11-08: 991 variants, 4,338 stops, 250 route numbers); timetable bundle downloaded 2026-11-05 (`OFFICIAL_DATED`) |
+| Data | `services/api/data/` | catalog and official timetable versions are reported under `/health` → `staticData`. Repository evidence is recorded in [release gates](../artifacts/release-gates/jeju-v1.md) |
 | Design | `design/tokens/tokens.json`, `docs/beta/DESIGN_DIRECTION.md`; Figma file `kkx04GvqOzHje7Dw5ikO9X` | Design System V3 "basalt"; mint means observed data only (`scripts/ios/check_colour_semantics.py`) |
 
 API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/routes`, `/v1/stops`, `/v1/vehicles`, `/v1/catalog`, `/v1/places`, `/v1/route-info`, `/v1/timetables`, `/v1/night-guard`, `/v1/operating-status`, `/v1/sessions`, `/v1/session`, `/v1/session-confirm`, `/v1/session-live-activity`, `/v1/matches`, `/v1/feedback`, and `/operator/*` (token-protected).
@@ -67,7 +67,7 @@ The Swift copies of the first two, an unused `JourneyStateMachine`, and the neve
 ## 5. Open decisions for the owner
 
 1. **The app-wide control tint is still mint** (`TapsoRootView` `.tint(mintDeep)`, primary buttons), so controls read as "live" too. Keep, or move controls to a neutral or brand colour.
-2. **GitHub Actions may not open pull requests** in this repository, so the weekly catalog and timetable refreshes fail until Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" is enabled.
+2. **Transit refresh reviews are owner-gated.** The last verified catalog and timetable refresh runs published branches but GitHub denied draft PR creation. Check each workflow summary for the publication and review state.
 3. **Figma drift:** the `TrustBadge / V2` component, the NightGuard placement on `09 Return / Rescue`, the mint home tiles and the live badge still show the old design.
 4. **The website** (`apps/web`) still draws a `TrustBadge` in its mock app screens, a badge the app does not have. Its 7 strings (`trust.vehicle.*`, `trust.data.*`) are kept in the iOS tables only because the website quotes them; drop both together.
 

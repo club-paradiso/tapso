@@ -100,27 +100,24 @@ the app's own policy), and ActivityKit keeps the newer timestamp.
 What this does not claim: continuous device-side computation after suspension
 (none exists), or that a pushed update has reached a device (milestone 6).
 
-## 3b. Owner setup for APNs (code side complete; needs the paid Apple team)
+## 3b. Owner activation checklist (Directive 02-C)
 
-1. Apple Developer → Certificates, Identifiers & Profiles → Keys → create an
-   **Apple Push Notifications service (APNs)** key; download the `.p8` once.
-   Note the **Key ID** (10 characters) and the **Team ID**.
-2. Identifiers → `com.lucanomics.tapso` → enable **Push Notifications**.
-   Regenerate the development provisioning profile; add the
-   `aps-environment` entitlement to the app target (`development` for a
-   debug install, `production` for TestFlight).
-3. Vercel project `tapso-api`, Production environment, five variables:
-   `APNS_TEAM_ID`, `APNS_KEY_ID`, `APNS_BUNDLE_ID=com.lucanomics.tapso`,
-   `APNS_ENVIRONMENT` (`development` for a Debug install from Xcode,
-   `production` for TestFlight / App Store) and `APNS_PRIVATE_KEY` (the `.p8`
-   file's contents, marked Sensitive; newlines may be written as `\n`).
-   Redeploy. `/health` → `liveActivityPush.enabled: true` with the
-   environment; the app then asks ActivityKit for a push token and registers
-   it, and the collector's ticker starts calling the tick route on its own.
-4. Nothing to change on Railway: the ticker reads `/health` and switches
-   itself on.
-5. Rollback: delete the five variables; the ticker falls back to probing
-   `/health` every five minutes and stops calling the tick route.
+1. In Apple Developer → Certificates, Identifiers & Profiles, enable Push Notifications for the app identifier `com.lucanomics.tapso` (the `Tapso` target in `apps/ios/project.yml`). Confirm the signed app carries the matching `aps-environment` entitlement. The repository enables `NSSupportsLiveActivities`; the signed push entitlement and provisioning still need device verification.
+2. Under Keys, provision an APNs signing key authorized for that app, team and environment. Keep the downloaded `.p8` in the approved secret store. Prefer an environment-specific key with the narrowest applicable topic scope supported by Apple.
+3. Configure a Vercel Preview scope with the sandbox key and an isolated session namespace for a development-signed physical iPhone. For a TestFlight or App Store build use the production APNs environment. Apple chooses the token environment at signing time. Activate the Vercel Production settings only after owner approval.
+
+| Variable | Value validated by `services/api/src/apns.ts` |
+|---|---|
+| `APNS_KEY_ID` | 10 uppercase letters or digits, from the APNs key |
+| `APNS_TEAM_ID` | 10 uppercase letters or digits, from the Apple team |
+| `APNS_BUNDLE_ID` | `com.lucanomics.tapso` for TAPSO; the parser checks bundle ID syntax |
+| `APNS_ENVIRONMENT` | `development` → `api.sandbox.push.apple.com`; `production` → `api.push.apple.com` |
+| `APNS_PRIVATE_KEY` | Sensitive variable containing the P-256 `.p8` PEM text. Literal newlines and escaped newlines are supported |
+
+4. Redeploy the intended environment. Read `/health` and confirm `liveActivityPush.enabled` and the environment. A missing or invalid value leaves push disabled and reports only the setting names under `missing`. A successful health check confirms parsing. Verify push registration, a suspended-app update, and ride end on a physical iPhone using the protocol in [DEVICE_TEST_PLAN.md](../DEVICE_TEST_PLAN.md). Verify the Railway collector health and ticker status; it polls the API and starts or stops ticks according to API capability. APNs signing material belongs only in the API environment.
+5. To roll back, return to the last verified deployment with push disabled or remove the APNs settings from the affected scope and redeploy. Check API health for disabled push and collector health for its transition back to capability polling.
+
+Apple references are [Establishing a token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns) and [Sending notification requests to APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns).
 
 ## 4. Decisions
 

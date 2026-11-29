@@ -72,7 +72,7 @@ swift test --package-path packages/transit-core   # macOS / CI only
 
 ## 7. Risks and next action
 
-- Risk: the timetable bundle (2026-11-05) goes stale after 2027-02-03 → every NightGuard entry `unknown`. The release gate now warns after 2027-01-04 and errors once stale. Next action: dispatch `jeju-timetables.yml` before then.
+- Risk: the timetable bundle (2026-11-05) goes stale after 2027-02-03 → every NightGuard entry `unknown`. The check emits a warning after 2027-01-04 and an error annotation after the stale cutoff. Timetable age alone does not change the release-gate process exit status. Next action: dispatch `jeju-timetables.yml` before then.
 - Risk: the weekly catalog refresh fails red until the owner enables "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General).
 - Risk: TAGO's burst limit is unknown; 4 concurrent requests per instance is `ASSUMED`. Next action: read production function logs (blocked from the agent environment: Vercel connector 403).
 - Resolved 2026-11-17: route 900 (동복리마을버스) reported a bus to TAGO in 5 of 12 weekday passes, after 0 in 14 probes on 2026-11-09/10. Why it was silent on those days is `UNKNOWN`.

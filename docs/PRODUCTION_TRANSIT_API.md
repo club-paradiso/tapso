@@ -249,8 +249,8 @@ ever returned, logged, or placed in a URL a client can see.
 | `TRANSIT_DISCOVERY_TTL_MS` | no | `21600000` (6 h) | City and route-number discovery cache window |
 | `TRANSIT_RATE_LIMIT_PER_MINUTE` | no | `120` | Per-caller burst limit; `0` disables |
 | `TRANSIT_ALLOWED_ORIGINS` | no | empty | Comma-separated absolute origins allowed by CORS |
-| `TRANSIT_SESSIONS_ENABLED` | no | `true` locally or with the `redis` store; `false` on Vercel with the `memory` store | Whether the three session routes answer (see *Sessions*) |
-| `TRANSIT_SESSION_STORE` | no | `memory` | `memory` (one process) or `redis` (Upstash Redis over its REST API). `redis` without both Upstash variables, or any other value, is refused at boot rather than falling back to memory |
+| `TRANSIT_SESSIONS_ENABLED` | no | `true` locally or with the `redis` store; `false` on Vercel with the `memory` store | Whether the session routes answer (see *Sessions*) |
+| `TRANSIT_SESSION_STORE` | no | `memory` | `memory` (one process) or `redis` (Upstash Redis over its REST API). `redis` without both Upstash variables, or any other value, disables the session endpoints and reports the reason in `/health` |
 | `TRANSIT_SESSION_KEY_PREFIX` | no | `tapso:journey-session:` | Redis key namespace for journey sessions, validated at boot on every store by `src/sessionKeyPrefix.ts`: `tapso:(<segment>:){0,3}journey-session:`, at most 96 characters. Set-but-empty or malformed is refused, never defaulted. Kept out of `/health` |
 | `UPSTASH_REDIS_REST_URL` | with `redis` | — | Upstash REST endpoint; an absolute `https` URL, plain HTTP is refused |
 | `UPSTASH_REDIS_REST_TOKEN` | with `redis` | — | Upstash REST token. Like the TAGO key it never reaches `/health`; `sessions.durableStoreConfigured` reports presence only |
@@ -368,29 +368,15 @@ per route per window keeps it off the vehicle budget.
 | What is done about it? | The endpoints fail closed. `TRANSIT_SESSIONS_ENABLED` defaults to `false` whenever `VERCEL` is set and the store is `memory`, and the session routes answer `503 SESSIONS_UNAVAILABLE` with the reason. `/health` reports `sessions.store`, `sessions.enabled` and `sessions.durableStoreConfigured` honestly. |
 | Can production and a preview share the Upstash database? | Only by namespace, so the namespace is enforced (`src/sessionKeyPrefix.ts`, 2026-10-01). A deployment with `VERCEL_ENV=production` serves sessions only from `tapso:prod:journey-session:`; nothing else (preview, development, a local process) may use that namespace; the `verify` namespace is never served. A violation does not stop the deployment booting: sessions are disabled, the session routes answer `503 SESSIONS_UNAVAILABLE` naming the namespace rule, and `/health` reports `sessions.namespace` (the category: `production`, `preview`, `default`, `verification` or `custom`, never the prefix) and `sessions.problem`. |
 | How does a ride end? | `DELETE /v1/sessions/:id` deletes the row instead of leaving it to its 4-hour TTL: a finished ride stops costing provider reads, and its stop history stops existing. A refresh racing the delete loses its compare-and-set and answers `410`. |
-| Is the Upstash store verified? | Against the live service on 2026-09-23 (`VERIFIED_LIVE_INFRASTRUCTURE`): store 15/15 and a preview deployment 12/12 (`archive/exec-plans/DURABLE_JOURNEY_SESSIONS.md`). Production was left on the memory store: the operator's record of 2026-09-23 (`HISTORICAL_REPORT_ONLY`), not an observation; `/health` `sessions.store` is the authority. Moving production is a separate decision that needs `TRANSIT_SESSION_KEY_PREFIX=tapso:prod:journey-session:` (`KNOWN_ISSUES.md`). |
+| Is the Upstash store verified? | Against the live service on 2026-09-23 (`VERIFIED_LIVE_INFRASTRUCTURE`): store 15/15 and a preview deployment 12/12 (`archive/exec-plans/DURABLE_JOURNEY_SESSIONS.md`). Production serves Redis sessions in the `production` namespace. The running build reports both fields under `/health` → `sessions`. |
 | Does a durable store enable automatic matching? | **No.** Sessions and automatic selection are separate flags. Automatic selection is withheld by release gate `matcher-passive-safety-v4`, not by the store, and the configuration refuses `TRANSIT_AUTOMATIC_MATCHING_ENABLED` below `READY_FOR_BOUNDED_AUTOMATION`. |
 | Does validation need sessions? | **No.** Matcher evidence comes from rider-free passive collection, which reads the stateless read endpoints or TAGO directly, and from offline replay; neither calls the session API (`.github/workflows/matcher-evidence.yml`). |
 
-Task C's freshness rule now exists (`server_observed_cadence_v1`) and the
-durable store is built. A production ride feature still needs production moved
-onto that store (*Enabling durable sessions in production* below), and a queue
-or scheduled worker for APNs (`ARCHITECTURE.md`).
-
 ### Enabling durable sessions in production
 
-**Done 2026-10-03.** Production serves sessions from Upstash, namespace `production` (post-deploy run `37081618489` (2026-10-03 00:21 UTC, build `bfd8c7e`); smoke 17/17, lifecycle 8/8). The Upstash pair was added as new Production-only variables. The status below is the history.
+**Done 2026-10-03.** Production serves sessions from Upstash Redis in namespace `production`. Post-deploy run `37081618489` recorded smoke 17/17 and lifecycle 8/8. The prior expected `503` on the memory store remains historical evidence in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Confirm a running deployment through `GET /health` before acting on configuration.
 
-Status 2026-10-02: production still answers `503 SESSIONS_UNAVAILABLE` from the
-memory store (post-deploy verification run `36976781695`, 07:05 UTC, build
-`98c50135f63d`: "sessions policy 503 SESSIONS_UNAVAILABLE"; the lifecycle smoke
-skipped). The code is ready; what is missing is four environment variables on
-the `tapso-api` Vercel project, which only an account with access to that
-project can set. The agent's Vercel connection reaches only team
-`club-paradiso` with one project, `visable`; `tapso` and `tapso-api` are not in
-it, and reading `tapso-api.vercel.app` through it is refused (403), so an agent
-can neither read their settings nor set these. In the Vercel dashboard →
-`tapso-api` → Settings → Environment Variables, add for **Production** only:
+When provisioning a replacement, use Vercel → `tapso-api` → Settings → Environment Variables → Production.
 
 | Name | Value | Sensitive |
 |---|---|---|
