@@ -467,7 +467,7 @@ export class JourneySessionCoordinator {
     return this.automaticMatchingEnabled ? "automatic" : "shadow";
   }
 
-  async create(value: unknown): Promise<JourneySessionView> {
+  async create(value: unknown, issuedID?: string): Promise<JourneySessionView> {
     const input = parseSessionInput(value);
     const request = routeRequest(input);
     const stops = (await this.provider.stops(request)).slice().sort((left, right) => left.sequence - right.sequence);
@@ -482,7 +482,7 @@ export class JourneySessionCoordinator {
     const now = this.now().getTime();
     const record: SessionRecord = {
       ...input,
-      id: this.idFactory(),
+      id: issuedID ?? this.idFactory(),
       stops,
       boardingStop,
       destinationStop,

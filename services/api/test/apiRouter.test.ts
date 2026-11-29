@@ -1191,3 +1191,52 @@ test("session input is bounded: malformed ids and unknown languages are refused 
   const unspecified = await postJson(handler, "/v1/sessions", valid);
   assert.equal((await unspecified.json()).language, "ko");
 });
+
+test("negotiated sessions require their own bearer on every rider operation", async () => {
+  const logs: unknown[] = [];
+  const { handler, upstream } = harness({}, { liveActivityPush: true, log: (...entry) => logs.push(entry) });
+  const issue = async () => {
+    const response = await get(handler, "/v1/sessions", {
+      method: "POST", headers: { "content-type": "application/json", "x-tapso-session-auth": "bearer-v1" },
+      body: JSON.stringify({ routeId: ROUTE, cityCode: CITY, boardingStopSequence: 1, destinationStopSequence: 3 }),
+    });
+    assert.equal(response.status, 201);
+    const { id, sessionToken } = await response.json();
+    assert.match(id, /^r2_[A-Za-z0-9_-]{43}$/);
+    assert.match(sessionToken, /^[0-9a-f]{64}$/);
+    return { id, sessionToken };
+  };
+  const ride = await issue();
+  const other = await issue();
+  const path = `/v1/sessions/${ride.id}`;
+  const reads = upstream.vehicleCalls;
+  for (const [method, url] of [["GET", path], ["DELETE", path], ["POST", path + "/confirm"],
+    ["PUT", path + "/live-activity"], ["DELETE", path + "/live-activity"], ["GET", "/api/v1/session?sessionId=" + ride.id]]) {
+    for (const token of [null, other.sessionToken]) {
+      const result = await get(handler, url, { method, headers: token ? { authorization: "Bearer " + token } : {} });
+      assert.equal(result.status, 401);
+      assert.ok(!(await result.text()).includes(ride.sessionToken));
+    }
+  }
+  assert.equal(upstream.vehicleCalls, reads);
+  const headers = { authorization: "Bearer " + ride.sessionToken };
+  assert.equal((await putJson(handler, path + "/live-activity", {pushToken: PUSH_TOKEN}, headers)).status, 200);
+  assert.equal((await get(handler, path + "/live-activity", {method: "DELETE", headers})).status, 204);
+  const read = await get(handler, path, { headers });
+  assert.equal(read.status, 200);
+  assert.equal((await read.json()).sessionToken, undefined);
+  assert.equal((await get(handler, path, { method: "DELETE", headers })).status, 204);
+  assert.equal((await get(handler, path, { headers })).status, 404);
+  assert.ok(!JSON.stringify(logs).includes(ride.sessionToken));
+});
+
+test("an operator can end legacy issuance without disabling bearer creation", async () => {
+  const {handler, upstream} = harness({TRANSIT_LEGACY_SESSION_CREATION: "false"});
+  const body = {routeId: ROUTE, cityCode: CITY, boardingStopSequence: 1, destinationStopSequence: 3};
+  assert.equal((await postJson(handler, "/v1/sessions", body)).status, 401);
+  assert.equal(upstream.stopCalls, 0);
+  const response = await get(handler, "/v1/sessions", {method: "POST", headers: {
+    "content-type": "application/json", "x-tapso-session-auth": "bearer-v1",
+  }, body: JSON.stringify(body)});
+  assert.equal(response.status, 201);
+});

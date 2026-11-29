@@ -70,6 +70,7 @@ export interface UpstashCredentials {
 export type RuntimePlatform = "node" | "vercel";
 
 export interface TransitApiConfig {
+  allowLegacySessionCreation: boolean;
   transitProvider: "tago";
   /** True only when a TAGO service key is usable here. Never exposes the key. */
   liveTransitConfigured: boolean;
@@ -266,6 +267,7 @@ export function readTransitApiConfig(
     && boolean(env, "TRANSIT_SESSIONS_ENABLED", platform === "node" || sessionStore === "redis");
 
   return {
+    allowLegacySessionCreation: boolean(env, "TRANSIT_LEGACY_SESSION_CREATION", true),
     transitProvider: "tago",
     liveTransitConfigured: credential.source !== "missing",
     credential: {

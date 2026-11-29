@@ -117,7 +117,9 @@ export class UpstashJourneySessionStore implements JourneySessionStore {
   /** The Redis key a session id maps to. Every command goes through this. */
   keyFor(id: string): string {
     if (id === PUSH_INDEX_KEY_SUFFIX) throw new SessionStoreError("a session id cannot be the push index's name");
-    return `${this.keyPrefix}${id}`;
+    // The colon is outside the public route grammar. A rolled-back server
+    // cannot resolve a protected row using the public ID as a legacy bearer.
+    return id.startsWith("r2_") ? `${this.keyPrefix}protected:${id}` : `${this.keyPrefix}${id}`;
   }
 
   /** A Redis set of session ids; `SRANDMEMBER` bounds each tick's work however many rides are live. */

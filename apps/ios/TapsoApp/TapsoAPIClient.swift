@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import TapsoTransit
 
 /// TAPSO's one network client.
@@ -20,10 +21,13 @@ struct TapsoAPIClient: Sendable {
 
     let baseURL: URL
     let session: URLSession
+    let credentials: any RiderCredentialStore
 
-    init(baseURL: URL = TapsoAPIClient.productionBaseURL, session: URLSession = .shared) {
+    init(baseURL: URL = TapsoAPIClient.productionBaseURL, session: URLSession = .shared,
+         credentials: any RiderCredentialStore = KeychainRiderCredentials()) {
         self.baseURL = baseURL
         self.session = session
+        self.credentials = credentials
     }
 
     // MARK: Reads
@@ -142,13 +146,37 @@ struct TapsoAPIClient: Sendable {
             riderState: "waiting_at_stop",
             language: language.rawValue
         )
-        let request = try makeRequest(path: "/v1/sessions", method: "POST", body: body)
-        return try await send(request, as: JourneySessionSnapshot.self)
+        var request = try makeRequest(path: "/v1/sessions", method: "POST", body: body)
+        request.setValue("bearer-v1", forHTTPHeaderField: "X-Tapso-Session-Auth")
+        let (data, response) = try await perform(request)
+        try check(data, response)
+        struct Issuance: Decodable { let sessionToken: String? }
+        guard let ride = try? JSONDecoder().decode(JourneySessionSnapshot.self, from: data),
+              let issuance = try? JSONDecoder().decode(Issuance.self, from: data) else {
+            throw TransitAPIFailure.unexpectedResponse
+        }
+        if ride.id.hasPrefix("r2_") {
+            guard let token = issuance.sessionToken, token.utf8.count == 64,
+                  token.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }) else {
+                throw TransitAPIFailure.unexpectedResponse
+            }
+            do {
+                try credentials.save(token, id: ride.id, origin: baseURL.absoluteString)
+            } catch {
+                var cleanup = makeRequest(path: "/v1/sessions/\(escaped(ride.id))", method: "DELETE")
+                cleanup.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+                _ = try? await perform(cleanup)
+                throw error
+            }
+        } else if issuance.sessionToken != nil {
+            throw TransitAPIFailure.unexpectedResponse
+        }
+        return ride
     }
 
     /// Reads the session; the server polls the bus feed for it.
     func session(id: String) async throws -> JourneySessionSnapshot {
-        try await send(makeRequest(path: "/v1/sessions/\(escaped(id))"), as: JourneySessionSnapshot.self)
+        try await send(authorized(makeRequest(path: "/v1/sessions/\(escaped(id))"), id: id), as: JourneySessionSnapshot.self)
     }
 
     /// The rider's tap: this is what selects a bus.
@@ -158,13 +186,14 @@ struct TapsoAPIClient: Sendable {
             method: "POST",
             body: ConfirmRequest(vehicleId: vehicleID)
         )
-        return try await send(request, as: JourneySessionSnapshot.self)
+        return try await send(authorized(request, id: sessionID), as: JourneySessionSnapshot.self)
     }
 
     /// Ends the ride on the server, so it stops costing a feed read.
     func endSession(id: String) async throws {
-        let (data, response) = try await perform(makeRequest(path: "/v1/sessions/\(escaped(id))", method: "DELETE"))
+        let (data, response) = try await perform(authorized(makeRequest(path: "/v1/sessions/\(escaped(id))", method: "DELETE"), id: id))
         try check(data, response)
+        if id.hasPrefix("r2_") { credentials.remove(id: id, origin: baseURL.absoluteString) }
     }
 
     // MARK: Live Activity push (`docs/exec-plans/LIVE_ACTIVITY_PUSH.md`)
@@ -191,8 +220,16 @@ struct TapsoAPIClient: Sendable {
             method: "PUT",
             body: PushTokenRequest(pushToken: token.map { String(format: "%02x", $0) }.joined())
         )
-        let (data, response) = try await perform(request)
+        let (data, response) = try await perform(authorized(request, id: sessionID))
         try check(data, response)
+    }
+
+    private func authorized(_ request: URLRequest, id: String) throws -> URLRequest {
+        guard id.hasPrefix("r2_") else { return request }
+        var request = request
+        let token = try credentials.load(id: id, origin: baseURL.absoluteString)
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        return request
     }
 
     // MARK: Private
@@ -284,5 +321,62 @@ struct TapsoAPIClient: Sendable {
         guard !(200..<300).contains(http.statusCode) else { return }
         let body = try? JSONDecoder().decode(TransitAPIErrorBody.self, from: data)
         throw TransitAPIFailure.classify(status: http.statusCode, code: body?.error)
+    }
+}
+
+
+protocol RiderCredentialStore: Sendable {
+    func save(_ token: String, id: String, origin: String) throws
+    func load(id: String, origin: String) throws -> String
+    func remove(id: String, origin: String)
+}
+
+struct KeychainRiderCredentials: RiderCredentialStore {
+    private func service(_ origin: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "com.lucanomics.tapso.rider." + origin]
+    }
+
+    private func item(_ id: String, _ origin: String) -> [String: Any] {
+        var query = service(origin)
+        query[kSecAttrAccount as String] = id
+        return query
+    }
+
+    func save(_ token: String, id: String, origin: String) throws {
+        // Clean abandoned credentials on the next issuance. The server TTL is four hours.
+        var list = service(origin)
+        list[kSecReturnAttributes as String] = true
+        list[kSecMatchLimit as String] = kSecMatchLimitAll
+        var result: CFTypeRef?
+        if SecItemCopyMatching(list as CFDictionary, &result) == errSecSuccess {
+            for attributes in result as? [[String: Any]] ?? [] {
+                if let created = attributes[kSecAttrCreationDate as String] as? Date,
+                   created.timeIntervalSinceNow < -86400,
+                   let account = attributes[kSecAttrAccount as String] as? String {
+                    remove(id: account, origin: origin)
+                }
+            }
+        }
+        var entry = item(id, origin)
+        entry[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        entry[kSecValueData as String] = Data(token.utf8)
+        guard SecItemAdd(entry as CFDictionary, nil) == errSecSuccess else { throw TransitAPIFailure.rejected }
+    }
+
+    func load(id: String, origin: String) throws -> String {
+        var query = item(id, origin)
+        query[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess, let bytes = result as? Data,
+              let value = String(data: bytes, encoding: .utf8) else {
+            throw status == errSecItemNotFound ? TransitAPIFailure.rejected : .serviceUnavailable
+        }
+        return value
+    }
+
+    func remove(id: String, origin: String) {
+        SecItemDelete(item(id, origin) as CFDictionary)
     }
 }
