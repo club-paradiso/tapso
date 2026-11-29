@@ -280,6 +280,29 @@ final class TapsoAPIClientTests: XCTestCase {
         await model.cancelRide()
     }
 
+    func testCancellingBackgroundRefreshReleasesTheWaiter() async throws {
+        let model = try await startTrackedRide { _ in (200, Payload.session(state: "tracking", selected: true)) }
+        await model.rideSceneChanged(isActive: false)
+        let refresh = Task { await model.recheckRidePosition() }
+        try await waitUntil { model.isRecheckingPosition }
+        refresh.cancel()
+        try await waitUntil { !model.isRecheckingPosition }
+        await refresh.value
+        await model.cancelRide()
+    }
+
+    func testUnrelatedSessionCannotAdvanceTheRide() async throws {
+        let model = try await startTrackedRide { _ in
+            let data = Payload.session(state: "tracking", selected: true, at: 10, phase: "arrived")
+            return (200, Data(String(decoding: data, as: UTF8.self)
+                .replacingOccurrences(of: "syn-session", with: "syn-other").utf8))
+        }
+        await model.recheckRidePosition()
+        XCTAssertEqual(model.remainingStops, 5)
+        XCTAssertEqual(model.liveFailure, .unexpectedResponse)
+        await model.cancelRide()
+    }
+
     func testReturningToTheAppReadsWithoutWaitingOutTheCadence() async throws {
         let model = try await startTrackedRide { _ in (200, Payload.session(state: "tracking", selected: true)) }
         await model.rideSceneChanged(isActive: false)

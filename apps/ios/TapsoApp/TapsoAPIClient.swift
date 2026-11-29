@@ -198,19 +198,16 @@ struct TapsoAPIClient: Sendable {
 
     // MARK: Live Activity push (`docs/exec-plans/LIVE_ACTIVITY_PUSH.md`)
 
-    /// Whether the server can push Live Activity updates. Any failure reads as no: the app then
-    /// asks ActivityKit for no push token, exactly as before push existed.
-    func liveActivityPushEnabled() async -> Bool {
-        guard let health = try? await send(makeRequest(path: "/health"), as: HealthResponse.self) else { return false }
-        return health.liveActivityPush?.enabled == true
+    /// A ride resolves both fail-closed rollout switches from one bounded read.
+    func rideCapabilities() async -> (push: Bool, hybrid: Bool) {
+        var request = makeRequest(path: "/health")
+        request.timeoutInterval = 4
+        let health = try? await send(request, as: HealthResponse.self)
+        return (health?.liveActivityPush?.enabled == true, health?.hybridTracking?.enabled == true)
     }
 
-    /// Whether the server lets this build fuse device evidence into a live ride (the hybrid
-    /// engine's rollout switch, `TAPSO_V1_RELEASE_CLOSURE.md` §6). Any failure reads as no.
-    func hybridTrackingEnabled() async -> Bool {
-        guard let health = try? await send(makeRequest(path: "/health"), as: HealthResponse.self) else { return false }
-        return health.hybridTracking?.enabled == true
-    }
+    func liveActivityPushEnabled() async -> Bool { await rideCapabilities().push }
+    func hybridTrackingEnabled() async -> Bool { await rideCapabilities().hybrid }
 
     /// Hands the ride's Live Activity push token to the server, which is the only side that pushes.
     /// A rotated token is registered the same way and replaces the old one.
@@ -320,7 +317,12 @@ struct TapsoAPIClient: Sendable {
         guard let http = response as? HTTPURLResponse else { throw TransitAPIFailure.unexpectedResponse }
         guard !(200..<300).contains(http.statusCode) else { return }
         let body = try? JSONDecoder().decode(TransitAPIErrorBody.self, from: data)
-        throw TransitAPIFailure.classify(status: http.statusCode, code: body?.error)
+        let failure = TransitAPIFailure.classify(status: http.statusCode, code: body?.error)
+        if http.url?.path.contains("/v1/sessions") == true, [429, 503, 504].contains(http.statusCode),
+           let seconds = RideReadScheduler.retryAfter(http.value(forHTTPHeaderField: "Retry-After"), now: Date()) {
+            throw TransitRetryHint(failure: failure, seconds: seconds)
+        }
+        throw failure
     }
 }
 
@@ -379,4 +381,10 @@ struct KeychainRiderCredentials: RiderCredentialStore {
     func remove(id: String, origin: String) {
         SecItemDelete(item(id, origin) as CFDictionary)
     }
+}
+
+
+struct TransitRetryHint: Error {
+    let failure: TransitAPIFailure
+    let seconds: Double
 }

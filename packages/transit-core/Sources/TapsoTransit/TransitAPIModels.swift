@@ -291,7 +291,8 @@ public enum TransitAPIFailure: Error, Hashable, Sendable {
         default: break
         }
         switch status {
-        case 400, 404, 405, 413: return .rejected
+        case 400...499 where status != 408 && status != 410 && status != 429: return .rejected
+        case 408: return .timedOut
         case 410: return .sessionExpired
         case 429: return .rateLimited
         case 504: return .providerTimeout
