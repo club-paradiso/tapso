@@ -51,7 +51,7 @@ struct SavedJourneyEntity: AppEntity {
 
 struct SavedJourneyQuery: EntityQuery {
     /// Tests point this at their own defaults.
-    nonisolated(unsafe) static var store = JourneyStore()
+    static var store: JourneyStore { JourneyStore() }
 
     func entities(for identifiers: [String]) async throws -> [SavedJourneyEntity] {
         let library = Self.store.loadLibrary()

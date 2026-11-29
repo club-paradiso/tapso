@@ -22,7 +22,8 @@ struct JourneyStore {
     }
 
     func saveLibrary(_ library: JourneyLibrary) {
-        defaults.set(try? JSONEncoder().encode(library), forKey: Self.libraryKey)
+        guard let data = try? JSONEncoder().encode(library) else { return }
+        defaults.set(data, forKey: Self.libraryKey)
     }
 
     /// Saved-stop nudges (`AUTO_START.md`, M3): opt-ins with the boarding stop's
@@ -35,7 +36,8 @@ struct JourneyStore {
     }
 
     func saveStopNudges(_ settings: StopNudgeSettings) {
-        defaults.set(try? JSONEncoder().encode(settings), forKey: Self.stopNudgesKey)
+        guard let data = try? JSONEncoder().encode(settings) else { return }
+        defaults.set(data, forKey: Self.stopNudgesKey)
     }
 
     func loadActiveRide() -> ActiveRide? {
@@ -44,10 +46,11 @@ struct JourneyStore {
     }
 
     func saveActiveRide(_ ride: ActiveRide?) {
-        if let ride, let data = try? JSONEncoder().encode(ride) {
-            defaults.set(data, forKey: Self.activeRideKey)
-        } else {
+        guard let ride else {
             defaults.removeObject(forKey: Self.activeRideKey)
+            return
         }
+        guard let data = try? JSONEncoder().encode(ride) else { return }
+        defaults.set(data, forKey: Self.activeRideKey)
     }
 }
