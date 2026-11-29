@@ -101,6 +101,7 @@ export class ActiveRideSnapshotProvider implements TransitProvider {
     this.upstream = upstream;
     this.now = options.now ?? Date.now;
     this.maxRoutes = options.maxRoutes ?? 512;
+    if (!Number.isInteger(this.maxRoutes) || this.maxRoutes <= 0) throw new RangeError("maxRoutes must be a positive integer");
     this.policy = validatePolicy({ ...ACTIVE_RIDE_SNAPSHOT_POLICY_V1, ...options.policy });
   }
 
@@ -134,8 +135,13 @@ export class ActiveRideSnapshotProvider implements TransitProvider {
 
     const load = this.upstream.vehicles(request).then((value) => {
       const snapshot = { receivedAtMs: this.now(), value: value.map((row) => ({ ...row })) };
+      // Map order tracks the last successful upstream receipt, even for a reloaded route.
+      this.snapshots.delete(key);
       this.snapshots.set(key, snapshot);
-      this.prune(snapshot.receivedAtMs);
+      if (this.snapshots.size > this.maxRoutes) {
+        const oldest = this.snapshots.keys().next();
+        if (!oldest.done) this.snapshots.delete(oldest.value);
+      }
       return snapshot;
     }).finally(() => {
       this.inflight.delete(key);
@@ -161,12 +167,7 @@ export class ActiveRideSnapshotProvider implements TransitProvider {
     return true;
   }
 
-  private prune(now: number): void {
-    if (this.snapshots.size <= this.maxRoutes) return;
-    for (const [key, snapshot] of this.snapshots) {
-      if (now - snapshot.receivedAtMs > this.policy.budgetFallbackMaxAgeMs) this.snapshots.delete(key);
-    }
-  }
+
 }
 
 function validatePolicy(policy: ActiveRideSnapshotPolicy): ActiveRideSnapshotPolicy {

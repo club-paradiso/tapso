@@ -451,3 +451,11 @@ test("through the real wiring, /v1/vehicles is served by its 20 s cache and sess
     globalThis.fetch = realFetch;
   }
 });
+
+test("a full snapshot cache evicts even when every route was recently read", async () => {
+  const upstream = new ClockedProvider(() => 1_000);
+  const provider = new ActiveRideSnapshotProvider(upstream, {now: () => 1_000, maxRoutes: 1});
+  await provider.vehicles(route);
+  await provider.vehicles(otherRoute);
+  assert.equal((await provider.vehiclesResult(route)).outcome, "upstream");
+});

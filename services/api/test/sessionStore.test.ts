@@ -279,3 +279,12 @@ test("an already expired session is still storable so the coordinator can report
   // row that cannot be written is a row that reads as 404 instead of 410.
   assert.equal(Number(body(calls[0]!)[5]), 1_000);
 });
+
+test("concurrent memory writers cannot both claim the same id or expected version", async () => {
+  const store = new MemoryJourneySessionStore({ now: () => NOW });
+  const row = session();
+  const creations = await Promise.all(Array.from({length: 10}, () => store.create(row)));
+  assert.equal(creations.filter(x => x.outcome === "saved").length, 1);
+  const saves = await Promise.all(Array.from({length: 10}, () => store.save(row, 1)));
+  assert.equal(saves.filter(x => x.outcome === "saved").length, 1);
+});
