@@ -125,11 +125,7 @@ jobs:
             echo "raw evidence source: private draft-release vault"
           else
             echo "private vault copy unavailable; using the pinned source artifact once"
-            if ! curl -sSfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              -o work/raw-artifact.zip "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID/zip"; then
-              echo "::error title=Evidence of record unavailable::The private copy was not found and the original artifact could not be retrieved. Check access or restore the hash-verified private backup."
-              exit 1
-            fi
+            bash scripts/matcher-evidence/artifacts.sh download-legacy work/raw-artifact.zip
             actual="sha256:$(sha256sum work/raw-artifact.zip | cut -d' ' -f1)"
             echo "recorded at upload: $EXPECTED_DIGEST"
             echo "downloaded now:     $actual"
@@ -289,10 +285,7 @@ jobs:
           node -e 'const s=require(process.argv[1]); const {rows, ...rest}=s; console.log(JSON.stringify({named: rest.named, invariant: rest.invariant, blockers: rest.blockers}, null, 2))' "$(pwd)/work/evidence/migration-summary.json"
       - name: Verify sanitized evidence set
         if: steps.window.outputs.usable == 'true'
-        run: |
-          for file in current-policy-summary migration-summary migration-cases counterfactual-summary passive-shadow-validation-v3-wrong-commits; do
-            test -s "work/evidence/$file.json" || { echo "::error::Missing sanitized evidence: $file.json"; exit 1; }
-          done
+        run: bash scripts/matcher-evidence/artifacts.sh verify-sanitized work/evidence
       - uses: actions/upload-artifact@v4
         if: steps.window.outputs.usable == 'true'
         with:

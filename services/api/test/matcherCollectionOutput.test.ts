@@ -127,3 +127,37 @@ test("a synthetic collection produces a sanitized offline summary", async (t) =>
   assert.ok(!published.includes(rawVehicleId));
   assert.equal(JSON.parse(published).provenance.rawTreeSha256, result.rawTreeSha256);
 });
+
+test("expired historical artifacts fail explicitly before replay", async (t) => {
+  const workspace = await mkdtemp(path.join(tmpdir(), "tapso-artifact-"));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  await writeFile(path.join(workspace, "curl"), "#!/bin/sh\nprintf '410'\n", { mode: 0o700 });
+  const result = await artifactCommand("download-legacy", path.join(workspace, "legacy.zip"), {
+    ...process.env, PATH: `${workspace}:${process.env.PATH}`, GH_TOKEN: "synthetic", GITHUB_REPOSITORY: "synthetic/mock", ARTIFACT_ID: "1",
+  });
+  assert.equal(result.code, 1);
+  assert.match(result.stdout, /Legacy evidence expired/);
+});
+
+test("a partial sanitized output set cannot be published", async (t) => {
+  const workspace = await mkdtemp(path.join(tmpdir(), "tapso-publish-"));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  const files = ["current-policy-summary", "migration-summary", "migration-cases", "counterfactual-summary", "passive-shadow-validation-v3-wrong-commits"];
+  for (const file of files.slice(0, -1)) await writeFile(path.join(workspace, `${file}.json`), "{}");
+  const incomplete = await artifactCommand("verify-sanitized", workspace);
+  assert.equal(incomplete.code, 1);
+  assert.match(incomplete.stdout, /Partial matcher evidence/);
+  await writeFile(path.join(workspace, `${files.at(-1)}.json`), "{}");
+  assert.equal((await artifactCommand("verify-sanitized", workspace)).code, 0);
+});
+
+function artifactCommand(operation: string, arg: string, env = process.env) {
+  return new Promise<{ code: number | null; stdout: string }>((resolve, reject) => {
+    const script = new URL("../../../scripts/matcher-evidence/artifacts.sh", import.meta.url).pathname;
+    const child = spawn("bash", [script, operation, arg], { env });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+    child.once("error", reject);
+    child.once("close", (code) => resolve({ code, stdout }));
+  });
+}
