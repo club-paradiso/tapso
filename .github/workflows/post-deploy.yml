@@ -40,6 +40,7 @@ jobs:
         with:
           node-version: 22
       - name: Wait for production to serve this commit
+        id: deployment
         if: github.event_name == 'push'
         run: |
           # The project skips builds when services/api is unchanged (vercel.json
@@ -49,22 +50,46 @@ jobs:
             exit 0
           fi
           want="${GITHUB_SHA:0:12}"
-          for attempt in $(seq 1 80); do
-            got="$(curl -sf --max-time 15 "$API_BASE/health" | node -e 'let t="";process.stdin.on("data",(c)=>{t+=c}).on("end",()=>{try{console.log(JSON.parse(t).build?.commit??"")}catch{console.log("")}})' || true)"
+          deadline=$((SECONDS + 1200))
+          attempt=0
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            left=$((deadline - SECONDS))
+            request_timeout=$((left < 15 ? left : 15))
+            if (( request_timeout < 1 )); then break; fi
+            got="$(curl -sf --max-time "$request_timeout" "$API_BASE/health" | node -e 'let t="";process.stdin.on("data",(c)=>{t+=c}).on("end",()=>{try{console.log(JSON.parse(t).build?.commit??"")}catch{console.log("")}})' || true)"
             echo "attempt $attempt: production build ${got:-unknown}, waiting for $want"
             if [ "$got" = "$want" ]; then exit 0; fi
-            sleep 15
+            left=$((deadline - SECONDS))
+            if (( left <= 0 )); then break; fi
+            sleep "$((left < 15 ? left : 15))"
           done
           echo "::error::production did not report commit $want within 20 minutes"
           exit 1
       - name: Read-only production smoke
+        id: api_smoke
         run: |
           set -o pipefail
           node --experimental-strip-types services/api/scripts/smoke.ts "$API_BASE" | tee smoke.txt
       - name: Journey-session lifecycle (one session, deleted at the end; SKIP where sessions are disabled)
+        id: lifecycle
         run: |
           set -o pipefail
           node --experimental-strip-types services/api/scripts/session-smoke.ts "$API_BASE" | tee session-smoke.txt
+      - name: Summarize production verification
+        if: always()
+        env:
+          DEPLOYMENT: ${{ steps.deployment.outcome }}
+          API_SMOKE: ${{ steps.api_smoke.outcome }}
+          LIFECYCLE: ${{ steps.lifecycle.outcome }}
+        run: |
+          {
+            echo "### Production verification"
+            echo "- Deployment check step: $DEPLOYMENT"
+            echo "- API smoke step: $API_SMOKE"
+            echo "- Session lifecycle step: $LIFECYCLE"
+            echo "See the smoke artifact for individual checks and explicit SKIP results."
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
