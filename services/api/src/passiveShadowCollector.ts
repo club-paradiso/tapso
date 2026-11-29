@@ -234,8 +234,9 @@ export async function preflightRoutes(options: {
   routeNumbers: string[];
   maxRoutes: number;
   maxCalls: number;
-}): Promise<{ selected: RouteRequest[]; preflight: RoutePreflight[]; calls: number }> {
+}): Promise<{ selected: RouteRequest[]; preflight: RoutePreflight[]; calls: number; failedCalls: number }> {
   let calls = 0;
+  let failedCalls = 0;
   const candidates = new Set(options.routeIds);
   for (const routeNumber of options.routeNumbers) {
     if (!options.discovery || calls >= options.maxCalls) break;
@@ -243,7 +244,7 @@ export async function preflightRoutes(options: {
     try {
       for (const route of await options.discovery.routes(options.cityCode, routeNumber)) candidates.add(route.routeId);
     } catch {
-      // An unknown route number is an empty or failed lookup; it adds nothing.
+      failedCalls += 1;
     }
   }
   const preflight: RoutePreflight[] = [];
@@ -254,6 +255,7 @@ export async function preflightRoutes(options: {
       const vehicles = await options.provider.vehicles({ routeId, cityCode: options.cityCode });
       preflight.push({ routeId, vehicles: vehicles.length });
     } catch (error) {
+      failedCalls += 1;
       preflight.push({ routeId, vehicles: null, error: safeError(error) });
     }
   }
@@ -262,5 +264,5 @@ export async function preflightRoutes(options: {
     .sort((left, right) => (right.vehicles ?? 0) - (left.vehicles ?? 0) || left.routeId.localeCompare(right.routeId))
     .slice(0, options.maxRoutes)
     .map((row) => ({ routeId: row.routeId, cityCode: options.cityCode }));
-  return { selected, preflight, calls };
+  return { selected, preflight, calls, failedCalls };
 }

@@ -125,8 +125,11 @@ jobs:
             echo "raw evidence source: private draft-release vault"
           else
             echo "private vault copy unavailable; using the pinned source artifact once"
-            curl -sSfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              -o work/raw-artifact.zip "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID/zip"
+            if ! curl -sSfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              -o work/raw-artifact.zip "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID/zip"; then
+              echo "::error title=Evidence of record unavailable::The private copy was not found and the original artifact could not be retrieved. Check access or restore the hash-verified private backup."
+              exit 1
+            fi
             actual="sha256:$(sha256sum work/raw-artifact.zip | cut -d' ' -f1)"
             echo "recorded at upload: $EXPECTED_DIGEST"
             echo "downloaded now:     $actual"
@@ -212,6 +215,8 @@ jobs:
           retention-days: 90
 
   collect:
+    outputs:
+      usable: ${{ steps.window.outputs.usable }}
     needs: plan
     if: needs.plan.outputs.mode == 'collect'
     runs-on: ubuntu-latest
@@ -224,52 +229,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Collect one bounded window (read-only)
+      - name: Collect and validate one bounded window
+        id: window
         env:
           TAGO_SERVICE_KEY: ${{ secrets.TAGO_SERVICE_KEY }}
           POOL: ${{ needs.plan.outputs.pool }}
-        run: |
-          set -u
-          eval "$(node -e '
-            const c = require("./ops/matcher-evidence/request.json").collect;
-            const pool = c.pools[Number(process.env.POOL)];
-            const q = (v) => JSON.stringify(String(v));
-            console.log(`CITY=${q(c.cityCode)} PROVIDER=${q(c.provider)} ROUTES=${q(pool.routes)} NUMBERS=${q(pool.routeNumbers)}`);
-            console.log(`FALLBACK_ROUTES=${q(c.pools[0].routes)} PUB_MIN=${c.publicMinutes} PUB_MAX=${c.publicMaxRoutes} DIR_MIN=${c.directMinutes} DIR_MAX=${c.directMaxRoutes}`);')"
-          provider="$PROVIDER"
-          if [ "$provider" = "auto" ]; then
-            if [ -n "${TAGO_SERVICE_KEY:-}" ]; then provider=tago-direct; else provider=tapso-public-api; fi
-          fi
-          echo "pool $POOL; provider path: $provider (TAGO key present: $([ -n "${TAGO_SERVICE_KEY:-}" ] && echo yes || echo no))"
-          minutes=$PUB_MIN; max=$PUB_MAX
-          if [ "$provider" = "tago-direct" ]; then minutes=$DIR_MIN; max=$DIR_MAX; fi
-          collect() {
-            node --experimental-strip-types scripts/passive-shadow/collect.ts --yes --provider="$provider" \
-              --city="$CITY" --routes="$1" --route-numbers="$2" --max-routes="$max" --minutes="$minutes" --out=work/raw
-          }
-          status=0
-          collect "$ROUTES" "$NUMBERS" > collection-dir.txt || status=$?
-          if [ "$status" -eq 4 ]; then
-            echo "pool $POOL found no route with vehicles; falling back to pool 0"
-            status=0
-            collect "$FALLBACK_ROUTES" "" > collection-dir.txt || status=$?
-          fi
-          test -s collection-dir.txt
-          # collect.ts prints the collection directory as an absolute path.
-          node -e 'const m=require(process.argv[1]); console.log(JSON.stringify({collectionId:m.collectionId, providerPath:m.providerPath, stopReason:m.stopReason, providerCalls:m.providerCalls, failedCalls:m.failedCalls, incidents:m.incidents, preflight:m.preflight, streams:m.streams}, null, 2))' "$(cat collection-dir.txt)/manifest.json"
-          exit $status
-      - name: Preserve the raw window in the private draft-release vault
+        run: node --experimental-strip-types scripts/matcher-evidence/collect-window.ts
+      - name: Publish sanitized collection status
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matcher-window-status
+          path: work/window/summary.json
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Preserve the validated raw window in the private draft-release vault
+        if: steps.window.outputs.usable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          COLLECTION_DIR: ${{ steps.window.outputs.collection_dir }}
         run: |
           set -euo pipefail
-          dir="$(find work/raw -mindepth 1 -maxdepth 1 -type d -name 'pv3-*' | head -1 || true)"
-          if [ -z "$dir" ]; then
-            echo "no raw collection was created; nothing to preserve"
-            exit 0
-          fi
+          test -f "$COLLECTION_DIR/manifest.json"
+          dir="$COLLECTION_DIR"
           name="$(basename "$dir")"
           (cd work/raw && zip -qr "$GITHUB_WORKSPACE/$name.zip" "$name")
           sha256sum "$name.zip" > "$name.zip.sha256"
@@ -284,8 +267,12 @@ jobs:
             gh release upload passive-evidence-vault "$name.zip" "$name.zip.sha256"
           fi
       - name: Blind evaluation, migration and counterfactuals (offline)
+        if: steps.window.outputs.usable == 'true'
+        env:
+          COLLECTION_DIR: ${{ steps.window.outputs.collection_dir }}
         run: |
-          dir="$(cat collection-dir.txt)"
+          set -euo pipefail
+          dir="$COLLECTION_DIR"
           node --experimental-strip-types scripts/passive-shadow/evaluate.ts "$dir" \
             --summary=work/evidence/current-policy-summary.json --sensitive-out=work/sensitive
           # Exit 5 (blockers: a new wrong commit or a correct->wrong regression)
@@ -300,13 +287,24 @@ jobs:
           fi
           node --experimental-strip-types scripts/passive-shadow/counterfactual.ts "$dir" --out=work/evidence/counterfactual-summary.json
           node -e 'const s=require(process.argv[1]); const {rows, ...rest}=s; console.log(JSON.stringify({named: rest.named, invariant: rest.invariant, blockers: rest.blockers}, null, 2))' "$(pwd)/work/evidence/migration-summary.json"
+      - name: Verify sanitized evidence set
+        if: steps.window.outputs.usable == 'true'
+        run: |
+          for file in current-policy-summary migration-summary migration-cases counterfactual-summary passive-shadow-validation-v3-wrong-commits; do
+            test -s "work/evidence/$file.json" || { echo "::error::Missing sanitized evidence: $file.json"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: steps.window.outputs.usable == 'true'
         with:
           name: matcher-evidence-sanitized-window
-          path: work/evidence/
+          path: |
+            work/evidence/current-policy-summary.json
+            work/evidence/migration-summary.json
+            work/evidence/migration-cases.json
+            work/evidence/counterfactual-summary.json
+            work/evidence/passive-shadow-validation-v3-wrong-commits.json
           retention-days: 90
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   production-smoke:
     # Replaces the manual "is production still what the docs say" inspection:
@@ -404,7 +402,7 @@ jobs:
     # counterfactual catalogue, roughly 5-12 minutes a window per pass); shard
     # it before it nears the limit.
     needs: [plan, replay, collect]
-    if: always() && (needs.replay.result == 'success' || needs.collect.result == 'success')
+    if: always() && (needs.replay.result == 'success' || (needs.collect.result == 'success' && needs.collect.outputs.usable == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
