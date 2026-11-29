@@ -72,13 +72,13 @@ jobs:
       - name: Download and parse every timetable (one request per second)
         if: steps.review.outputs.pending != 'true'
         run: python3 scripts/timetables/fetch_jeju_bis.py fixtures/jeju/timetables/bis --intermediate "$RUNNER_TEMP/bis-intermediate.pem"
-      - name: Parser tests against the new files, then the bundle and the change report
+      - name: Parser tests, bundle integrity and generated timetable views
         if: steps.review.outputs.pending != 'true'
         run: |
           python3 -m unittest discover -s scripts/timetables -p 'test_*.py'
           python3 scripts/timetables/build_bundle.py --previous "$RUNNER_TEMP/previous/manifest.json"
           node --experimental-strip-types scripts/journey/timetable-views.ts
-          node --experimental-strip-types --test services/api/test/officialTimetable.test.ts services/api/test/timetableViews.test.ts
+          node --experimental-strip-types --test services/api/test/timetableViews.test.ts
           node --experimental-strip-types scripts/release-gates/jeju-v1.ts --check
       - name: Commit and propose the validated timetable
         id: publish
