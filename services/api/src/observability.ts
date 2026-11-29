@@ -23,7 +23,20 @@ export type TapsoEvent =
   | "ride_session_completed";
 
 export function logEvent(event: TapsoEvent, fields: Record<string, string | number | boolean | undefined>): void {
-  console.info(JSON.stringify({ timestamp: new Date().toISOString(), event, ...fields }));
+  const safeFields: typeof fields = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (typeof value === "string") safeFields[key] = safeTransitLogId(value);
+    else if (typeof value === "boolean" || typeof value === "number") safeFields[key] = value;
+  }
+  console.info(JSON.stringify({ timestamp: new Date().toISOString(), event, ...safeFields }));
+}
+
+// Transit IDs come from caller input and upstream rows. A UUID is the issued
+// journey capability; a contiguous hex value can be an ActivityKit push token.
+export function safeTransitLogId(value: string): string | undefined {
+  const containsUuid = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(value);
+  const containsPushToken = /[0-9a-f]{16,}/i.test(value);
+  return containsUuid || containsPushToken ? undefined : value;
 }
 
 /**
