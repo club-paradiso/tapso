@@ -123,15 +123,27 @@ public enum RideEvidenceOrder {
         /// When the evidence was observed, on the phone's clock (`RideEvidenceClock`); `nil` when the answer carried none.
         public let evidenceAt: Date?
 
-        public init(generation: Int, evidenceAt: Date?) {
+        public let serverEvidenceAt: Date?
+
+        public init(generation: Int, evidenceAt: Date?, serverEvidenceAt: Date? = nil) {
+            self.serverEvidenceAt = serverEvidenceAt
             self.generation = generation
             self.evidenceAt = evidenceAt
         }
     }
 
+    /// Missing evidence can report a loss but cannot erase the ordering watermark.
+    public static func watermark(_ incoming: Stamp, over current: Stamp?) -> Stamp {
+        let sameReview = incoming.serverEvidenceAt != nil && incoming.serverEvidenceAt == current?.serverEvidenceAt
+        return Stamp(generation: incoming.generation,
+                     evidenceAt: sameReview ? current?.evidenceAt : (incoming.evidenceAt ?? current?.evidenceAt),
+                     serverEvidenceAt: incoming.serverEvidenceAt ?? current?.serverEvidenceAt)
+    }
+
     public static func accepts(_ incoming: Stamp, over current: Stamp?) -> Bool {
         guard let current else { return true }
         if incoming.generation < current.generation { return false }
+        if let new = incoming.serverEvidenceAt, let old = current.serverEvidenceAt { return new >= old }
         if let new = incoming.evidenceAt, let old = current.evidenceAt, new < old { return false }
         return true
     }
@@ -150,7 +162,7 @@ public enum RideEvidenceOrder {
 public enum RideEvidenceClock {
     public static func evidenceAt(serverEvidenceAt: Date?, serverEvaluatedAt: Date?, receivedAt: Date) -> Date? {
         guard let serverEvidenceAt else { return nil }
-        guard let serverEvaluatedAt else { return receivedAt }
+        guard let serverEvaluatedAt, serverEvidenceAt <= serverEvaluatedAt else { return nil }
         let age = max(0, serverEvaluatedAt.timeIntervalSince(serverEvidenceAt))
         return receivedAt.addingTimeInterval(-age)
     }

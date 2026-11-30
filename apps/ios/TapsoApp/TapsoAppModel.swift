@@ -2086,9 +2086,10 @@ final class TapsoAppModel {
         if let answered = snapshot {
             readScheduler.clearRetry()
             evidenceAt = Self.evidenceAt(of: answered, receivedAt: receivedAt)
-            let stamp = RideEvidenceOrder.Stamp(generation: generation, evidenceAt: evidenceAt)
+            let stamp = Self.stamp(for: answered, generation: generation, evidenceAt: evidenceAt)
             if RideEvidenceOrder.accepts(stamp, over: appliedEvidence) {
-                appliedEvidence = stamp
+                appliedEvidence = RideEvidenceOrder.watermark(stamp, over: appliedEvidence)
+                if evidenceAt != nil { evidenceAt = appliedEvidence?.evidenceAt }
             } else {
                 // Older than what the ride shows: the engine sees no official answer this round.
                 trace("poll_out_of_order", snapshot: answered, detail: "gen=\(generation)")
@@ -2192,21 +2193,20 @@ final class TapsoAppModel {
             guard Self.matches(snapshot, ride: ride) else { throw TransitAPIFailure.unexpectedResponse }
             readScheduler.clearRetry()
             let evidenceAt = Self.evidenceAt(of: snapshot, receivedAt: receivedAt)
-            let stamp = RideEvidenceOrder.Stamp(generation: generation, evidenceAt: evidenceAt)
+            let stamp = Self.stamp(for: snapshot, generation: generation, evidenceAt: evidenceAt)
             consecutiveReadFailures = 0
             guard RideEvidenceOrder.accepts(stamp, over: appliedEvidence) else {
                 // An answer older than what the ride shows never rolls it back.
                 trace("poll_out_of_order", snapshot: snapshot, detail: "gen=\(generation)")
                 return true
             }
-            appliedEvidence = stamp
+            appliedEvidence = RideEvidenceOrder.watermark(stamp, over: appliedEvidence)
             ride.live?.signal = LiveSessionInterpreter.rideSignal(for: snapshot)
             if let sequence = LiveSessionInterpreter.currentStopSequence(for: snapshot) {
                 ride.live?.currentStopSequence = sequence
             }
             ride.isOffline = false
-            // When the bus was last observed; an answer without progress was observed on arrival.
-            ride.lastObservedAt = evidenceAt ?? receivedAt
+            if evidenceAt != nil { ride.lastObservedAt = appliedEvidence?.evidenceAt }
             // Retained evidence keeps its age: a re-read does not make an old row fresh.
             let age = FreshnessPolicy.conservativeDefault.classify(observedAt: ride.lastObservedAt, relativeTo: receivedAt)
             ride.freshnessOverride = age == .fresh ? nil : age
@@ -2259,6 +2259,11 @@ final class TapsoAppModel {
     }
 
     /// The answer's evidence time on the phone's clock (`RideEvidenceClock`).
+    private static func stamp(for snapshot: JourneySessionSnapshot, generation: Int, evidenceAt: Date?) -> RideEvidenceOrder.Stamp {
+        let instant = evidenceAt == nil ? nil : snapshot.progress?.evidenceAt.flatMap { ISO8601DateFormatter.tapsoEvidence.date(from: $0) }
+        return .init(generation: generation, evidenceAt: evidenceAt, serverEvidenceAt: instant)
+    }
+
     private static func evidenceAt(of snapshot: JourneySessionSnapshot, receivedAt: Date) -> Date? {
         let formatter = ISO8601DateFormatter.tapsoEvidence
         return RideEvidenceClock.evidenceAt(

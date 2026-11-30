@@ -125,6 +125,17 @@ final class RideReadSchedulerTests: XCTestCase {
         XCTAssertTrue(RideEvidenceOrder.accepts(.init(generation: 5, evidenceAt: t.addingTimeInterval(1)), over: shown))
     }
 
+    func testEvidenceFreeAndRepeatedResponsesKeepTheTrustedInstant() {
+        let now = Date()
+        let first = RideEvidenceOrder.Stamp(generation: 1, evidenceAt: now, serverEvidenceAt: now)
+        let loss = RideEvidenceOrder.watermark(.init(generation: 2, evidenceAt: nil), over: first)
+        let delayed = RideEvidenceOrder.Stamp(generation: 3, evidenceAt: now.addingTimeInterval(5), serverEvidenceAt: now.addingTimeInterval(-1))
+        XCTAssertFalse(RideEvidenceOrder.accepts(delayed, over: loss))
+        let repeated = RideEvidenceOrder.Stamp(generation: 4, evidenceAt: now.addingTimeInterval(20), serverEvidenceAt: now)
+        XCTAssertEqual(RideEvidenceOrder.watermark(repeated, over: loss).evidenceAt, now)
+        XCTAssertNil(RideEvidenceClock.evidenceAt(serverEvidenceAt: now, serverEvaluatedAt: nil, receivedAt: now))
+    }
+
     // MARK: Evidence clock
 
     func testEvidenceAgeComesFromTheServersOwnClock() {
