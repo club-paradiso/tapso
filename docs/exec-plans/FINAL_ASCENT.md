@@ -29,20 +29,31 @@ Status vocabulary: `REVALIDATED`, `ALREADY_IMPLEMENTED`, `IMPLEMENTED`, `VERIFIE
 
 ## 3. Workstream status
 
-| WS | Scope | Status | Notes |
+| WS | Scope | Status | Evidence |
 |---|---|---|---|
 | A | Baseline reconciliation | REVALIDATED | §1 |
-| B1–B3 | Web session contract, CORS, CSP | IN_PROGRESS | |
-| B4 | Vercel function budget | REVALIDATED | API 12/12 untouched; web project adds no function |
-| B5 | Matcher memory | IN_PROGRESS | branch `feat/final-ascent/matcher-memory` |
-| C | Transit intelligence in the web client | IN_PROGRESS | read-only consumer of existing endpoints; matcher stays shadow |
-| D–G | Rider web product, design, PWA, a11y, i18n | IN_PROGRESS | branch `feat/final-ascent/web-rider` |
-| H–J | Performance, tests, browser QA | NOT_STARTED | |
-| K–M | Release docs, audit, PRs | NOT_STARTED | |
+| B1 | Web session credentials | IMPLEMENTED, VERIFIED_BROWSER (synthetic) | `rideController.ts`, `sessionAuth.ts`, `riderSession.test.ts`, e2e 401/expiry/double-tap |
+| B2 | Idempotent creation | IMPLEMENTED, VERIFIED_BROWSER (synthetic) | first `idempotent-v1` client; double tap and reload create one ride |
+| B3 | Public API security | IMPLEMENTED (PR #230), VERIFIED_LOCAL | CORS exposes `Retry-After`; `auth` scheme counts; retirement plan R0–R4 |
+| B4 | Vercel function budget | REVALIDATED | API 12, web 5, unchanged |
+| B5 | Matcher memory | IMPLEMENTED, VERIFIED_LOCAL on real vault windows (PR #231) | §7 |
+| C | Transit intelligence in the client | IMPLEMENTED | read-only consumer; schedule never shown as running; matcher shadow; no ETA |
+| D | Web product | IMPLEMENTED, VERIFIED_BROWSER | PR #229 |
+| E | Design | IMPLEMENTED (second design after owner feedback), VERIFIED_BROWSER | `WEB_DESIGN_SYSTEM.md`, `web-qa/` |
+| F | PWA | VERIFIED_BROWSER (Chromium); devices PENDING | `WEB_PWA_CAPABILITIES.md` |
+| G | Accessibility, languages | VERIFIED_BROWSER (automated subset + keyboard); native-speaker review PENDING | axe 0 violations; key-completeness tests |
+| H | Performance | VERIFIED_LOCAL (lab) | `WEB_PERFORMANCE.md` |
+| I | Tests | VERIFIED_LOCAL; CI pending on PRs | web 260, API 1,073/1,074, e2e 27 |
+| J | Browser visual QA | VERIFIED_BROWSER (Chromium only) | 33 reviewed screenshots |
+| K | Release engineering | IMPLEMENTED | `WEB_RELEASE_GATES.md`; owner action below |
+| L | Independent audit | self-audit only (subagent usage limit reached) | §8 |
+| M | PRs | #229 web, #230 API, #231 matcher (drafts) | — |
 
-## 4. Changed files
+## 4. Changed files (by PR)
 
-Filled in as each PR is cut.
+- #229 `feat/final-ascent/web-rider`: `apps/web/app/`, `apps/web/src/rider/**`, `apps/web/public/app/**`, `apps/web/scripts/{native-copy,rider-csp,build-rider-sw}.mjs`, `apps/web/scripts/rider-sw.template.js`, `apps/web/e2e/**`, `apps/web/test/rider*.test.ts`, `apps/web/{vite.config.ts,vercel.json,package.json,package-lock.json}`, `services/api/scripts/synthetic-rider-server.ts`, `.github/workflows/ci.yml` (job `web-rider-e2e`), docs listed in the PR.
+- #230 `feat/final-ascent/api-web-contract`: `services/api/src/apiRouter.ts`, `services/api/test/apiRouter.test.ts`, `docs/validation/JOURNEY_SESSION_LOGGING.md`.
+- matcher: `scripts/matcher-evidence/live-evidence.ts`, `services/api/src/{liveReplayEvidence,passiveCounterfactual}.ts`, their tests, `docs/validation/MATCHER_EVIDENCE_OPERATIONS.md`.
 
 ## 5. External blockers and owner actions
 
@@ -54,4 +65,26 @@ Filled in as each PR is cut.
 
 ## 6. Next actions
 
-Kept current at the end of every working block.
+1. Owner: `TRANSIT_ALLOWED_ORIGINS=https://tapso-nu.vercel.app` on the API (Production), review and merge #230 then #229.
+2. A preview or production smoke of `/app/` against the real API (CI runner or owner browser); confirm Vercel serves `/app/sw.js` from the filesystem before the SPA rewrite.
+3. Device pass: iPhone Safari and installed PWA, Android Chrome (`WEB_PWA_CAPABILITIES.md` matrix), VoiceOver.
+4. Three recorded foreground rides on real buses (gate W9).
+5. Matcher gate-evidence run time: choose sharding or result reuse (§7).
+
+## 7. B5 matcher memory
+
+Root cause: the counterfactual suite ran over every retained window at once. Fix (PR #231): one window at a time, aggregates only. Verified on real vault data: 4 windows identical to the old output apart from the source digest; all 64 archives live-only complete under a 1 GB heap (1,784 s). Open: the job still exceeds 350 minutes; owner decision. Details in `docs/validation/MATCHER_EVIDENCE_OPERATIONS.md` on that branch.
+
+## 8. Self-audit (2026-11-30)
+
+| # | Finding | Severity | Action |
+|---|---|---|---|
+| 1 | First design read as a generic template (owner) | P1 product | redesigned; checklist in `web-qa/README.md` |
+| 2 | Route options page 10,460 px tall | P2 | grouped and collapsed |
+| 3 | Skip link not first Tab stop (focus moved to main on load) | P2 a11y | focus moves only after in-app navigation |
+| 4 | Duplicate state word in degraded ride states | P3 | removed |
+| 5 | Catalog re-downloaded every visit (`no-store`) | P2 perf | HTTP cache allowed |
+| 6 | Hashed bundles revalidated every visit (Vercel default) | P3 perf | immutable header |
+| 7 | Home search promised place/address search the web does not do | P2 honesty | placeholder says stop names only |
+| 8 | Vercel rewrite precedence for `/app/sw.js` not observed on the platform | P2 deploy risk | verify on preview (next action 2) |
+| 9 | Legacy URL-id sessions remain bearer capabilities | P2 existing | retirement plan, PR #230 |
