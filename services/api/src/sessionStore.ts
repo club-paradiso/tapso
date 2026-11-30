@@ -200,20 +200,24 @@ export class MemoryJourneySessionStore implements JourneySessionStore {
    * TTL past that boundary for the same reason; see `upstashSessionStore.ts`.
    */
   async load(id: string): Promise<VersionedJourneySession | undefined> {
+    return this.read(id);
+  }
+
+  private read(id: string): VersionedJourneySession | undefined {
     const row = this.rows.get(id);
     if (!row) return undefined;
     return { session: JSON.parse(row.session) as StoredJourneySession, version: row.version };
   }
 
   async create(session: StoredJourneySession): Promise<SaveOutcome> {
-    const existing = await this.load(session.id);
+    const existing = this.read(session.id);
     if (existing) return { outcome: "conflict", stored: existing };
     this.rows.set(session.id, { session: serialize(session), version: 1 });
     return { outcome: "saved", version: 1 };
   }
 
   async save(session: StoredJourneySession, expectedVersion: number): Promise<SaveOutcome> {
-    const existing = await this.load(session.id);
+    const existing = this.read(session.id);
     if (!existing) return { outcome: "conflict" };
     if (existing.version !== expectedVersion) return { outcome: "conflict", stored: existing };
     const version = expectedVersion + 1;
@@ -233,7 +237,10 @@ export class MemoryJourneySessionStore implements JourneySessionStore {
     const nowMs = this.now().getTime();
     for (const [id, row] of this.rows) {
       const session = JSON.parse(row.session) as StoredJourneySession;
-      if (session.expiresAtMs <= nowMs) this.rows.delete(id);
+      if (session.expiresAtMs <= nowMs) {
+        this.rows.delete(id);
+        this.indexed.delete(id);
+      }
     }
   }
 }
