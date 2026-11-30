@@ -51,7 +51,9 @@ struct SavedJourneyEntity: AppEntity {
 
 struct SavedJourneyQuery: EntityQuery {
     private let suiteName: String?
-    init(suiteName: String? = nil) { self.suiteName = suiteName }
+    init() { suiteName = nil }
+
+    init(suiteName: String) { self.suiteName = suiteName }
     private var store: JourneyStore {
         JourneyStore(defaults: suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard)
     }
