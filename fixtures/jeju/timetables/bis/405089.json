@@ -6,11 +6,11 @@
     "dataset": "data.go.kr 3043887",
     "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
     "file": "405089.xlsx",
-    "sha256": "32f2d2faa7f20b62a3a889e32736e43814ddb1ba267e22a6f40402c4e0f80447",
+    "sha256": "cdebe1ed3563435400d43afa273692bb8bfc4a6e6add0e907d93bb32e2b94f26",
     "scheduleId": "405089",
     "listedName": "785"
   },
-  "retrievedOn": "2026-11-05",
+  "retrievedOn": "2026-11-30",
   "parser": {
     "name": "jeju-bis-xlsx",
     "version": "3"
@@ -18,7 +18,7 @@
   "routeNumbers": [
     "785"
   ],
-  "status": "source_conflict",
+  "status": "parsed",
   "services": [
     {
       "sheets": [
@@ -663,23 +663,44 @@
       "effectiveFrom": "2026-10-30",
       "summary": "첫차 6:40, 막차 20:30, 제주시공영버스(064-728-3211)",
       "timepoints": [
-        "06:40",
-        "06:50",
-        "07:01",
-        "07:04",
-        "07:13",
-        "07:20",
-        "X",
-        "07:25",
-        "07:27",
-        "X",
-        "X",
-        "X",
-        "X",
-        "07:32",
-        "07:37"
+        "한림체육관후문",
+        "한림오일시장",
+        "한림고등학교",
+        "명월",
+        "금악",
+        "월림",
+        "저지리사무소",
+        "저지조개왓",
+        "조수1리",
+        "수장동 입구",
+        "두모리사무소",
+        "한경면사무소 (남)",
+        "신창하나로마트 한경농협(서)",
+        "복호동",
+        "한경면사무소 (북)"
       ],
       "trips": [
+        {
+          "routeNumber": "785",
+          "times": [
+            "06:40",
+            "06:50",
+            "07:01",
+            "07:04",
+            "07:13",
+            "07:20",
+            null,
+            "07:25",
+            "07:27",
+            null,
+            null,
+            null,
+            null,
+            "07:32",
+            "07:37"
+          ],
+          "firstTime": "06:40"
+        },
         {
           "routeNumber": "785",
           "times": [
@@ -870,10 +891,7 @@
           "firstTime": "20:30"
         }
       ],
-      "status": "source_conflict",
-      "conflicts": [
-        "summary 첫차 06:40 disagrees with the trips (08:00)"
-      ]
+      "status": "ok"
     },
     {
       "sheets": [

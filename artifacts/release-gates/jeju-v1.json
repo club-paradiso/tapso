@@ -9,8 +9,8 @@
     "catalog c9eacac26d848f6a: 991 variants, 4338 stops, 3 without a stop list, built 2026-11-08T23:04:02.467Z",
     "discovery: 266 queries",
     "every discovery query answered HTTP 200",
-    "timetable census: 238 entries, {\"parsed\":203,\"source_conflict\":29,\"no_timetable\":6}",
-    "timetable bundle downloaded 2026-11-05: aging after 2026-12-05, refresh warning after 2027-01-04, stale after 2027-02-03"
+    "timetable census: 221 entries, {\"parsed\":182,\"source_conflict\":29,\"parse_refused\":5,\"no_timetable\":5}",
+    "timetable bundle downloaded 2026-11-30: aging after 2026-12-30, refresh warning after 2027-01-29, stale after 2027-02-28"
    ]
   },
   {
@@ -58,7 +58,7 @@
    "requirement": "Parser failures resolved or explicitly classified; no unknown layout silently accepted",
    "status": "PASS",
    "evidence": [
-    "0 refused (each with a family), 29 source conflicts (each with reasons)",
+    "5 refused (each with a family), 29 source conflicts (each with reasons)",
     "fail-closed grammar tests in scripts/timetables/test_jeju_xlsx.py (unknown labels, near-time typos, values outside the table)"
    ]
   },

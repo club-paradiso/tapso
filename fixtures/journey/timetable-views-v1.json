@@ -2,7 +2,7 @@
  "schemaVersion": "tapso-timetable-views-v1",
  "label": "OFFICIAL_DATED",
  "generatedBy": "scripts/journey/timetable-views.ts",
- "bundleVersion": "0035ddc1ca65e1d8",
+ "bundleVersion": "e89b5e942cbc23a3",
  "views": [
   {
    "name": "dated-weekday",
@@ -10,11 +10,11 @@
     "routeNo": "365",
     "status": "available",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "fresh",
-    "date": "2026-11-11",
+    "date": "2026-12-02",
     "serviceDay": {
-     "date": "2026-11-11",
+     "date": "2026-12-02",
      "weekday": "wed",
      "publicHoliday": null,
      "calendarCovered": true
@@ -49,7 +49,7 @@
     ],
     "services": [
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -948,7 +948,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -1821,7 +1821,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -2497,7 +2497,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -3163,7 +3163,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -3215,7 +3215,7 @@
     ],
     "services": [
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -4114,7 +4114,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -4987,7 +4987,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -5663,7 +5663,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -6329,7 +6329,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -6339,11 +6339,11 @@
     "routeNo": "201",
     "status": "available",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "fresh",
-    "date": "2026-11-11",
+    "date": "2026-12-02",
     "serviceDay": {
-     "date": "2026-11-11",
+     "date": "2026-12-02",
      "weekday": "wed",
      "publicHoliday": null,
      "calendarCovered": true
@@ -9543,7 +9543,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -9553,11 +9553,11 @@
     "routeNo": "325",
     "status": "available",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "fresh",
-    "date": "2026-11-11",
+    "date": "2026-12-02",
     "serviceDay": {
-     "date": "2026-11-11",
+     "date": "2026-12-02",
      "weekday": "wed",
      "publicHoliday": null,
      "calendarCovered": true
@@ -9987,7 +9987,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -9997,11 +9997,11 @@
     "routeNo": "182",
     "status": "source_conflict",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "fresh",
-    "date": "2026-11-11",
+    "date": "2026-12-02",
     "serviceDay": {
-     "date": "2026-11-11",
+     "date": "2026-12-02",
      "weekday": "wed",
      "publicHoliday": null,
      "calendarCovered": true
@@ -10049,7 +10049,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -10057,25 +10057,19 @@
    "name": "no-timetable",
    "item": {
     "routeNo": "369",
-    "status": "no_timetable",
+    "status": "not_published",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "fresh",
-    "date": "2026-11-11",
+    "date": "2026-12-02",
     "serviceDay": {
-     "date": "2026-11-11",
+     "date": "2026-12-02",
      "weekday": "wed",
      "publicHoliday": null,
      "calendarCovered": true
     },
     "today": [],
     "services": [],
-    "noTimetable": [
-     {
-      "scheduleId": "405120",
-      "reason": "suspension_notice: every sheet is a suspension notice (369 (하교)월평-제주여고-연북로-한라병원-한라대)"
-     }
-    ],
     "source": {
      "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
      "dataset": "data.go.kr 3043887",
@@ -10083,7 +10077,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   },
@@ -10093,19 +10087,19 @@
     "routeNo": "365",
     "status": "available",
     "label": "OFFICIAL_DATED",
-    "asOf": "2026-11-05",
+    "asOf": "2026-11-30",
     "freshness": "stale",
-    "date": "2027-03-05",
+    "date": "2027-03-30",
     "serviceDay": {
-     "date": "2027-03-05",
-     "weekday": "fri",
+     "date": "2027-03-30",
+     "weekday": "tue",
      "publicHoliday": null,
      "calendarCovered": true
     },
     "today": [],
     "services": [
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -11004,7 +10998,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "weekday",
       "dayLabel": "평일",
@@ -11877,7 +11871,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "한라대→공항→시청→제주대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -12553,7 +12547,7 @@
       "hasConditionalTrips": false
      },
      {
-      "scheduleId": "405059",
+      "scheduleId": "405191",
       "direction": "제주대→시청→공항→한라대",
       "dayType": "saturday_sunday_holiday",
       "dayLabel": "토,공휴일",
@@ -13219,7 +13213,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "0035ddc1ca65e1d8"
+     "bundleVersion": "e89b5e942cbc23a3"
     }
    }
   }

@@ -2,8 +2,8 @@
   "label": "OFFICIAL_DATED",
   "source": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
   "dataset": "data.go.kr 3043887",
-  "retrievedOn": "2026-11-05",
-  "retrievedAt": "2026-11-05T12:05:28+09:00",
+  "retrievedOn": "2026-11-30",
+  "retrievedAt": "2026-11-30T10:21:56+09:00",
   "parser": {
     "name": "jeju-bis-xlsx",
     "version": "3"
@@ -25,9 +25,10 @@
     "16"
   ],
   "counts": {
-    "parsed": 203,
+    "parsed": 182,
     "source_conflict": 29,
-    "no_timetable": 6
+    "parse_refused": 5,
+    "no_timetable": 5
   },
   "timetables": [
     {
@@ -37,8 +38,8 @@
         "4"
       ],
       "file": "raw/405001.xlsx",
-      "bytes": 8898,
-      "sha256": "639be5b66d901429a5ee2678c738c9c9014bc8c605c4f80ad5313b0fd8abcbdc",
+      "bytes": 8897,
+      "sha256": "2a90346ea225cddeff93914c9bb54193b0de0d00e881780aec25df41ec3881fb",
       "outcome": "parsed",
       "routeNumbers": [
         "101"
@@ -52,8 +53,8 @@
         "4"
       ],
       "file": "raw/405002.xlsx",
-      "bytes": 9583,
-      "sha256": "b79c2f6bcd3004642c235bb49f3509f6112544b299ecc9457d173c88a70858ed",
+      "bytes": 9580,
+      "sha256": "0493f3d3d48d944f8f4d0ec42a09e31810820cd134d03eed1a0a207d9ff52806",
       "outcome": "source_conflict",
       "routeNumbers": [
         "102"
@@ -71,7 +72,7 @@
       ],
       "file": "raw/405003.xlsx",
       "bytes": 7870,
-      "sha256": "b7b895e89a640b75e115d444df6c4266ef49d8258d8285eda339807ba486d689",
+      "sha256": "ff30757a90d316f8a35cb5a678f19d27adfba57051a8f08598b3efba71a5fdef",
       "outcome": "parsed",
       "routeNumbers": [
         "111"
@@ -85,8 +86,8 @@
         "4"
       ],
       "file": "raw/405004.xlsx",
-      "bytes": 11427,
-      "sha256": "0ed36ea34a248645584abc794673e4cf9f8fc909b0503adc84b8e8381a10206c",
+      "bytes": 11428,
+      "sha256": "595f310a183a4e60ad57980444e651b4397254c2984efc4df69567f47431f6e5",
       "outcome": "parsed",
       "routeNumbers": [
         "121",
@@ -102,7 +103,7 @@
       ],
       "file": "raw/405005.xlsx",
       "bytes": 11993,
-      "sha256": "e70fb127961e76519baa76bdf9d47ff7a9d783c926ee3179b2edc42ea9939da6",
+      "sha256": "f41a57af186a4cd70a0fdeabfc3bb7442200f826554afb12719392803c3ddaf9",
       "outcome": "parsed",
       "routeNumbers": [
         "131",
@@ -118,7 +119,7 @@
       ],
       "file": "raw/405006.xlsx",
       "bytes": 9592,
-      "sha256": "119117db18e17f4f5329d86ed19647c4cd7aed5417f5ca419f79c2d8be64f6d3",
+      "sha256": "7cc8dd9f67e3a901b52e771d4b373c02bfd7f0b2a1084e16350910bcc6f17578",
       "outcome": "parsed",
       "routeNumbers": [
         "151"
@@ -133,7 +134,7 @@
       ],
       "file": "raw/405007.xlsx",
       "bytes": 7449,
-      "sha256": "b31fb559756015b2f7d86480eaf564828f91abd166ff6bed5229a2b39c46b412",
+      "sha256": "f2524258ead70b399d7fc7ee6c7d7c574d3a9081c4df9d9ec7da302ac2222bd8",
       "outcome": "parsed",
       "routeNumbers": [
         "181"
@@ -148,7 +149,7 @@
       ],
       "file": "raw/405008.xlsx",
       "bytes": 7172,
-      "sha256": "80a96ae545c641f4b4fc20d07c2a6df718c02c824a7d811a2f87203ff26da574",
+      "sha256": "6fa651fbc39fd253de96cd831ad4ea2976ec82e6a10e699a2c613ed52f9d7669",
       "outcome": "source_conflict",
       "routeNumbers": [
         "182"
@@ -165,8 +166,8 @@
         "3"
       ],
       "file": "raw/405009.xlsx",
-      "bytes": 18059,
-      "sha256": "099052c0a74126be25f03cbe551c6dca3ea54f69775c803da3e96d0e7a6e2b53",
+      "bytes": 18060,
+      "sha256": "261ccaeedb8ec5701c2a582218b590f44e4ae321a1d1b062a8851dfaaf201b24",
       "outcome": "parsed",
       "routeNumbers": [
         "201"
@@ -181,7 +182,7 @@
       ],
       "file": "raw/405010.xlsx",
       "bytes": 17963,
-      "sha256": "a4ac09c88b9c8b53d907338387c98068e43a11180edff9263d9c42e05d58b5ab",
+      "sha256": "79216b697e63d2656026f7229ffd0befc2e6b52fb1f3cda44b79021bcaa301c8",
       "outcome": "source_conflict",
       "routeNumbers": [
         "202"
@@ -199,8 +200,8 @@
         "3"
       ],
       "file": "raw/405011.xlsx",
-      "bytes": 16125,
-      "sha256": "22d0191d6ad5c1c1aff27dc7258e51d6f4a56a824d072cc228a1533ab95bb140",
+      "bytes": 16124,
+      "sha256": "ff5abc5d568362255f4b1f81da738020035513adce5f2d5925f17084349af743",
       "outcome": "parsed",
       "routeNumbers": [
         "211",
@@ -216,7 +217,7 @@
       ],
       "file": "raw/405012.xlsx",
       "bytes": 16037,
-      "sha256": "c7b51a2d2a94424f2d95d5d0a435a4b692c99c66b553e99464ca6c47370e5be7",
+      "sha256": "44a37c3a0b2120ac92c53d140de367809e52168a3413ea7f328a1d7028f07430",
       "outcome": "parsed",
       "routeNumbers": [
         "221",
@@ -231,8 +232,8 @@
         "3"
       ],
       "file": "raw/405013.xlsx",
-      "bytes": 15455,
-      "sha256": "93f42daa33f5f522abdfa8a9edfe15ae1b01784643cd833f2fa2ec859923aa0f",
+      "bytes": 15451,
+      "sha256": "170df5aa5986bc85047f75b2bf80f191f7729a0e39bda5d8ebc026aa918b03b2",
       "outcome": "parsed",
       "routeNumbers": [
         "231",
@@ -247,8 +248,8 @@
         "3"
       ],
       "file": "raw/405014.xlsx",
-      "bytes": 7377,
-      "sha256": "e2c465d39a42777522ae666a0caf3bc797e8a4952e560ee9da708ca2436f803c",
+      "bytes": 7385,
+      "sha256": "f1e9499fdc9bd4e67d4e4ea3db4ce128f4686b926e759224ef43260a762b2cc5",
       "outcome": "parsed",
       "routeNumbers": [
         "240"
@@ -262,8 +263,8 @@
         "3"
       ],
       "file": "raw/405015.xlsx",
-      "bytes": 71493,
-      "sha256": "54b283795a281e31251bb08d8d1119922e46eb67326c8362865066aa8556ac9a",
+      "bytes": 71600,
+      "sha256": "c5c9855d0116dcae53347c1dfbae26588aecba7717c01bf81d18eb8cc593a276",
       "outcome": "source_conflict",
       "routeNumbers": [
         "251",
@@ -274,12 +275,12 @@
       ],
       "services": 2,
       "conflicts": [
+        "251 대정-사계-화순-평화로-한라병원-제주터미널: [251-1] summary 첫차 06:25 disagrees with the trips (07:05)",
+        "251 대정-사계-화순-평화로-한라병원-제주터미널: [252] summary 첫차 07:25 disagrees with the trips (07:40)",
         "251 제주터미널-한라병원-평화로-화순-사계-대정: trip 6: W13: malformed time '07;35' in the source",
         "251 제주터미널-한라병원-평화로-화순-사계-대정: trip 9: Z16: malformed time '08;30' in the source",
         "251 제주터미널-한라병원-평화로-화순-사계-대정: trip 55: times run backwards (22:26 then 21:46)",
-        "251 제주터미널-한라병원-평화로-화순-사계-대정: [253] summary 막차 21:30 disagrees with the trips (21:10)",
-        "251 대정-사계-화순-평화로-한라병원-제주터미널: [251-1] summary 첫차 06:25 disagrees with the trips (07:05)",
-        "251 대정-사계-화순-평화로-한라병원-제주터미널: [252] summary 첫차 07:25 disagrees with the trips (07:40)"
+        "251 제주터미널-한라병원-평화로-화순-사계-대정: [253] summary 막차 21:30 disagrees with the trips (21:10)"
       ]
     },
     {
@@ -290,7 +291,7 @@
       ],
       "file": "raw/405016.xlsx",
       "bytes": 8683,
-      "sha256": "99fb5f35a065737688ddf1f90b10fdc7d7f5d877b7ed5d48959f251ad7b87967",
+      "sha256": "f53c7378176ea8a170f890f72405b93123fd061812d4d8cb3b386db58c192d6f",
       "outcome": "parsed",
       "routeNumbers": [
         "255"
@@ -305,7 +306,7 @@
       ],
       "file": "raw/405017.xlsx",
       "bytes": 8221,
-      "sha256": "efc35fc8d478c78290b79ad9e59c9c269e5e0b36a7b9526e96d1ac9fa69c6dbf",
+      "sha256": "8f2123e40f4ee1338e116ed2dffc49110ed0ed4fea561b70557be48760cfdfa2",
       "outcome": "parsed",
       "routeNumbers": [
         "260"
@@ -320,7 +321,7 @@
       ],
       "file": "raw/405018.xlsx",
       "bytes": 9993,
-      "sha256": "2c1309eda69244582f1fa89ef9403227d21c50ca4a7a512865309448f964ea34",
+      "sha256": "e61bb3e8999987e0c5c5649b2402bec7a66966fc759a6f6eb23962f5e3466624",
       "outcome": "parsed",
       "routeNumbers": [
         "270"
@@ -335,7 +336,7 @@
       ],
       "file": "raw/405019.xlsx",
       "bytes": 14565,
-      "sha256": "f494ea3382107d1c5abcb60c61d538ed54677a68ed3a8d35c1aa44294a099a00",
+      "sha256": "838cd7eaad707c9b92c8037ea33ec92f72e8d006859bfe791ad938569122fd5c",
       "outcome": "parsed",
       "routeNumbers": [
         "281"
@@ -350,7 +351,7 @@
       ],
       "file": "raw/405020.xlsx",
       "bytes": 16783,
-      "sha256": "b7d996d36cba12ffe666fe3dd538531eef6f16d315b104900db34bbefc2efd84",
+      "sha256": "f05f883a45aaf68f405f31426acde82a65cd7f73c98c551c944ba0a0f03acddd",
       "outcome": "source_conflict",
       "routeNumbers": [
         "282"
@@ -368,8 +369,8 @@
         "3"
       ],
       "file": "raw/405021.xlsx",
-      "bytes": 32586,
-      "sha256": "22a92d99960e93f2ad5090ed54e7d42e7aba5b3440fd4fdce5d3e2b93c639362",
+      "bytes": 32714,
+      "sha256": "da4806cf28debaad19496e8791881eaf7790389f71b8d4f0b03d45f2cc53c1ae",
       "outcome": "source_conflict",
       "routeNumbers": [
         "291",
@@ -383,18 +384,20 @@
     },
     {
       "id": "405022",
-      "name": "434",
+      "name": "300, 301",
       "groups": [
-        "2"
+        "1",
+        "11"
       ],
       "file": "raw/405022.xlsx",
-      "bytes": 6254,
-      "sha256": "b99d5671d7affb4aa52ba0fc0c562a4002b580a410685262d83cf2389c7f8046",
+      "bytes": 19383,
+      "sha256": "5d7422dadd0d013b27c99bfda1f7d36ae7a8880a9573de001b2572761db51277",
       "outcome": "parsed",
       "routeNumbers": [
-        "434"
+        "300",
+        "301"
       ],
-      "services": 1
+      "services": 2
     },
     {
       "id": "405023",
@@ -403,8 +406,8 @@
         "1"
       ],
       "file": "raw/405023.xlsx",
-      "bytes": 9988,
-      "sha256": "3f22150ff9df9736638f42f218460b453a3452f622d32bc2d0e8c642716a3f56",
+      "bytes": 10081,
+      "sha256": "64bfc1bb1c9a87b365123ea048a5b063620fd588473671547a7ac627f2cd52e4",
       "outcome": "source_conflict",
       "routeNumbers": [
         "311"
@@ -422,7 +425,7 @@
       ],
       "file": "raw/405024.xlsx",
       "bytes": 9736,
-      "sha256": "4d3ad0719d95664cafe8bedd767c589d4171547df9f413c5e96de6f7fbb7ed22",
+      "sha256": "979623aa22429087e534ef03c545a14f082b712fb698ff5fde3ca2027bc86099",
       "outcome": "parsed",
       "routeNumbers": [
         "315"
@@ -436,8 +439,8 @@
         "1"
       ],
       "file": "raw/405025.xlsx",
-      "bytes": 8701,
-      "sha256": "a67e37fa0395f5152121f42c0bce613693f5249d3a23d756cb98ae2e3016550c",
+      "bytes": 8700,
+      "sha256": "898562f09cb3e4971717aaf666fe9633c258fc82643c8db22001d8755d5ab9d3",
       "outcome": "parsed",
       "routeNumbers": [
         "316"
@@ -452,7 +455,7 @@
       ],
       "file": "raw/405026.xlsx",
       "bytes": 15292,
-      "sha256": "67cbb9f78210279f543be7051373049aaa4de6dd6c92e7233f588bcb095bf117",
+      "sha256": "c34e8617a409e10b15b9fb73e7cfceeb480cbaff1b8d897d739c4cbb113f1c77",
       "outcome": "parsed",
       "routeNumbers": [
         "320"
@@ -468,7 +471,7 @@
       ],
       "file": "raw/405027.xlsx",
       "bytes": 9456,
-      "sha256": "ef56c42032738a1d8a6efe3fb4b7f644dcc509eb2f9e30365d897f107a14fc46",
+      "sha256": "855283e4da7df58da070decaac17a75064ac4d6e914d4bc0347078cc74e78fb4",
       "outcome": "source_conflict",
       "routeNumbers": [
         "325"
@@ -480,18 +483,25 @@
     },
     {
       "id": "405028",
-      "name": "367",
+      "name": "331, 332",
       "groups": [
         "1"
       ],
       "file": "raw/405028.xlsx",
-      "bytes": 4767,
-      "sha256": "dd09ef71ff9131203acca3a80c4f10490e6a4dd59cdfb76e5b64e5db9f3b2bf4",
-      "outcome": "parsed",
+      "bytes": 12809,
+      "sha256": "be6a839f49e7a7628cd1097729bc5a0465eb6943e761a2f31a5b4837d67112dd",
+      "outcome": "source_conflict",
       "routeNumbers": [
-        "367"
+        "331",
+        "332"
       ],
-      "services": 1
+      "services": 4,
+      "conflicts": [
+        "331 수목원-오일시장-공항-시청-동광초-삼양1(3)동: another sheet for '한라수목원→삼양1동(3동)' (unstated) has a different table",
+        "331 삼양1(3)동-동광초-시청-공항-오일시장-수목원: another sheet for '삼양1동(3동)→한라수목원' (unstated) has a different table",
+        "332 삼양1(3)동-인제-중앙로-공항-제원APT-수목원: another sheet for '삼양1동(3동)→한라수목원' (unstated) has a different table",
+        "332 수목원-제원APT-공항-중앙로-인제-삼양1(3)동: another sheet for '한라수목원→삼양1동(3동)' (unstated) has a different table"
+      ]
     },
     {
       "id": "405029",
@@ -500,8 +510,8 @@
         "1"
       ],
       "file": "raw/405029.xlsx",
-      "bytes": 18690,
-      "sha256": "a88c5b314238d846e8fc141cee85e18160b4c0b0dac9fe21aa8d63e7ef17d985",
+      "bytes": 18691,
+      "sha256": "f353c023e564cc1aebb39dbbb87d4b9f430cf8fbda74ee2fdc35663be93fceed",
       "outcome": "source_conflict",
       "routeNumbers": [
         "335",
@@ -527,7 +537,7 @@
       ],
       "file": "raw/405030.xlsx",
       "bytes": 18504,
-      "sha256": "b09f0de28a5b29c930e83b667a537a349cda4c0da81f7e40c37aac59e43e0120",
+      "sha256": "45cdc84e11c0cd051bae53f80ece1e88d515616b69232e887ff1099ce17437e1",
       "outcome": "parsed",
       "routeNumbers": [
         "341",
@@ -542,8 +552,8 @@
         "1"
       ],
       "file": "raw/405031.xlsx",
-      "bytes": 24152,
-      "sha256": "3f876860d3a83c28a4c0390b883eb8ebe3dd81536502a8becafaa771a67786e4",
+      "bytes": 24251,
+      "sha256": "7c3661f61ae530d742dd589768c3b13b3947dfb71ed591051ff80ba0b89c1043",
       "outcome": "parsed",
       "routeNumbers": [
         "43-1",
@@ -560,7 +570,7 @@
       ],
       "file": "raw/405032.xlsx",
       "bytes": 7565,
-      "sha256": "2d78cb3c74b862c1cbd07d5549969e9d0b866bf3143f34bba020e3488e81c04b",
+      "sha256": "5439f794397cb9ed434398eb2daa9acdd73c3a3dd36b55bbb9a0472d915bd085",
       "outcome": "parsed",
       "routeNumbers": [
         "345"
@@ -575,7 +585,7 @@
       ],
       "file": "raw/405033.xlsx",
       "bytes": 9447,
-      "sha256": "a0a7ea9a691156b0e72704463790c5d4c700e5d1d5ef6ab1cf571ed016abbe5d",
+      "sha256": "3fdf7bfca2fc958c654c47a79533ee22fe7afe100e63bc20ff2a34c4de5561ab",
       "outcome": "parsed",
       "routeNumbers": [
         "346"
@@ -590,7 +600,7 @@
       ],
       "file": "raw/405034.xlsx",
       "bytes": 7448,
-      "sha256": "c338beb03c19785b2867b5071788ac3f6008347f2606621b5fdbbfb9d6109e2f",
+      "sha256": "9c8d04480d4b8fa485327b1031af53f3b0603a3c4f81204c95d25acfa60d83e7",
       "outcome": "parsed",
       "routeNumbers": [
         "347"
@@ -605,7 +615,7 @@
       ],
       "file": "raw/405035.xlsx",
       "bytes": 9909,
-      "sha256": "c467758b93ad7e50ef5e9e941bbe30c8108c27e930deb43e208643e53446f889",
+      "sha256": "7d7617572d3171f90248f08d6df44fe5792304f4bb5fbf2de738e7700c579b46",
       "outcome": "parsed",
       "routeNumbers": [
         "351"
@@ -620,7 +630,7 @@
       ],
       "file": "raw/405036.xlsx",
       "bytes": 22378,
-      "sha256": "1e888977ac1e72bb662f6d463c108dad143c903c4b3cfda03d314ee40cfe9843",
+      "sha256": "e4f20aef7a9ccd634c566ea9673c34661f7dbf068ee7e04f9d01faafe75ac452",
       "outcome": "parsed",
       "routeNumbers": [
         "355",
@@ -635,29 +645,13 @@
         "1"
       ],
       "file": "raw/405037.xlsx",
-      "bytes": 21575,
-      "sha256": "e010ef1d782c6c866e8dc0740aa3db00125cc7fcbf5affee27413bbfb27a6a50",
+      "bytes": 21574,
+      "sha256": "86c33b8500b2fa6fac1076e1c89a807c38e1022447c6d20a746cb757a498323d",
       "outcome": "parsed",
       "routeNumbers": [
         "360"
       ],
       "services": 4
-    },
-    {
-      "id": "405038",
-      "name": "436, 437",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405038.xlsx",
-      "bytes": 8430,
-      "sha256": "0ff1563477a838539bac2cfa2e19830e69fa137021af1a988fedb9d08baf1d3e",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "436",
-        "437"
-      ],
-      "services": 2
     },
     {
       "id": "405039",
@@ -666,8 +660,8 @@
         "1"
       ],
       "file": "raw/405039.xlsx",
-      "bytes": 7085,
-      "sha256": "6f113055acaa7d681238d48bd4d507f989666f1e36d115f1327f5d5365f0d0a3",
+      "bytes": 7084,
+      "sha256": "937f23483acfc1f69cf332092149c6e90b934884721b7941686d3ad68c501061",
       "outcome": "parsed",
       "routeNumbers": [
         "370"
@@ -681,8 +675,8 @@
         "1"
       ],
       "file": "raw/405040.xlsx",
-      "bytes": 7619,
-      "sha256": "d851c1644eadcd6363c92b1e1997de7d42344db70af1530677c073f45c1ede52",
+      "bytes": 7618,
+      "sha256": "981873fd004ba59f968e08df8eaad0e4e132bc0a48628d691093afcb7a7e8e15",
       "outcome": "source_conflict",
       "routeNumbers": [
         "380"
@@ -694,16 +688,17 @@
     },
     {
       "id": "405041",
-      "name": "331",
+      "name": "411, 412",
       "groups": [
-        "1"
+        "2"
       ],
       "file": "raw/405041.xlsx",
-      "bytes": 8320,
-      "sha256": "918bc0ad234309ff229fe4118797fe11d459606893239a524032fb2dae7db52b",
+      "bytes": 10983,
+      "sha256": "374b644c04cee4bae707e8136641c434d8b983df74aee15ebf33e8326096c1d2",
       "outcome": "parsed",
       "routeNumbers": [
-        "331"
+        "411",
+        "412"
       ],
       "services": 2
     },
@@ -714,93 +709,49 @@
         "2"
       ],
       "file": "raw/405042.xlsx",
-      "bytes": 15642,
-      "sha256": "5349d01f9b5938e47b4c4937056a56466179b2e2c64432abb80f97ff58ecf654",
+      "bytes": 15683,
+      "sha256": "6472aba696d22da27cda7599712f0e1d8432b24dd27f9870d25b9d7ea64771a7",
       "outcome": "source_conflict",
       "routeNumbers": [
         "415"
       ],
       "services": 4,
       "conflicts": [
+        "415 평일(수목원-신제주R-한마음병원-중앙로-부두): trip 5: E12: malformed time '07;40' in the source",
         "415 평일(부두-중앙로-한마음병원-신제주R-수목원): trip 7: I14: malformed time '08;46' in the source",
         "415 평일(부두-중앙로-한마음병원-신제주R-수목원): trip 8: E15: malformed time '08;15' in the source",
         "415 평일(부두-중앙로-한마음병원-신제주R-수목원): trip 9: F16: malformed time '08;45' in the source",
         "415 평일(부두-중앙로-한마음병원-신제주R-수목원): trip 13: H20: malformed time '10;53' in the source",
         "415 평일(부두-중앙로-한마음병원-신제주R-수목원): trip 14: F21: malformed time '11;05' in the source",
-        "415 평일(수목원-신제주R-한마음병원-중앙로-부두): trip 5: E12: malformed time '07;40' in the source",
         "415 휴일(수목원-신제주R-한마음병원-중앙로-부두): trip 7: E14: malformed time '09;30' in the source",
         "415 휴일(수목원-신제주R-한마음병원-중앙로-부두): summary 막차 21:45 disagrees with the trips (21:40)"
       ]
     },
     {
       "id": "405043",
-      "name": "356-1",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/405043.xlsx",
-      "bytes": 4712,
-      "sha256": "13ed72c6761b73cf8470088aa99712fb4f8382d99968999aa67bb7bcca034d94",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "356-1"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405044",
-      "name": "462",
+      "name": "421, 422",
       "groups": [
         "2"
       ],
-      "file": "raw/405044.xlsx",
-      "bytes": 5789,
-      "sha256": "c1df8f85ac738ffcd34b05b6160d45cd864e20724598b0f6b1142b5d09c839d1",
+      "file": "raw/405043.xlsx",
+      "bytes": 7728,
+      "sha256": "c10138f27f75e01b7517f08d0ff8ec695d6d66b67442d9860ef9b100686aff9e",
       "outcome": "parsed",
       "routeNumbers": [
-        "462"
+        "421",
+        "422"
       ],
-      "services": 1
+      "services": 2
     },
     {
-      "id": "405045",
-      "name": "368",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/405045.xlsx",
-      "bytes": 4666,
-      "sha256": "b62bc71097b6d041e505670c1be77b42f97d8461a9e23ac3144c876c3cee2e74",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "368"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405046",
-      "name": "366",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/405046.xlsx",
-      "bytes": 4700,
-      "sha256": "9c72429532c95541615c7f320cb71ada1d66775eab97ab7e61051fc466f74754",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "366"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405047",
+      "id": "405044",
       "name": "423",
       "groups": [
         "2"
       ],
-      "file": "raw/405047.xlsx",
+      "file": "raw/405044.xlsx",
       "bytes": 5161,
-      "sha256": "5c3b74ae21c6cbcc1f542e43c6a4fe7cd9ba5c9dcc9c6ab25869d1e762edf7d9",
+      "sha256": "0e9ef2a04597be6b4f99e35ede24e44d0e4a2f4561479a63581135eb8c8ed306",
       "outcome": "parsed",
       "routeNumbers": [
         "423"
@@ -808,19 +759,50 @@
       "services": 1
     },
     {
-      "id": "405048",
-      "name": "300,301",
+      "id": "405046",
+      "name": "431, 432",
       "groups": [
-        "1",
-        "11"
+        "2"
       ],
-      "file": "raw/405048.xlsx",
-      "bytes": 19384,
-      "sha256": "c3a3427173ec039af891dd0af6e8e84c6e6771433dd8a9be034e73e48996cd63",
+      "file": "raw/405046.xlsx",
+      "bytes": 8807,
+      "sha256": "24fe7bdc50746f1c245ed2011abd83a8bce9dbe066dd11b8d1c20e65ba97c710",
       "outcome": "parsed",
       "routeNumbers": [
-        "300",
-        "301"
+        "431",
+        "432"
+      ],
+      "services": 2
+    },
+    {
+      "id": "405047",
+      "name": "434, 435",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/405047.xlsx",
+      "bytes": 8745,
+      "sha256": "72a2e5857f3a564e79c70b5c846b6683d1c9bac1ab0a56ea09824b3842b3b45d",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "434",
+        "435"
+      ],
+      "services": 2
+    },
+    {
+      "id": "405048",
+      "name": "436, 437",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/405048.xlsx",
+      "bytes": 8430,
+      "sha256": "80a61fac5ca45cec31abbe43c9d9ad96034aa71e75eae3b78d5023e842f3170c",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "436",
+        "437"
       ],
       "services": 2
     },
@@ -832,7 +814,7 @@
       ],
       "file": "raw/405049.xlsx",
       "bytes": 8001,
-      "sha256": "0d9873ecd5231ba82e62b3f49e777ea1eb2830cda7bc9552e31501c2726f1b5e",
+      "sha256": "7acb69a9b7c12776b87a5a0c4af30c5c8f15e329bcea013f60a37c72482169e1",
       "outcome": "parsed",
       "routeNumbers": [
         "440"
@@ -841,38 +823,35 @@
     },
     {
       "id": "405050",
-      "name": "300,301",
+      "name": "441, 442",
       "groups": [
-        "1",
-        "11"
+        "2"
       ],
       "file": "raw/405050.xlsx",
-      "bytes": 19384,
-      "sha256": "b98f93b16c13dafd112924c078f38aec56b10065f3fbf168e964a708ab2bc1b5",
+      "bytes": 8601,
+      "sha256": "05c8d4ea45f70343b5a737627b1e0219e0d047ec755e08c01e0e3af75710ddec",
       "outcome": "parsed",
       "routeNumbers": [
-        "300",
-        "301"
+        "441",
+        "442"
       ],
       "services": 2
     },
     {
       "id": "405051",
-      "name": "425",
+      "name": "444, 445",
       "groups": [
         "2"
       ],
       "file": "raw/405051.xlsx",
-      "bytes": 7781,
-      "sha256": "01d47b60bba3eac92010dda058fe01931368483fe3a1646bf6170ba2d481e26d",
-      "outcome": "source_conflict",
+      "bytes": 7941,
+      "sha256": "f8854917e4642565720c316144b75397c2e0e77d6fd1f700277079d1fc3bffb7",
+      "outcome": "parsed",
       "routeNumbers": [
-        "425"
+        "444",
+        "445"
       ],
-      "services": 2,
-      "conflicts": [
-        "425 국제대-영평-한마음병원-인화동-이화A-부두: summary 막차 21:57 disagrees with the trips (21:27)"
-      ]
+      "services": 2
     },
     {
       "id": "405052",
@@ -881,8 +860,8 @@
         "2"
       ],
       "file": "raw/405052.xlsx",
-      "bytes": 7233,
-      "sha256": "0a37224a15412933ec78f844873aa41e2b7666e1c4dade0aa79de8f4915d2d92",
+      "bytes": 7232,
+      "sha256": "1246d1195d191df5c236e9254bad23d7489a3d93c1e6c1a6b73a93ae82dd3fa1",
       "outcome": "parsed",
       "routeNumbers": [
         "446"
@@ -897,7 +876,7 @@
       ],
       "file": "raw/405053.xlsx",
       "bytes": 7175,
-      "sha256": "8dcdcdb46c2f7e10b9a7414a4f6c2393ae82fdebd9a0abca7340a22515375ba9",
+      "sha256": "acd59c394e6b82af809ed39e18a04fb58eaaa4728400430004ff18b35cd81f05",
       "outcome": "parsed",
       "routeNumbers": [
         "447"
@@ -912,7 +891,7 @@
       ],
       "file": "raw/405054.xlsx",
       "bytes": 6967,
-      "sha256": "9dbe2e2503b3263bbb408593368122febf6cc0e23fdc843f4842d4d4c2ad818f",
+      "sha256": "ee8d226cc4d3977efe79ca512634228199358a3c4dd443e310c598744a5ec829",
       "outcome": "parsed",
       "routeNumbers": [
         "451",
@@ -927,8 +906,8 @@
         "2"
       ],
       "file": "raw/405055.xlsx",
-      "bytes": 7032,
-      "sha256": "e8b17138658ef58d1880ecf1b4e6a20852ebfa2d61be655e387949dffd9ef5c5",
+      "bytes": 7033,
+      "sha256": "5624d95facb5f2470a13cab5615bffacd51eedfe373cf8601cfb0d09e84503a9",
       "outcome": "parsed",
       "routeNumbers": [
         "452",
@@ -943,8 +922,8 @@
         "2"
       ],
       "file": "raw/405056.xlsx",
-      "bytes": 5515,
-      "sha256": "811b154be94510976890e3dff558bf5f81b82da721ba30ed1463ef701f86527d",
+      "bytes": 5514,
+      "sha256": "cb6b242c2ce24747d228f1b4130c9a0a18c5073d4619aca4645f58bd9b7236ef",
       "outcome": "parsed",
       "routeNumbers": [
         "453"
@@ -958,8 +937,8 @@
         "2"
       ],
       "file": "raw/405057.xlsx",
-      "bytes": 5577,
-      "sha256": "aad3590b897cfce3385c1742dea6a9523b49b2606aa2e8cffbfa6a8a82a80adf",
+      "bytes": 5576,
+      "sha256": "72852a249df0990af9ce218fc4e2746c7bb13fea38f76107ef60646492dbea64",
       "outcome": "parsed",
       "routeNumbers": [
         "454"
@@ -974,7 +953,7 @@
       ],
       "file": "raw/405058.xlsx",
       "bytes": 10076,
-      "sha256": "8cada572b68e652dea9993fd68cb044e2ee44b77a308be104cd74833942c1caa",
+      "sha256": "827ec0931e0038463ab54d075e516a7cb9703de18aa311947723fa3496ed5f16",
       "outcome": "parsed",
       "routeNumbers": [
         "455"
@@ -983,18 +962,39 @@
     },
     {
       "id": "405059",
-      "name": "365",
+      "name": "461, 462",
       "groups": [
-        "1"
+        "2"
       ],
       "file": "raw/405059.xlsx",
-      "bytes": 19254,
-      "sha256": "f414e56a474dec49d63c62f94909cadd26f531792fe8e9a8f92cd80ae1945d63",
+      "bytes": 8110,
+      "sha256": "7d5163b08034b7486571e30aa6e327b64c2fd310ac7baf86c5f87571bf9cc216",
       "outcome": "parsed",
       "routeNumbers": [
-        "365"
+        "461",
+        "462"
       ],
-      "services": 4
+      "services": 2
+    },
+    {
+      "id": "405060",
+      "name": "465, 466",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/405060.xlsx",
+      "bytes": 10240,
+      "sha256": "5f4d910a266bd9cfdff5802bfb1dd8615e58b7b7f23545912b86ff00f5110964",
+      "outcome": "source_conflict",
+      "routeNumbers": [
+        "465",
+        "466"
+      ],
+      "services": 2,
+      "conflicts": [
+        "465 순환(신비마을-공항-인제-터미널-공항-신비마을): another sheet for '신비마을→신비마을(순환)' (unstated) has a different table",
+        "466 순환(신비마을-공항-터미널-동문R-공항-신비마을): another sheet for '신비마을→신비마을(순환)' (unstated) has a different table"
+      ]
     },
     {
       "id": "405061",
@@ -1004,7 +1004,7 @@
       ],
       "file": "raw/405061.xlsx",
       "bytes": 7438,
-      "sha256": "703392dc8516a10bcf7f00c330853538d0cbf9e83bdcaa36c917984f3b82cb39",
+      "sha256": "46961d2489544f5de302d4bc9a2691877ec93d24a5226226e00e61277681bd3b",
       "outcome": "parsed",
       "routeNumbers": [
         "471"
@@ -1018,8 +1018,8 @@
         "2"
       ],
       "file": "raw/405062.xlsx",
-      "bytes": 7270,
-      "sha256": "d77cdf3199c991a11150b814a99050f290de6a89a52ed510c45deba8bd7dd55c",
+      "bytes": 7269,
+      "sha256": "cd9e71d0dca0a84179a04ec3c7521c7c98b4e4a17476a90ff598dfb660bd8d86",
       "outcome": "parsed",
       "routeNumbers": [
         "472"
@@ -1034,7 +1034,7 @@
       ],
       "file": "raw/405063.xlsx",
       "bytes": 6896,
-      "sha256": "9bc0c0168d4cb9636e6fb3ac31f5fdc9633e7319b51231b2f541c9628b43719b",
+      "sha256": "f150f95631d04cd0d5392bfaf1f2f466aa5b718009c32a07b162dd74d5fe8671",
       "outcome": "parsed",
       "routeNumbers": [
         "473"
@@ -1049,7 +1049,7 @@
       ],
       "file": "raw/405064.xlsx",
       "bytes": 5760,
-      "sha256": "4ff589fcf59bd92fb2f37195d80b32139c499f86147ff9209168362b1ef22f9c",
+      "sha256": "fcfbdcbc535c682a21d38c766dfb6b287da03536fcf330e236260035ec846a70",
       "outcome": "parsed",
       "routeNumbers": [
         "475"
@@ -1064,7 +1064,7 @@
       ],
       "file": "raw/405065.xlsx",
       "bytes": 6565,
-      "sha256": "f7783c382c415127fba29fc022a15292e8d04ecaeaeaf1e0a292cd56e04af17e",
+      "sha256": "f4d623fbaa172539a7af7feed51e4ba291ce6a4d3b5026aaecd8235ab105655a",
       "outcome": "parsed",
       "routeNumbers": [
         "477"
@@ -1078,8 +1078,8 @@
         "2"
       ],
       "file": "raw/405066.xlsx",
-      "bytes": 6857,
-      "sha256": "8da98a12491b8e607631d0645723f87a7f3becbcf597bed544c2a62ee6389ddf",
+      "bytes": 7106,
+      "sha256": "9a6a77a1ab5c1d1fe61acc85caee27a993d2106ab39e3a447665f5f9e1b9a7da",
       "outcome": "parsed",
       "routeNumbers": [
         "490"
@@ -1094,7 +1094,7 @@
       ],
       "file": "raw/405067.xlsx",
       "bytes": 16734,
-      "sha256": "7d2a31968f65a768bc2ccdbf830d86954e6e5ac6467a808c8dc1e912c4362b67",
+      "sha256": "4d1c9b33100d9c6520935918b3344647d8ffdb1ff9e3ce2428000cd40d86828c",
       "outcome": "parsed",
       "routeNumbers": [
         "600",
@@ -1110,7 +1110,7 @@
       ],
       "file": "raw/405068.xlsx",
       "bytes": 5597,
-      "sha256": "a18d83f112e2f54f0835f089c83428c1484dd5a6143b0825937bc7cf478446ff",
+      "sha256": "b3c0a47affb3712de1232f6e07917d8ed9fc05917016e26fb8d5027c6d46d38a",
       "outcome": "parsed",
       "routeNumbers": [
         "701-1"
@@ -1125,26 +1125,10 @@
       ],
       "file": "raw/405069.xlsx",
       "bytes": 5562,
-      "sha256": "b3b8d68b7f8f624b4e30bf5cb59026b851f5270c60d72e752cd1d5a8f04d13ff",
+      "sha256": "4786275c2dbea3612e9181bb6b5b34c91ae4c89678b74969dd1c7713e763cb17",
       "outcome": "parsed",
       "routeNumbers": [
         "701-2"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405070",
-      "name": "431",
-      "groups": [
-        "2",
-        "11"
-      ],
-      "file": "raw/405070.xlsx",
-      "bytes": 5944,
-      "sha256": "47bef7abd58cb5c6f397987667de4ad770211c4eee73828345b09218b9c19c23",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "431"
       ],
       "services": 1
     },
@@ -1156,7 +1140,7 @@
       ],
       "file": "raw/405071.xlsx",
       "bytes": 5645,
-      "sha256": "610f649d403ccb894e7ccccf10d7c7ab0637ec7502fc9937d9686fbb7bf4458c",
+      "sha256": "76d9a9107ccecac09b2983d8890f2cad7a60aec854064dad8b0c84a173fa46f6",
       "outcome": "parsed",
       "routeNumbers": [
         "702-1"
@@ -1171,7 +1155,7 @@
       ],
       "file": "raw/405072.xlsx",
       "bytes": 5626,
-      "sha256": "db00b484689b0e7d525a9104215af29b27f3bb2d3ba83e37a185c801d6dc917e",
+      "sha256": "dbfc9a0bd3ea1d31d9f21548c541b98fffd4f22b84e9a82babb0f214c214228f",
       "outcome": "parsed",
       "routeNumbers": [
         "702-2"
@@ -1186,7 +1170,7 @@
       ],
       "file": "raw/405073.xlsx",
       "bytes": 5244,
-      "sha256": "8597d2596a190ff17044d8d84d85306b69a8b2a76201e9c49c99630409ac6471",
+      "sha256": "23bb55092a71c47c40a85d6f270f20e359a25a914ffc1765b71418a2aeb4acf9",
       "outcome": "parsed",
       "routeNumbers": [
         "703-1"
@@ -1201,7 +1185,7 @@
       ],
       "file": "raw/405074.xlsx",
       "bytes": 5253,
-      "sha256": "b90f609490b86eef7e98e4cf9c0e862822bbe1a7efcff674ff1239aeda9f7954",
+      "sha256": "4e920902613b1939b898267fbb1996b622255487810ea8e6c37c77b77dd9971c",
       "outcome": "parsed",
       "routeNumbers": [
         "703-2"
@@ -1216,7 +1200,7 @@
       ],
       "file": "raw/405075.xlsx",
       "bytes": 6663,
-      "sha256": "309f7b80a3400fbf8e56c37086e98553e24272e88354da1a4373750d016cc68f",
+      "sha256": "1ee6c13e4cc3ab5514e0674396ffdf706460e577d31ecf34f2325108a8a0325d",
       "outcome": "parsed",
       "routeNumbers": [
         "704-1",
@@ -1231,8 +1215,8 @@
         "5"
       ],
       "file": "raw/405076.xlsx",
-      "bytes": 6673,
-      "sha256": "3cc61690f3d6b6012e47a11fdbaf5a822eb686aae28bb75b6364fb8103e16840",
+      "bytes": 6674,
+      "sha256": "051de6ec9f391813456febc2e460114149acfef551337dfccc9f422b58367652",
       "outcome": "parsed",
       "routeNumbers": [
         "704-2",
@@ -1248,7 +1232,7 @@
       ],
       "file": "raw/405077.xlsx",
       "bytes": 6128,
-      "sha256": "52d47d6f18ea2a0d4a7ca0f696f03b0b0ba67d2867c4540b0569d74695b4eade",
+      "sha256": "400afa6bfad5f84e2a84d3225b0dc135d094d4145e281eccf31efc8a828296e7",
       "outcome": "parsed",
       "routeNumbers": [
         "704-4"
@@ -1262,8 +1246,8 @@
         "5"
       ],
       "file": "raw/405078.xlsx",
-      "bytes": 6790,
-      "sha256": "32fc1b419a7316e4ec8e20e5e36a555db26d8be6b093ad2ccda2de23f8599cd4",
+      "bytes": 6789,
+      "sha256": "698c6af62db876e3651598e2a2d82ab01593099e8f66664ae8e04f0e2873cab8",
       "outcome": "parsed",
       "routeNumbers": [
         "711-1"
@@ -1277,8 +1261,8 @@
         "5"
       ],
       "file": "raw/405079.xlsx",
-      "bytes": 6836,
-      "sha256": "67aa763fab63a86859b1d5541c55a647edaa40a7e96c19b15e3f7bd1586b91fb",
+      "bytes": 6837,
+      "sha256": "0b29c604718044aeff0393ad258798efbbb4f68a2c47550ba26e77dd7b22b278",
       "outcome": "parsed",
       "routeNumbers": [
         "711-2"
@@ -1293,7 +1277,7 @@
       ],
       "file": "raw/405080.xlsx",
       "bytes": 6667,
-      "sha256": "93e267524db57fb02032642d2318ef036bd3ab7629348f799c40cc1c73cf1014",
+      "sha256": "14f19e935535d2013c96d86f2404a89d7674527f6015c201cf51640ba5b685be",
       "outcome": "parsed",
       "routeNumbers": [
         "771-1"
@@ -1308,7 +1292,7 @@
       ],
       "file": "raw/405081.xlsx",
       "bytes": 6675,
-      "sha256": "dc263f5294cdbd17f5353e00ab13623b4cc277c09005ccbcd0d85d3cc0f04cd0",
+      "sha256": "55d4faf611080b91bb553acfac28478818535ec5dcd07dbb0dbd625fd3747d04",
       "outcome": "parsed",
       "routeNumbers": [
         "771-2"
@@ -1322,8 +1306,8 @@
         "5"
       ],
       "file": "raw/405082.xlsx",
-      "bytes": 6876,
-      "sha256": "61a095702a2c3c4f9650672666e5a3fad6daaf27aefcc4d00e56c9694b496c87",
+      "bytes": 6877,
+      "sha256": "3d9d8e33fa5e90b4fb698d03761f4f24de36309bc51b3bee20057da19070c347",
       "outcome": "parsed",
       "routeNumbers": [
         "772-1"
@@ -1338,7 +1322,7 @@
       ],
       "file": "raw/405083.xlsx",
       "bytes": 5493,
-      "sha256": "51dedb9c8a473fa3f12b2272fae9a2f9c96f463e835cf397c98596157feb4d75",
+      "sha256": "1587ce62f93bc61285ac6a0e60483983f2c36165ea6cfbb88ba474ee05bde8fc",
       "outcome": "parsed",
       "routeNumbers": [
         "781-1"
@@ -1353,7 +1337,7 @@
       ],
       "file": "raw/405084.xlsx",
       "bytes": 5477,
-      "sha256": "abda665e28891aaed373e80b07e4d8ab74e09f6293970b43be64248051b42482",
+      "sha256": "9297f69dd13e8bd6c9ce3ffe79b477a43767da6e6a3c0b1d0ae4e31688d6ed50",
       "outcome": "parsed",
       "routeNumbers": [
         "782-1"
@@ -1368,7 +1352,7 @@
       ],
       "file": "raw/405085.xlsx",
       "bytes": 6602,
-      "sha256": "1333dd89e10abd0b5f096fa6f57b58d2df5fe0fc2fd149ba78812a9b9a957f46",
+      "sha256": "5b24ed32294c55bab183f86914e2f5702dcf44b22f596dd7de5d8bcbd0a22391",
       "outcome": "parsed",
       "routeNumbers": [
         "783-1"
@@ -1383,7 +1367,7 @@
       ],
       "file": "raw/405086.xlsx",
       "bytes": 6948,
-      "sha256": "b4732cb35f81709ed61434aba51a524e49715532cf67f27bf5565fa7d3a410fc",
+      "sha256": "01254f40fd3f7c1afba6273b617e55e39356a63dc8a83a481d07005da5ad5f9b",
       "outcome": "source_conflict",
       "routeNumbers": [
         "783-2"
@@ -1401,7 +1385,7 @@
       ],
       "file": "raw/405087.xlsx",
       "bytes": 7630,
-      "sha256": "cc07abf9059d624754e3d081f4d7d12c6eaf6271b1737fa5e9a66be1f48133a4",
+      "sha256": "1532fdd26708f171d40da72a43747ca5dd103e61089743346e8f2b890e536a8d",
       "outcome": "parsed",
       "routeNumbers": [
         "784-1"
@@ -1416,7 +1400,7 @@
       ],
       "file": "raw/405088.xlsx",
       "bytes": 7754,
-      "sha256": "cda3c687ce7469cab679ebc67d38991111ffc3e4ec8ed8426190c03dd029280c",
+      "sha256": "f7e98aba913441e0475a49f940e76c75211f43c14863a1641f7c724821eab497",
       "outcome": "parsed",
       "routeNumbers": [
         "784-2"
@@ -1430,16 +1414,13 @@
         "5"
       ],
       "file": "raw/405089.xlsx",
-      "bytes": 13228,
-      "sha256": "32f2d2faa7f20b62a3a889e32736e43814ddb1ba267e22a6f40402c4e0f80447",
-      "outcome": "source_conflict",
+      "bytes": 13480,
+      "sha256": "cdebe1ed3563435400d43afa273692bb8bfc4a6e6add0e907d93bb32e2b94f26",
+      "outcome": "parsed",
       "routeNumbers": [
         "785"
       ],
-      "services": 4,
-      "conflicts": [
-        "785 (휴일)한림체육관-금악-저지-한경면사무소: summary 첫차 06:40 disagrees with the trips (08:00)"
-      ]
+      "services": 4
     },
     {
       "id": "405090",
@@ -1449,7 +1430,7 @@
       ],
       "file": "raw/405090.xlsx",
       "bytes": 6048,
-      "sha256": "0e9078654028ccddbd4cc67282a38f04587a6fd64191fa538e69197be6e9ac98",
+      "sha256": "b227c67e1f5bc17321ed58c3758da918f54c85e90dbefd2adc201f66a88886be",
       "outcome": "parsed",
       "routeNumbers": [
         "791"
@@ -1464,7 +1445,7 @@
       ],
       "file": "raw/405091.xlsx",
       "bytes": 6432,
-      "sha256": "32d74bd70816eb82f6e4ea864e743b6f5c246a4401d6365fa5509c04957672ec",
+      "sha256": "8a841f5d7c95f0d9d04664eb969f02cfde555f2725d6de3a5e28eb22960b408e",
       "outcome": "parsed",
       "routeNumbers": [
         "792-1"
@@ -1478,8 +1459,8 @@
         "5"
       ],
       "file": "raw/405092.xlsx",
-      "bytes": 7092,
-      "sha256": "edc5a7dce57bc33bed28fdee46df439a149d92d3dd86cb2dfb2de3deadb60144",
+      "bytes": 7093,
+      "sha256": "c52345b9002cf69b5e717ac43251128e8d5457d6d9b242989290888da0f3455e",
       "outcome": "parsed",
       "routeNumbers": [
         "793-1"
@@ -1494,7 +1475,7 @@
       ],
       "file": "raw/405093.xlsx",
       "bytes": 6155,
-      "sha256": "e077df89c98a1ed05af616eb6fed727953a4b2a7870973e26fbc2a3cbd47c0cc",
+      "sha256": "99004fc56977c8db136497690c92ec533df503addf5b69811d2f8b2c63d01760",
       "outcome": "parsed",
       "routeNumbers": [
         "793-2"
@@ -1509,7 +1490,7 @@
       ],
       "file": "raw/405094.xlsx",
       "bytes": 6501,
-      "sha256": "148d6ad4c10c50c2befb9bd9f879f7e64edd243597024c624ff2495848c4a960",
+      "sha256": "526c447ba0f63c1093e21ed4669b8a744a0aa5f1e4e0deceb044b191d7008aa1",
       "outcome": "parsed",
       "routeNumbers": [
         "794-1"
@@ -1524,7 +1505,7 @@
       ],
       "file": "raw/405095.xlsx",
       "bytes": 5605,
-      "sha256": "762350bed7bbac7a991ab3d8997fd4b35c31ca1b3e9d3430beb0e17ef7928d60",
+      "sha256": "d2cf25e3c7b547f8413a91a60f982c86bd0a1c829086d7c71a63369be9f9a674",
       "outcome": "parsed",
       "routeNumbers": [
         "794-2"
@@ -1538,8 +1519,8 @@
         "5"
       ],
       "file": "raw/405096.xlsx",
-      "bytes": 6750,
-      "sha256": "d1a953f340a3ae917e6a61d4f8fedac6647397267454659743d654251508fef6",
+      "bytes": 6749,
+      "sha256": "152e2ee212db0f90e26268a7dfd809ef23efd040df81ab0d2f6be97d3273039d",
       "outcome": "parsed",
       "routeNumbers": [
         "795"
@@ -1554,7 +1535,7 @@
       ],
       "file": "raw/405097.xlsx",
       "bytes": 15294,
-      "sha256": "e77f26599e29c557c9cdc71f2856902b5085f2203a87c10b4158e3b5506437c2",
+      "sha256": "6e971cf100beeeddc2b33578b83b26588403a85f403c344337cc859402dda8de",
       "outcome": "parsed",
       "routeNumbers": [
         "800",
@@ -1564,18 +1545,29 @@
     },
     {
       "id": "405098",
-      "name": "643",
+      "name": "810",
       "groups": [
-        "2"
+        "8"
       ],
       "file": "raw/405098.xlsx",
-      "bytes": 6240,
-      "sha256": "371525830aa2010b8fba522b4f1dd87c4d896af4dd8e1a3fdc58ee4c12800958",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "643"
+      "bytes": 9603,
+      "sha256": "2adab2ee77751c3bb9d2a27495ad94028d61becd710a73bf4686eb7690382143",
+      "outcome": "parse_refused",
+      "reason": "the titles name routes ['810-1', '810-2'] but the site lists '810'",
+      "family": "route_mapping"
+    },
+    {
+      "id": "405099",
+      "name": "820",
+      "groups": [
+        "8"
       ],
-      "services": 1
+      "file": "raw/405099.xlsx",
+      "bytes": 13287,
+      "sha256": "a0bf0aba466b4b98f9ee15483fd43d0897dce72864e7c01a83b65c96fce232fb",
+      "outcome": "parse_refused",
+      "reason": "the titles name routes ['820-1', '820-2', '820-3'] but the site lists '820'",
+      "family": "route_mapping"
     },
     {
       "id": "405100",
@@ -1585,27 +1577,12 @@
       ],
       "file": "raw/405100.xlsx",
       "bytes": 7236,
-      "sha256": "a4145c6649bb2c1a8709ac007cfa7259cb22ca0f5b1b7ce79f3fb8f8175b46ec",
+      "sha256": "45ffd34fd14c00022478acbc8b90166f17eb65d7727a7f3c948487d849c398f1",
       "outcome": "parsed",
       "routeNumbers": [
         "900"
       ],
       "services": 2
-    },
-    {
-      "id": "405101",
-      "name": "910",
-      "groups": [
-        "0"
-      ],
-      "file": "raw/405101.xlsx",
-      "bytes": 5984,
-      "sha256": "28b36af1c6de537c11e9d7fc1240dc60fb3cd707b541c603bbca4b0095cb8dc3",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "910"
-      ],
-      "services": 1
     },
     {
       "id": "405102",
@@ -1615,7 +1592,7 @@
       ],
       "file": "raw/405102.xlsx",
       "bytes": 7307,
-      "sha256": "b272cd8f4ec3d669043278c961fb463fd769a5dca96d19dc09762206c3cb9bac",
+      "sha256": "3c2ebeca572f43661b7cbe06d32f661dab8745255e0fe31730bcd04f724af3d1",
       "outcome": "parsed",
       "routeNumbers": [
         "921"
@@ -1630,7 +1607,7 @@
       ],
       "file": "raw/405103.xlsx",
       "bytes": 6599,
-      "sha256": "9eefee17597d31a5e4d17da30c6b6deb37afbb53786df3aeeeaee0efb19861bf",
+      "sha256": "75aa6369687834d506e0fc9db9d47068a830b029f4cc3c5001d7e00698769ca4",
       "outcome": "source_conflict",
       "routeNumbers": [
         "922"
@@ -1648,7 +1625,7 @@
       ],
       "file": "raw/405104.xlsx",
       "bytes": 7632,
-      "sha256": "13d193e4a28dc97845984be3a64c5ea475d7d752cee554205f263cc34f09d071",
+      "sha256": "100cc775a3c5fab6a9d855515aff9b96ad48eaf25280a1f21a5bb8aa87c35cb8",
       "outcome": "parsed",
       "routeNumbers": [
         "924"
@@ -1663,7 +1640,7 @@
       ],
       "file": "raw/405105.xlsx",
       "bytes": 7131,
-      "sha256": "c04aaf375d8fa565549fdb005cf43e892eebccf5c0b1f9943702c917fecc4d74",
+      "sha256": "80410adf6120e0da29660fcf261d37918c8da31a0ef211f95cfc81293d2efcca",
       "outcome": "parsed",
       "routeNumbers": [
         "1111"
@@ -1678,7 +1655,7 @@
       ],
       "file": "raw/405106.xlsx",
       "bytes": 6621,
-      "sha256": "d438043ff49abf355589569a51b8103958d9516f3a4fce4175fd1fd26b2c3956",
+      "sha256": "6a3e46af6beb36ea9bac7cca98adb4a6d693434879210a132c71c1c96a6d362a",
       "outcome": "source_conflict",
       "routeNumbers": [
         "3001"
@@ -1698,8 +1675,8 @@
         "9"
       ],
       "file": "raw/405107.xlsx",
-      "bytes": 5946,
-      "sha256": "5d0e2ccf8e2847ff87d24fda510bc64b1338c80bc1abf7ecb2eeb13dfa5186bc",
+      "bytes": 5947,
+      "sha256": "69effee0c673fff389c74c6a1c0a05a626e77268d8bfc91ab7c261c79e4c733d",
       "outcome": "parsed",
       "routeNumbers": [
         "3002"
@@ -1713,8 +1690,8 @@
         "9"
       ],
       "file": "raw/405108.xlsx",
-      "bytes": 6128,
-      "sha256": "fec186d30c3bb26e36811b2c9c75095800ae2b2ed57288d7024f198623d15445",
+      "bytes": 6133,
+      "sha256": "42385dcd59bae8bccc2bd9b76bbf644082eae21f2cd3283e93cb347a49a902da",
       "outcome": "parsed",
       "routeNumbers": [
         "3003"
@@ -1729,7 +1706,7 @@
       ],
       "file": "raw/405109.xlsx",
       "bytes": 7042,
-      "sha256": "6ebd5f7a30169436e84d3f39d527bcdff9a76e266e47c0157790dbe2526da9b2",
+      "sha256": "cba6883c045f2cd605f888b3ab0532c96338e032d173e72919cd826f6e49bf52",
       "outcome": "parsed",
       "routeNumbers": [
         "3004"
@@ -1743,8 +1720,8 @@
         "9"
       ],
       "file": "raw/405110.xlsx",
-      "bytes": 6099,
-      "sha256": "9f03f85571e34ecb2166ea2072019fce6176494f49dbe1cb8ca5ec9e2858dbe9",
+      "bytes": 6100,
+      "sha256": "6d7cece8d02a3ccb19f1ebaccb8d123dad4813b18858f86ebd07eac245f1bb24",
       "outcome": "source_conflict",
       "routeNumbers": [
         "3005"
@@ -1763,7 +1740,7 @@
       ],
       "file": "raw/405111.xlsx",
       "bytes": 5894,
-      "sha256": "dfd47c66bd03aadfad7fe6ad0c9d66582eac7c287074260bfabbbcfa6f97996a",
+      "sha256": "8be74a82fcc1691c4ad92031fca0ffd68e83d08c853106403700efc7e509e532",
       "outcome": "parsed",
       "routeNumbers": [
         "3006"
@@ -1778,7 +1755,7 @@
       ],
       "file": "raw/405112.xlsx",
       "bytes": 4766,
-      "sha256": "e91df404dc4cbf9aff984d097d22d968af7006d45974460b99efab7cca620dfa",
+      "sha256": "37c2b8c2137d71bbf3b6a5871eacd52af948928ec8f8be963c1de9e89f8b205d",
       "outcome": "parsed",
       "routeNumbers": [
         "3007"
@@ -1792,8 +1769,8 @@
         "9"
       ],
       "file": "raw/405113.xlsx",
-      "bytes": 5821,
-      "sha256": "7e1467292f9e32afceabe6a67bdb3b9b7c82bbd6c24760ff55477b0f78e52389",
+      "bytes": 5814,
+      "sha256": "35d9c4ca25fde6809092dd79eda397ca6da8227dd94efb338792df0dfec45926",
       "outcome": "parsed",
       "routeNumbers": [
         "3008"
@@ -1808,7 +1785,7 @@
       ],
       "file": "raw/405114.xlsx",
       "bytes": 5921,
-      "sha256": "c0d7f04cd325799be22a9134c57b297c6ed56c110a66753fd89743786090961d",
+      "sha256": "368c33c5787a7ae975d76c8903c9b907e0e6b2c67d9b3b2ac28eb036e36ce916",
       "outcome": "parsed",
       "routeNumbers": [
         "202-1"
@@ -1822,8 +1799,8 @@
         "3"
       ],
       "file": "raw/405115.xlsx",
-      "bytes": 5936,
-      "sha256": "eddcc699090897df3a8fc36b1e26f0f8ad9af439ec92d0420311ac18825445ac",
+      "bytes": 5930,
+      "sha256": "e8de6b7fc6ece08f12ca25872345a9e2be72972dfc144662c3ab740b9db7a220",
       "outcome": "parsed",
       "routeNumbers": [
         "202-2"
@@ -1838,7 +1815,7 @@
       ],
       "file": "raw/405116.xlsx",
       "bytes": 6424,
-      "sha256": "ef1b5150447fc2a7306f3aa1a00e0a941d95e745c5301a005265f48b250853a0",
+      "sha256": "217c00ce608fb0d9ee38904d8da946560fe3319d21b59845d3394b4709b83d49",
       "outcome": "parsed",
       "routeNumbers": [
         "792-2"
@@ -1853,7 +1830,7 @@
       ],
       "file": "raw/405117.xlsx",
       "bytes": 6907,
-      "sha256": "80f8a3d7281d850d1ed14ccd47d0f909d172f7f0168bd08708b15dd99bec47f7",
+      "sha256": "f904c0f527cf33a1132e9bd453c762fa2efd97a85847aaadd6dc5b0ea587bb5f",
       "outcome": "parsed",
       "routeNumbers": [
         "772-2"
@@ -1868,67 +1845,10 @@
       ],
       "file": "raw/405118.xlsx",
       "bytes": 5009,
-      "sha256": "deb2ee5e4a94b4caf2054d0ab8320f294da69ebf55da7e5cca3b7d21ab53bb4e",
+      "sha256": "f12c4c74652537780e948b934ed950a6ef19175ed2a1e60def7b369ac2deccb6",
       "outcome": "parsed",
       "routeNumbers": [
         "491"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405119",
-      "name": "437",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405119.xlsx",
-      "bytes": 6095,
-      "sha256": "bcffd1e14e11d99f951b764a5a429a05b3034bfc4a4deeaa2894e36713020595",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "437"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405120",
-      "name": "369",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/405120.xlsx",
-      "bytes": 4672,
-      "sha256": "aa531181db602b383abbf2c02e4bd6ffb8c09bfc183a167d364371aa80ab3cbe",
-      "outcome": "no_timetable",
-      "reason": "suspension_notice: every sheet is a suspension notice (369 (하교)월평-제주여고-연북로-한라병원-한라대)"
-    },
-    {
-      "id": "405121",
-      "name": "426",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405121.xlsx",
-      "bytes": 8335,
-      "sha256": "73d13d083815648d432c9bf79ccb2d7411b8160a66354b90a20d463d3fb3ef70",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "426"
-      ],
-      "services": 2
-    },
-    {
-      "id": "405122",
-      "name": "461",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405122.xlsx",
-      "bytes": 5897,
-      "sha256": "f3751834516781130e7dd8570e4fa9d4b04c1f1427346a71a26a44c0a26e6d8b",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "461"
       ],
       "services": 1
     },
@@ -1940,7 +1860,7 @@
       ],
       "file": "raw/405123.xlsx",
       "bytes": 4862,
-      "sha256": "beb3a68ee0e0ad7b4e966bed663fdeda6b3ccbb03e4be165f7ca8ee82b37a394",
+      "sha256": "00c438948327c710a27cb7361c2c5b3b39c6d3a331a963fe0ee7b94d461cb5c8",
       "outcome": "no_timetable",
       "reason": "suspension_notice: every sheet is a suspension notice (1112 제주시티투어(도심코스))"
     },
@@ -1952,7 +1872,7 @@
       ],
       "file": "raw/405124.xlsx",
       "bytes": 5494,
-      "sha256": "07371d65cc4ef6e842a71f2a435189e08ed2eea37c9d0fbc47efe2c4602ea0d2",
+      "sha256": "6b3a257df3ee8b4a4aec8c264ea9e9e3112438b23a47f2a4cbe92ff56994e2ee",
       "outcome": "parsed",
       "routeNumbers": [
         "781-2"
@@ -1967,7 +1887,7 @@
       ],
       "file": "raw/405125.xlsx",
       "bytes": 5423,
-      "sha256": "5566410fb1ec238f155f3e507c8c9ca4b8fbd52b36ca5433db5102ea9f45f83f",
+      "sha256": "389877eba7dfdb0a9bc5bb6020a22c0c00f7641db716476a3995435ea7bde784",
       "outcome": "parsed",
       "routeNumbers": [
         "782-2"
@@ -1983,7 +1903,7 @@
       ],
       "file": "raw/405126.xlsx",
       "bytes": 15349,
-      "sha256": "3e04f596b81493c42f2770ed745cb7ee462b81b1f8c8126e02811067b2b2f98f",
+      "sha256": "a31e64b4d593193edd56f565792558b89711dcc71ac74c8b99beaec6dcb8223d",
       "outcome": "source_conflict",
       "routeNumbers": [
         "302"
@@ -1997,18 +1917,11 @@
     },
     {
       "id": "405127",
-      "name": "820-3",
+      "name": "202-3",
       "groups": [
-        "8"
+        "3"
       ],
-      "file": "raw/405127.xlsx",
-      "bytes": 5871,
-      "sha256": "32c239113a25a8a5c0bea0d036550dc6bfd18be2b32df7b823710336ade1fdcc",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "820-3"
-      ],
-      "services": 2
+      "outcome": "no_timetable"
     },
     {
       "id": "405128",
@@ -2018,7 +1931,7 @@
       ],
       "file": "raw/405128.xlsx",
       "bytes": 9321,
-      "sha256": "f2bbb4cda308a461da5f78d038add2d016bbddfd16fc2ee6346452f484605588",
+      "sha256": "c0811f180e375880220dc042e627d3a62c06b2c48429f04d92e5b225cb839e87",
       "outcome": "parsed",
       "routeNumbers": [
         "312"
@@ -2033,24 +1946,9 @@
       ],
       "file": "raw/405129.xlsx",
       "bytes": 4398,
-      "sha256": "840fdf1cb80275fe5c4e5010e1595a98e71532b490ca1b07e24c482dcc9d0f22",
+      "sha256": "6d8776f95a88b275d4df3ca17ef23fa00e7dc6140b67537f0669e01f907a01cb",
       "outcome": "no_timetable",
       "reason": "suspension_notice: every sheet is a suspension notice (1113 제주시티투어(야간코스))"
-    },
-    {
-      "id": "405130",
-      "name": "421",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405130.xlsx",
-      "bytes": 5715,
-      "sha256": "ee025dcc6b93e8775fcca3180cc87c7caaccf887d2a05bad065748baf197c456",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "421"
-      ],
-      "services": 1
     },
     {
       "id": "405131",
@@ -2060,25 +1958,10 @@
       ],
       "file": "raw/405131.xlsx",
       "bytes": 5878,
-      "sha256": "f410785fcdb3b71ac0c0a7b87586defbfcc6544530e952a5eaff42820c881aa6",
+      "sha256": "62ac4c67db380947f7a1de678d221b229712eae17a03dc979771975f509aaab3",
       "outcome": "parsed",
       "routeNumbers": [
         "800-1"
-      ],
-      "services": 2
-    },
-    {
-      "id": "405133",
-      "name": "901",
-      "groups": [
-        "7"
-      ],
-      "file": "raw/405133.xlsx",
-      "bytes": 5879,
-      "sha256": "844b18254541ed8bfb459db34fa8bba1ab2eece6c2c50707f5ccf437955b8cf4",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "901"
       ],
       "services": 2
     },
@@ -2089,8 +1972,8 @@
         "5"
       ],
       "file": "raw/405134.xlsx",
-      "bytes": 13496,
-      "sha256": "216d4335fac06137703b476b05da6123e9d852672595c5fd2a4b7a4ad4b9dea4",
+      "bytes": 13501,
+      "sha256": "3cacc98db6bc45f24b3e94bcd09698aa430bccb69734551f1c5249e4494edc0e",
       "outcome": "parsed",
       "routeNumbers": [
         "705"
@@ -2105,7 +1988,7 @@
       ],
       "file": "raw/405135.xlsx",
       "bytes": 6134,
-      "sha256": "79cac9fd70e242ef0a3fea5b5ae78729b3674e9d3c7cf380875da4587819ba13",
+      "sha256": "686d3a09c552c15202de556862fd2e69e35f11042b1d09ebca47fe68febc8264",
       "outcome": "parsed",
       "routeNumbers": [
         "111-1"
@@ -2120,25 +2003,10 @@
       ],
       "file": "raw/405136.xlsx",
       "bytes": 4983,
-      "sha256": "b853c6ff13d68fe42dcfd5c9329248d1fc1f0e51bbde374d87f1d546e92b6728",
+      "sha256": "25325d6e5ddd765a83dda1df24ad54dca32decc20c09e212e168d1875dcd2197",
       "outcome": "parsed",
       "routeNumbers": [
         "182-1"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405138",
-      "name": "465",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405138.xlsx",
-      "bytes": 6978,
-      "sha256": "1ca42708351b7cd2684e0fc0fc5c76ed2b48bbd62e0e81ed13d52216b3d034d4",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "465"
       ],
       "services": 1
     },
@@ -2150,7 +2018,7 @@
       ],
       "file": "raw/405139.xlsx",
       "bytes": 4767,
-      "sha256": "4db14b3386363346e58dd910ce8bec902d7ecd96799c7b274f5036e1c7de253f",
+      "sha256": "52d25a85205c5e160ab14ee3386680afbf509854f72ca80262996e3dc32642a6",
       "outcome": "parsed",
       "routeNumbers": [
         "222-1"
@@ -2164,8 +2032,8 @@
         "1"
       ],
       "file": "raw/405141.xlsx",
-      "bytes": 4853,
-      "sha256": "73f6fe41c2e4962cab00c3cdec0cbe7f74e799f0d25a9fb41c47a996e125a4dd",
+      "bytes": 4852,
+      "sha256": "69655051d116ad568d26d534d60d5df0887b498fc9ffd46865f109324eb61998",
       "outcome": "parsed",
       "routeNumbers": [
         "311-1"
@@ -2179,8 +2047,8 @@
         "1"
       ],
       "file": "raw/405142.xlsx",
-      "bytes": 4819,
-      "sha256": "3b7b95543e03fefcdf065c08def5077ba054ae8e5f60bb7b45931d81f081406b",
+      "bytes": 4818,
+      "sha256": "da444d90bf669ba3b5122d1fb0e5b800481119f0ba9eb4c8c9b137c412c28920",
       "outcome": "parsed",
       "routeNumbers": [
         "312-1"
@@ -2194,8 +2062,8 @@
         "1"
       ],
       "file": "raw/405143.xlsx",
-      "bytes": 4917,
-      "sha256": "e36f90d13d3e0159f8d2df1cf2c392e10f88cec36d3c4cc009e435d9487722f0",
+      "bytes": 4916,
+      "sha256": "61cb18ad541f10df163ee838002d842d92d58ae95cd6a74c3ab4f35f65dbe372",
       "outcome": "parsed",
       "routeNumbers": [
         "326-1"
@@ -2209,8 +2077,8 @@
         "1"
       ],
       "file": "raw/405144.xlsx",
-      "bytes": 7977,
-      "sha256": "f0ba0cb3ee206ff67c9849b63a3f7c668d0c01d608c81d34f34eb549ccb23fb4",
+      "bytes": 7976,
+      "sha256": "9f5b4864f5bdccebc03e09d82171f946766effbbb1f4493cd31c611eb77b2f9d",
       "outcome": "parsed",
       "routeNumbers": [
         "348-1",
@@ -2225,8 +2093,8 @@
         "1"
       ],
       "file": "raw/405145.xlsx",
-      "bytes": 8667,
-      "sha256": "d0231dfc8978e8e31526f8d58f52ce9aae3bc31b4707c80f95ffd339eb265b63",
+      "bytes": 8665,
+      "sha256": "75d9b68ca7e8c6c99fc964940efa9f9683e6a113b5b705dc1d2847cc7365f90b",
       "outcome": "parsed",
       "routeNumbers": [
         "357-1",
@@ -2235,49 +2103,12 @@
       "services": 2
     },
     {
-      "id": "405146",
-      "name": "902",
-      "groups": [
-        "7"
-      ],
-      "file": "raw/405146.xlsx",
-      "bytes": 4577,
-      "sha256": "7d4708e85c48d4715076026190a3aaf32f0d430c79b590cc556da14f939fa911",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "902"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405147",
-      "name": "151-1(수요맞춤형)",
-      "groups": [
-        "4"
-      ],
-      "file": "raw/405147.xlsx",
-      "bytes": 6296,
-      "sha256": "eef9260cb12c9357c99f89edd0332a0c673c8c7e64fa2c3418bb3aa744094e74",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "151-1"
-      ],
-      "services": 2
-    },
-    {
       "id": "405148",
-      "name": "441",
+      "name": "232-1(수요맞춤형)",
       "groups": [
-        "2"
+        "3"
       ],
-      "file": "raw/405148.xlsx",
-      "bytes": 6315,
-      "sha256": "81ec17278da201ff6cd6e9e559bad330c681778b25bee7b1204bfeaf97b9cbf5",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "441"
-      ],
-      "services": 1
+      "outcome": "no_timetable"
     },
     {
       "id": "405149",
@@ -2286,8 +2117,8 @@
         "2"
       ],
       "file": "raw/405149.xlsx",
-      "bytes": 4898,
-      "sha256": "fab59c93434d72a6779eba8200770b716f2d4ce516bd31a39229031cbc43e4a0",
+      "bytes": 4897,
+      "sha256": "bd05aa4aa00ff1c1152a522523c3e37d11f18180b4791a6ed258ab02ab5f9668",
       "outcome": "parsed",
       "routeNumbers": [
         "434-1"
@@ -2301,8 +2132,8 @@
         "2"
       ],
       "file": "raw/405150.xlsx",
-      "bytes": 4877,
-      "sha256": "80fe806422f6c8919b2363d3e5ebabb977e1025edd09f636f1f7938262dba6e7",
+      "bytes": 4876,
+      "sha256": "973acee510ff9a2cd4f4ea13e15c9891ff9bb0ca8b286987f246034d1f3fc9c9",
       "outcome": "parsed",
       "routeNumbers": [
         "435-1"
@@ -2311,32 +2142,18 @@
     },
     {
       "id": "405151",
-      "name": "445",
+      "name": "300, 301",
       "groups": [
-        "2"
+        "1",
+        "11"
       ],
       "file": "raw/405151.xlsx",
-      "bytes": 5885,
-      "sha256": "e4b40a2d5f1877566fe2cca6035eb4ed16e00b81d0686f607c9a0a276439970e",
+      "bytes": 19384,
+      "sha256": "8a3c31ebc607368c19d3f1838ad4a79d49b6f7a312950398c18e92004d820b16",
       "outcome": "parsed",
       "routeNumbers": [
-        "445"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405152",
-      "name": "231, 232",
-      "groups": [
-        "3"
-      ],
-      "file": "raw/405152.xlsx",
-      "bytes": 15455,
-      "sha256": "e60975fe2a4d0ebfcf8ba58fb94c2d8470732eff7571560cc5fab5f293d4c8e7",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "231",
-        "232"
+        "300",
+        "301"
       ],
       "services": 2
     },
@@ -2348,12 +2165,27 @@
       ],
       "file": "raw/405153.xlsx",
       "bytes": 6205,
-      "sha256": "a62a3c7a83106e4304129e59b16da2b8fe2396b607562ef3d34bc754a39b5021",
+      "sha256": "9288e75e88ff99872ef5e3d29243c291657a114426b6a823ae96a99b1dd6a7fa",
       "outcome": "parsed",
       "routeNumbers": [
         "1950"
       ],
       "services": 2
+    },
+    {
+      "id": "405154",
+      "name": "910",
+      "groups": [
+        "0"
+      ],
+      "file": "raw/405154.xlsx",
+      "bytes": 5983,
+      "sha256": "5c18dfa558dfdb65443db5df6802215bd7aaefe02afe59df7a291a56567c1ea1",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "910"
+      ],
+      "services": 1
     },
     {
       "id": "405155",
@@ -2363,7 +2195,7 @@
       ],
       "file": "raw/405155.xlsx",
       "bytes": 10220,
-      "sha256": "27b744a057eda73fd1a6c808009faaa222023ea7b601f1ade863ef61a60b00f6",
+      "sha256": "0c9597cceff00835b776aef271f6ff8bfdda428ca313637a39c69dac82dcea10",
       "outcome": "parsed",
       "routeNumbers": [
         "1100"
@@ -2378,7 +2210,7 @@
       ],
       "file": "raw/405156.xlsx",
       "bytes": 5399,
-      "sha256": "6415d3b8343b3a8063de6346cd816f5b04619ab4e4d869829874f16a28ab12be",
+      "sha256": "4d1c35b9c4b32b426216ef8bcc18c18308e83cfd54e5552a1f464b2c0541fbfa",
       "outcome": "parsed",
       "routeNumbers": [
         "1100-1"
@@ -2392,8 +2224,8 @@
         "3"
       ],
       "file": "raw/405157.xlsx",
-      "bytes": 5747,
-      "sha256": "07cc0a56c0548e8eb4584631984f6796fda59c7933040dc2de274fe979e1ed7f",
+      "bytes": 5739,
+      "sha256": "402ffd073a899b95c73c7aac7a6da4e14e38d5d90072281ffc45dfd347efb01f",
       "outcome": "parsed",
       "routeNumbers": [
         "202-4"
@@ -2401,288 +2233,49 @@
       "services": 2
     },
     {
-      "id": "405161",
-      "name": "810-1",
+      "id": "405158",
+      "name": "901",
       "groups": [
-        "8"
+        "7"
       ],
-      "file": "raw/405161.xlsx",
-      "bytes": 7199,
-      "sha256": "131696b45411892c2cf1c0388a550da9be84ab7f30f0c4477470aaf032133d3f",
+      "file": "raw/405158.xlsx",
+      "bytes": 5883,
+      "sha256": "12f68a71312aefe7c9337191a034ad7db3023029733a1810dfad0859668ee38a",
       "outcome": "parsed",
       "routeNumbers": [
-        "810-1"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405162",
-      "name": "422",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405162.xlsx",
-      "bytes": 5691,
-      "sha256": "0f80e7a9df718b83e4224f3a2c330f0a76919757ece672d830e4bb41d069c189",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "422"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405163",
-      "name": "820-2",
-      "groups": [
-        "8"
-      ],
-      "file": "raw/405163.xlsx",
-      "bytes": 7536,
-      "sha256": "259171c54b7e1f8f5ea1722fd8e8f70867574e3b5b44236ecef451ad5814e119",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "820-2"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405164",
-      "name": "432",
-      "groups": [
-        "2",
-        "11"
-      ],
-      "file": "raw/405164.xlsx",
-      "bytes": 6610,
-      "sha256": "759e14fab6451dca1766788ae671d2260daca08396d8cf5ba07ad4ecce27f3b6",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "432"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405165",
-      "name": "641",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405165.xlsx",
-      "bytes": 5848,
-      "sha256": "9d9985bc20b3d7b74a0dffae1ba4e34410e3baa43569e8043800ee502bbac0bd",
-      "outcome": "source_conflict",
-      "routeNumbers": [
-        "641"
-      ],
-      "services": 1,
-      "conflicts": [
-        "641 천지연-중앙R-고근산-신시가지-법환-천지연: summary 첫차 06:10 disagrees with the trips (06:20)"
-      ]
-    },
-    {
-      "id": "405166",
-      "name": "412",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405166.xlsx",
-      "bytes": 6943,
-      "sha256": "e658c26cc86107c292cf1d20e5308e0d5dadae207b4c6980aaa59c68e400dc7e",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "412"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405167",
-      "name": "820-1",
-      "groups": [
-        "8"
-      ],
-      "file": "raw/405167.xlsx",
-      "bytes": 7417,
-      "sha256": "256be05ce7def74a1674e405ccc9803aefe9146e6709539dc24960caa81629f9",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "820-1"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405168",
-      "name": "43-1,43-2,43-3",
-      "groups": [
-        "1",
-        "11"
-      ],
-      "file": "raw/405168.xlsx",
-      "bytes": 24151,
-      "sha256": "71a6bea1f16bc99e700e864a15baad659fd2a0b774e50cd5e06b8ca91a692e12",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "43-1",
-        "43-2",
-        "43-3"
+        "901"
       ],
       "services": 2
     },
     {
-      "id": "405169",
-      "name": "320-1",
+      "id": "405159",
+      "name": "902",
       "groups": [
-        "1"
+        "7"
       ],
-      "file": "raw/405169.xlsx",
-      "bytes": 4711,
-      "sha256": "5464a3cca5b9d06d4be2da836938cf34566336ab8c5ebaad72b060ddfc3390ae",
+      "file": "raw/405159.xlsx",
+      "bytes": 4577,
+      "sha256": "11b7a0dadffd99b7fac61f426e111f172aa98b38a3e1d8d784d0fe93539f71a6",
       "outcome": "parsed",
       "routeNumbers": [
-        "320-1"
+        "902"
       ],
       "services": 1
     },
     {
-      "id": "405170",
-      "name": "332",
+      "id": "405160",
+      "name": "151-1(수요맞춤형)",
       "groups": [
-        "1"
+        "4"
       ],
-      "file": "raw/405170.xlsx",
-      "bytes": 8259,
-      "sha256": "78dcab4ccbaa1f2237c502db6e65292eb6d23eacd8a5823a015d5596491cd5b0",
+      "file": "raw/405160.xlsx",
+      "bytes": 6295,
+      "sha256": "2d2d7e371de1f6710bc10a626950aea0f7ac3268f764d4fd3dd38736a6d8d4a8",
       "outcome": "parsed",
       "routeNumbers": [
-        "332"
+        "151-1"
       ],
       "services": 2
-    },
-    {
-      "id": "405171",
-      "name": "642",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405171.xlsx",
-      "bytes": 5897,
-      "sha256": "0b84da1379e14da8b5f0f6ddd5d9510f04057fa6a94edebc8449f02febaffc0b",
-      "outcome": "source_conflict",
-      "routeNumbers": [
-        "642"
-      ],
-      "services": 1,
-      "conflicts": [
-        "642 천지연-법환-신시가지-고근산-중앙R-천지연: summary 첫차 06:10 disagrees with the trips (06:05)",
-        "642 천지연-법환-신시가지-고근산-중앙R-천지연: summary 막차 21:30 disagrees with the trips (21:40)"
-      ]
-    },
-    {
-      "id": "405172",
-      "name": "444",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405172.xlsx",
-      "bytes": 5877,
-      "sha256": "7b4cd44662318472fe44b14cbc99864b28a24220e55c6c5e1cba8417ab0b3db2",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "444"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405173",
-      "name": "466",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405173.xlsx",
-      "bytes": 7166,
-      "sha256": "e4ad41860558a08a0f8f9f6eec7a1365678a672a487f659268638a1141b7a7b8",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "466"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405174",
-      "name": "644",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405174.xlsx",
-      "bytes": 6227,
-      "sha256": "db42240a249dda3e19c5fc30ef2cd30f8f32f3c72fe6eecc301c7e075f2cd007",
-      "outcome": "source_conflict",
-      "routeNumbers": [
-        "644"
-      ],
-      "services": 1,
-      "conflicts": [
-        "644 강창학경기장-강정-중앙R-신시가지-강창학경기장: summary 막차 21:40 disagrees with the trips (21:30)"
-      ]
-    },
-    {
-      "id": "405175",
-      "name": "411",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405175.xlsx",
-      "bytes": 7751,
-      "sha256": "6ce9f835c77fe8b881c416a4ce6f27e7b1dde2636309a87295c0bb74872b0713",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "411"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405176",
-      "name": "435",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405176.xlsx",
-      "bytes": 6250,
-      "sha256": "3e25a34562a5099b65ade90e19d40b184ed90794eba074ccd82d3fde784809cb",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "435"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405177",
-      "name": "442",
-      "groups": [
-        "2"
-      ],
-      "file": "raw/405177.xlsx",
-      "bytes": 6278,
-      "sha256": "638c8af07a22f5bef613a55f1fb900eb8795f10df5f1a53af2bf3c81ae512d3d",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "442"
-      ],
-      "services": 1
-    },
-    {
-      "id": "405178",
-      "name": "810-2",
-      "groups": [
-        "8"
-      ],
-      "file": "raw/405178.xlsx",
-      "bytes": 6288,
-      "sha256": "f3204acd3a8a460183b9bf840078214e64aa696e9bc6ea253e433bb4231bf20b",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "810-2"
-      ],
-      "services": 1
     },
     {
       "id": "405179",
@@ -2691,8 +2284,8 @@
         "4"
       ],
       "file": "raw/405179.xlsx",
-      "bytes": 5705,
-      "sha256": "94aa3c81bf084a5f469c45a52e91642934a7b85d5cef162d76419e587117a529",
+      "bytes": 5704,
+      "sha256": "4726a5acb615d916fc606dd1979dd34c72ac2ead7934d25bc3bb54eaaea47e6b",
       "outcome": "parsed",
       "routeNumbers": [
         "102-1"
@@ -2707,7 +2300,7 @@
       ],
       "file": "raw/405180.xlsx",
       "bytes": 5221,
-      "sha256": "c7ccce785e404484237dad424eec68f045250be1faa55e7f974ae47886988d8b",
+      "sha256": "49fa83ff60697f6671e457236e8f3f96675e4feb2f69c30facbfcc80d557b005",
       "outcome": "parsed",
       "routeNumbers": [
         "451-1"
@@ -2721,8 +2314,8 @@
         "2"
       ],
       "file": "raw/405181.xlsx",
-      "bytes": 5223,
-      "sha256": "37ab688cc345d1b9c6ba91b428e3fd8f33ffd91bbe5862c2c90a171631593d03",
+      "bytes": 5221,
+      "sha256": "16139c43cc5206a86854e0d14a6178881fb93c4017ed158e46693f75f441c2e1",
       "outcome": "parsed",
       "routeNumbers": [
         "452-1"
@@ -2737,10 +2330,25 @@
       ],
       "file": "raw/405182.xlsx",
       "bytes": 5149,
-      "sha256": "ba615f220ff7b5e748814bebb09cd6cb983e42ac7328545c076914aa7584a502",
+      "sha256": "177c4eb1b9bea1d5ead138729ec37759edaa8001541b17544d6ae1f07607cd87",
       "outcome": "parsed",
       "routeNumbers": [
         "424"
+      ],
+      "services": 1
+    },
+    {
+      "id": "405183",
+      "name": "320-1",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/405183.xlsx",
+      "bytes": 4710,
+      "sha256": "30b772eec93b02d2de58730bc8fc229098594240956a34ae6c859462f27623e9",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "320-1"
       ],
       "services": 1
     },
@@ -2751,8 +2359,8 @@
         "1"
       ],
       "file": "raw/405184.xlsx",
-      "bytes": 4778,
-      "sha256": "844e0baa3d628344ed5ef4e4d3c322758e9f2d81d5117d7b8f13117dfe0a7297",
+      "bytes": 4777,
+      "sha256": "eeb6ca1902bdd689efb9b7cdd5b2a18487916e0019689f0d429a51454702ca3f",
       "outcome": "parsed",
       "routeNumbers": [
         "320-2"
@@ -2766,8 +2374,8 @@
         "1"
       ],
       "file": "raw/405185.xlsx",
-      "bytes": 9916,
-      "sha256": "b4793be602949db7bc9d0778f7f99457dda1c3095ddd8457fc230b30350a888f",
+      "bytes": 9946,
+      "sha256": "a22179cf3b145dd2a95f02ebc7c598217cce1989b6cef3c6ca904261aaeeb8ef",
       "outcome": "parsed",
       "routeNumbers": [
         "303"
@@ -2782,7 +2390,7 @@
       ],
       "file": "raw/405186.xlsx",
       "bytes": 6819,
-      "sha256": "e1160d258c2a26a5c28ab1c0c80f7782880c3e5fff768be1f93ad2706d3b4d6f",
+      "sha256": "c6edc8b2de8228f09baced21e659cc33193e80e5dd59b2bb16f44e423a14d48f",
       "outcome": "source_conflict",
       "routeNumbers": [
         "337"
@@ -2798,7 +2406,12 @@
       "groups": [
         "4"
       ],
-      "outcome": "no_timetable"
+      "file": "raw/405187.xlsx",
+      "bytes": 4592,
+      "sha256": "5c93f7181b29a6651b3fd3f28f6e3158f2cc6d6a0e39f402adaa9ef851c32239",
+      "outcome": "parse_refused",
+      "reason": "sheet '101 (심야)공항-조천-김녕-성산' cell B2: title has unread text '심야'",
+      "family": "title_text"
     },
     {
       "id": "405188",
@@ -2806,7 +2419,12 @@
       "groups": [
         "4"
       ],
-      "outcome": "no_timetable"
+      "file": "raw/405188.xlsx",
+      "bytes": 4525,
+      "sha256": "f7a3e25eeea60586afef4ed3f13fdad21d153284e804c8e31acc712c3a0a7c87",
+      "outcome": "parse_refused",
+      "reason": "sheet '102 (심야)제주터미널-공항-애월-한림-한경' cell B2: title has unread text '심야'",
+      "family": "title_text"
     },
     {
       "id": "405189",
@@ -2814,7 +2432,92 @@
       "groups": [
         "4"
       ],
-      "outcome": "no_timetable"
+      "file": "raw/405189.xlsx",
+      "bytes": 4560,
+      "sha256": "bbd815e23e13e9beeb6e04e6b36a2ba79dad7e4b3b66816eab800bd759e14ac5",
+      "outcome": "parse_refused",
+      "reason": "sheet '121 (심야)공항-동광양-대천동-성읍-표선-남원' cell B2: title has unread text '심야'",
+      "family": "title_text"
+    },
+    {
+      "id": "405190",
+      "name": "320-3",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/405190.xlsx",
+      "bytes": 5609,
+      "sha256": "7322be1828f71c357a6a45c23296b8fa014f16d4b268d2d2936ef722ce6568fe",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "320-3"
+      ],
+      "services": 2
+    },
+    {
+      "id": "405191",
+      "name": "365",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/405191.xlsx",
+      "bytes": 19239,
+      "sha256": "6d361b4e0c52e2e1cf83bc26dfc11e2d794edd03168d403fe4066c07252aff57",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "365"
+      ],
+      "services": 4
+    },
+    {
+      "id": "405192",
+      "name": "366, 367, 368",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/405192.xlsx",
+      "bytes": 6869,
+      "sha256": "aba24123c2ea15ff07cfaaa0018a4be9e67aa2734cee165538beb9d77881bb21",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "366",
+        "367",
+        "368"
+      ],
+      "services": 3
+    },
+    {
+      "id": "405193",
+      "name": "425",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/405193.xlsx",
+      "bytes": 7787,
+      "sha256": "ef3e05e024913bb8f1c63b669069c53c9a923fcb89b3401979597c6df54b2c58",
+      "outcome": "source_conflict",
+      "routeNumbers": [
+        "425"
+      ],
+      "services": 2,
+      "conflicts": [
+        "425 국제대-영평-한마음병원-인화동-이화A-부두: summary 막차 21:57 disagrees with the trips (21:27)"
+      ]
+    },
+    {
+      "id": "405194",
+      "name": "426",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/405194.xlsx",
+      "bytes": 8347,
+      "sha256": "6e4775b7f539d41f7dea84bb497474c5637e51ed923906e785f4aa58880de34b",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "426"
+      ],
+      "services": 2
     },
     {
       "id": "406001",
@@ -2823,8 +2526,8 @@
         "3"
       ],
       "file": "raw/406001.xlsx",
-      "bytes": 7822,
-      "sha256": "673117bc9dfc616856d970b6b9c064791cc577a400a850bf3273f8b3909833fe",
+      "bytes": 7821,
+      "sha256": "591c57ce61582f0f9cb287eba8bf79127f56db4c91279164380b201f7504a102",
       "outcome": "parsed",
       "routeNumbers": [
         "295"
@@ -2839,8 +2542,8 @@
         "11"
       ],
       "file": "raw/406002.xlsx",
-      "bytes": 13041,
-      "sha256": "d7d0c1b3fc332c3471b80ff295f6b0881ec351e82671db38973e6a2ea435d619",
+      "bytes": 13026,
+      "sha256": "e821f61e2d1a8be2fa94e916974c7d5edbef809603938466c00bc921b184f16a",
       "outcome": "source_conflict",
       "routeNumbers": [
         "510"
@@ -2858,7 +2561,7 @@
       ],
       "file": "raw/406003.xlsx",
       "bytes": 9741,
-      "sha256": "b85f35e43824ae9ae0146c5e60b2a54ba99b426ae4d3f17f54bbcfc4e2283bd8",
+      "sha256": "3951d42797097523f82cb0412d215d895830cdf77836fe2704413678ae8d0114",
       "outcome": "parsed",
       "routeNumbers": [
         "520"
@@ -2872,8 +2575,8 @@
         "1"
       ],
       "file": "raw/406005.xlsx",
-      "bytes": 8135,
-      "sha256": "61476ae964aa08a7791c711b1e62d0cdeff2bacc1b1e08df5dd2281dc4d60264",
+      "bytes": 8134,
+      "sha256": "2e7186c498f88df54bd19ca91f456b150d6dfc6fd81d81ad10a7af070c2852e9",
       "outcome": "parsed",
       "routeNumbers": [
         "531"
@@ -2888,7 +2591,7 @@
       ],
       "file": "raw/406006.xlsx",
       "bytes": 7349,
-      "sha256": "aa89cbf19b7dfb28bc0483ae6e5127bbf713de9715895740ea2684b044605baf",
+      "sha256": "3ec7077e66a6792bcdc51c74f05cd3bb4a5d2a24b51580b40c61795f2e0b0136",
       "outcome": "parsed",
       "routeNumbers": [
         "532"
@@ -2903,7 +2606,7 @@
       ],
       "file": "raw/406007.xlsx",
       "bytes": 14076,
-      "sha256": "a7d27da798e8ced9c4b9f0011ca297c045b260f20a14e548cceed2ae6a49c176",
+      "sha256": "ea5d0bf2a91ccd6c75dc9f437a67c3c2e1f0111674bb6abd9267bbcb79d4a47a",
       "outcome": "parsed",
       "routeNumbers": [
         "611",
@@ -2918,8 +2621,8 @@
         "2"
       ],
       "file": "raw/406008.xlsx",
-      "bytes": 9221,
-      "sha256": "92333c66357f9594109eaf053248d8dd1a9565d8ac997ae706b2d330bb640d7d",
+      "bytes": 9220,
+      "sha256": "a0d092d2ed3b185b6f9fe57796bcadd946843306febe4882bd702df03368df12",
       "outcome": "parsed",
       "routeNumbers": [
         "615"
@@ -2935,7 +2638,7 @@
       ],
       "file": "raw/406009.xlsx",
       "bytes": 5717,
-      "sha256": "1a245ca0df7a44b534fcae9b6580b9d6f9df333cd2167ab6eb8796119251438d",
+      "sha256": "baae1130784037a3cf62635b02301b85ff7c3d23946c938d22c714baa112cd3f",
       "outcome": "source_conflict",
       "routeNumbers": [
         "621"
@@ -2952,8 +2655,8 @@
         "2"
       ],
       "file": "raw/406010.xlsx",
-      "bytes": 6859,
-      "sha256": "92c7a6b82fb8f015f3f0380d249bc05af0044999dd1719404f1315230c6abbc1",
+      "bytes": 6858,
+      "sha256": "7af3403942620b198ff4d6235890a8bb3a9cafd25e6a354169702e0da1858066",
       "outcome": "parsed",
       "routeNumbers": [
         "622"
@@ -2968,8 +2671,8 @@
         "11"
       ],
       "file": "raw/406011.xlsx",
-      "bytes": 5374,
-      "sha256": "8fc92b740408ff763a993b851bdcd708aa4a0f6abd1dcb25704bd18b87bb8d8b",
+      "bytes": 5373,
+      "sha256": "28c5621320c1e813b9f93dd5f5d8283a1d2d402659b1108de78f5096097d2115",
       "outcome": "parsed",
       "routeNumbers": [
         "623"
@@ -2985,7 +2688,7 @@
       ],
       "file": "raw/406012.xlsx",
       "bytes": 5501,
-      "sha256": "a64d0d2067eccec54888e3419f61c7fb865bf15112eb75aa56675aaf9bc0b28a",
+      "sha256": "73e5f08625b6f351f18d82eebac45969b4dbfd89b068fe63b627e46e2ba88c65",
       "outcome": "parsed",
       "routeNumbers": [
         "624"
@@ -3001,7 +2704,7 @@
       ],
       "file": "raw/406013.xlsx",
       "bytes": 8432,
-      "sha256": "eaf23d174db0e55b20c40585d1562cde5d6d33b9efabf351f4e9f6a4c3d338f8",
+      "sha256": "94223f7f0402a96a08ccca4c310c4e71437aa22fc29a0b9e7010500f391141c2",
       "outcome": "parsed",
       "routeNumbers": [
         "625"
@@ -3015,8 +2718,8 @@
         "2"
       ],
       "file": "raw/406014.xlsx",
-      "bytes": 6600,
-      "sha256": "84b4fbeed1c8270b3f38ee7d3c543e6e4327076c77274c4c6e7e9bccf8ac0ca6",
+      "bytes": 6593,
+      "sha256": "9a9f98ee979b65f58fe168c8274bdca7f321b3020b8358fa200ff6896e9ae3cf",
       "outcome": "parsed",
       "routeNumbers": [
         "627"
@@ -3032,7 +2735,7 @@
       ],
       "file": "raw/406015.xlsx",
       "bytes": 8256,
-      "sha256": "3218a94251a5e21f8da6ae5042fa7df55a3e950f503023bbf9ea770bcb5f6ed5",
+      "sha256": "96c510352cf6fac071705e45f496b11d6246d5e5ce497fe1ce19f1397ac92a48",
       "outcome": "parsed",
       "routeNumbers": [
         "630"
@@ -3046,8 +2749,8 @@
         "2"
       ],
       "file": "raw/406016.xlsx",
-      "bytes": 7127,
-      "sha256": "d4a457a082578b5ee473f866fb52813a903b9d69594ca900bfa0e88427acd92f",
+      "bytes": 7133,
+      "sha256": "c136a43b7caff35e547501c389688327b303c055164c69f92e47dd63763d720b",
       "outcome": "parsed",
       "routeNumbers": [
         "633"
@@ -3062,13 +2765,57 @@
         "11"
       ],
       "file": "raw/406017.xlsx",
-      "bytes": 7217,
-      "sha256": "71a0687826f32ebf13a9cc01109ce9ab76f9e83ed38fcb7949005e11c42f9fe4",
+      "bytes": 7216,
+      "sha256": "678eb49aaa49d395b7e0e917cc411ee515fb1c063bd9f791c48538122399bee5",
       "outcome": "parsed",
       "routeNumbers": [
         "635"
       ],
       "services": 2
+    },
+    {
+      "id": "406018",
+      "name": "641, 642",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/406018.xlsx",
+      "bytes": 8029,
+      "sha256": "c4673943cdb4824b2ddf7ca2a77237c79b6d85d9f0ed9581d03ce643a01b0d42",
+      "outcome": "source_conflict",
+      "routeNumbers": [
+        "641",
+        "642"
+      ],
+      "services": 2,
+      "conflicts": [
+        "641 천지연-중앙R-고근산-신시가지-법환-천지연: summary 첫차 06:10 disagrees with the trips (06:20)",
+        "641 천지연-중앙R-고근산-신시가지-법환-천지연: another sheet for '천지연폭포 → 천지연폭포 (순환)' (unstated) has a different table",
+        "642 천지연-법환-신시가지-고근산-중앙R-천지연: summary 첫차 06:10 disagrees with the trips (06:05)",
+        "642 천지연-법환-신시가지-고근산-중앙R-천지연: summary 막차 21:30 disagrees with the trips (21:40)",
+        "642 천지연-법환-신시가지-고근산-중앙R-천지연: another sheet for '천지연폭포 → 천지연폭포 (순환)' (unstated) has a different table"
+      ]
+    },
+    {
+      "id": "406019",
+      "name": "643, 644",
+      "groups": [
+        "2"
+      ],
+      "file": "raw/406019.xlsx",
+      "bytes": 8727,
+      "sha256": "1f17cc6a0280e6516225c2d91bcb791b4646c891c0a5c7308b9ea9a72fc4ce2e",
+      "outcome": "source_conflict",
+      "routeNumbers": [
+        "643",
+        "644"
+      ],
+      "services": 2,
+      "conflicts": [
+        "643 강창학경기장-신시가지-중앙R-강정-강창학경기장: another sheet for '강창학경기장 → 강창학경기장(순환)' (unstated) has a different table",
+        "644 강창학경기장-강정-중앙R-신시가지-강창학경기장: summary 막차 21:40 disagrees with the trips (21:30)",
+        "644 강창학경기장-강정-중앙R-신시가지-강창학경기장: another sheet for '강창학경기장 → 강창학경기장(순환)' (unstated) has a different table"
+      ]
     },
     {
       "id": "406020",
@@ -3079,7 +2826,7 @@
       ],
       "file": "raw/406020.xlsx",
       "bytes": 10132,
-      "sha256": "1ef8895138f24133462c3f5afba03673ba376fe79ee8eb4007a9ce8d17b8ba56",
+      "sha256": "cc59117d921af4fe6f11ab57b7e9d4f8639c1bb7302b777f04043a19f8eb7ceb",
       "outcome": "source_conflict",
       "routeNumbers": [
         "645"
@@ -3097,7 +2844,7 @@
       ],
       "file": "raw/406021.xlsx",
       "bytes": 14649,
-      "sha256": "8ffed4b47f3a483c3f8731cb6010de0952a25e36e7906329e51b41755368b05e",
+      "sha256": "59ddca2d73ca7eb3e44e00a5eea5af7bf722d55b02d69f427de59f7109c675fb",
       "outcome": "parsed",
       "routeNumbers": [
         "651",
@@ -3113,7 +2860,7 @@
       ],
       "file": "raw/406022.xlsx",
       "bytes": 8503,
-      "sha256": "8bfb95c696b30512fe21cce9ff6232c704b263a6830155ec6dcf09194ac662f6",
+      "sha256": "d7284b00b390806dd311bbabec4fd58e38e81027f3a963e99fb9cd6e3241d978",
       "outcome": "parsed",
       "routeNumbers": [
         "655"
@@ -3127,8 +2874,8 @@
         "2"
       ],
       "file": "raw/406023.xlsx",
-      "bytes": 7986,
-      "sha256": "5c91762cd2513cafb14f3148818a435ab9b0f0e216c8a6ab6254d57879104473",
+      "bytes": 7964,
+      "sha256": "71add8e57a670994e175c448d2283bd3ab8eda074e3ded91f63d24b5b20cd0bb",
       "outcome": "parsed",
       "routeNumbers": [
         "690"
@@ -3142,8 +2889,8 @@
         "5"
       ],
       "file": "raw/406024.xlsx",
-      "bytes": 6498,
-      "sha256": "fe6b3c2ac0073fc60fc52a4468e6ff218e54a764c0df4b34e4d133d9f1fecca1",
+      "bytes": 6497,
+      "sha256": "41fd0e1175d6444a5088058fa7003de7d377f7e0b5e433be9093aa93c2dc0793",
       "outcome": "parsed",
       "routeNumbers": [
         "721-2"
@@ -3157,8 +2904,8 @@
         "5"
       ],
       "file": "raw/406025.xlsx",
-      "bytes": 6497,
-      "sha256": "e245746a8f2552f45ca69baa5f2b7436eb99ca0d332c2508f5a429dce7dfd3d4",
+      "bytes": 6496,
+      "sha256": "fb7ea6049295845af450d6623b0c253449a8918c911199cb5b8619057fa251f1",
       "outcome": "parsed",
       "routeNumbers": [
         "721-3"
@@ -3172,8 +2919,8 @@
         "5"
       ],
       "file": "raw/406026.xlsx",
-      "bytes": 9115,
-      "sha256": "dc4727affce48bf257849e28f1140f04116256e3f04a90f7ace910874fda6948",
+      "bytes": 9114,
+      "sha256": "2d62bd9713508466fdcbb0d8c22ec5b7733bc1e9e78ca300b01df8641a293f3b",
       "outcome": "parsed",
       "routeNumbers": [
         "722-1"
@@ -3188,7 +2935,7 @@
       ],
       "file": "raw/406027.xlsx",
       "bytes": 7140,
-      "sha256": "8d26f6e98c0d4139c2ccd7569e611431642418c94829d2c0790b892dbdc166c7",
+      "sha256": "47c89dde6cf1d8f0a6ad14ad976170219f7d186c26da29483f203c3dc0ce9d3f",
       "outcome": "parsed",
       "routeNumbers": [
         "722-2"
@@ -3202,8 +2949,8 @@
         "5"
       ],
       "file": "raw/406028.xlsx",
-      "bytes": 6171,
-      "sha256": "7a49b4aa88207801149c0f267574c01de93c3c1c83142dd8aa3dde919b8550dd",
+      "bytes": 6170,
+      "sha256": "4cb8280aa7cae1675cd5ca503ee592f97afffd4a28071d820f89c13bf99af7be",
       "outcome": "parsed",
       "routeNumbers": [
         "731-1"
@@ -3217,8 +2964,8 @@
         "5"
       ],
       "file": "raw/406029.xlsx",
-      "bytes": 6273,
-      "sha256": "b5ee9d741ee7cb9c09162a1900221a3383fd856d3c6af65ac83078167822594c",
+      "bytes": 6272,
+      "sha256": "04fdc7fd4effb1bd40e62029cf2207f4a1ada146da70460802ecc293dc50ed4f",
       "outcome": "parsed",
       "routeNumbers": [
         "731-2"
@@ -3233,7 +2980,7 @@
       ],
       "file": "raw/406030.xlsx",
       "bytes": 6238,
-      "sha256": "aa9bed70c7ee3dc2ef77a34b4ebbf184a95cb53a06704b2b937f721c8f4cb08b",
+      "sha256": "a684c734ffdc520dc3c3eaf23a5473d9cc4767bacdf673cbafd5250892c5effb",
       "outcome": "parsed",
       "routeNumbers": [
         "732-1"
@@ -3248,7 +2995,7 @@
       ],
       "file": "raw/406031.xlsx",
       "bytes": 5535,
-      "sha256": "2bd946b022b09e8ad86fe7e6590a42704b0b625b8b7e394af2aaba79054421e6",
+      "sha256": "42b082dc49eb4152981f136aa760bdf5e3014562d20dbb7fe1b1f14ccfc0ab42",
       "outcome": "parsed",
       "routeNumbers": [
         "732-2"
@@ -3262,8 +3009,8 @@
         "5"
       ],
       "file": "raw/406032.xlsx",
-      "bytes": 6473,
-      "sha256": "b9c7c9d07adc61cc4eb030a0a49460a8f54460eaefd60238ebd846a9ce88d2ea",
+      "bytes": 6472,
+      "sha256": "c9f0d9e00dc89745deebb3c87b823ee44b4ccfce6c8056a6e98329de7d07830f",
       "outcome": "parsed",
       "routeNumbers": [
         "732-3"
@@ -3278,7 +3025,7 @@
       ],
       "file": "raw/406033.xlsx",
       "bytes": 8809,
-      "sha256": "555a3f2af026f1cd6c5251ebc0736c69bf6a346f4c1bd14ee9721f6c7a9c62e7",
+      "sha256": "4a904fdb8c4be2bebdc90d9c31041d10ceb14fb9b8b7f289334435b5d3045d41",
       "outcome": "source_conflict",
       "routeNumbers": [
         "741-1"
@@ -3297,7 +3044,7 @@
       ],
       "file": "raw/406034.xlsx",
       "bytes": 8761,
-      "sha256": "92ff75e1fa758dd24fdbe90e1a7c215bfe1b47a8b850dab504381ca477d62ed0",
+      "sha256": "0b2cdb545ee0682ed398b26aadd0316f69cd718284e5e6d95570dfe0ae356106",
       "outcome": "source_conflict",
       "routeNumbers": [
         "741-2"
@@ -3315,8 +3062,8 @@
         "5"
       ],
       "file": "raw/406035.xlsx",
-      "bytes": 5959,
-      "sha256": "86f7304d7e86c4cfa1fc03a609e9bcebfa7fd2b425fd40c137e08545164cfd99",
+      "bytes": 5958,
+      "sha256": "94b9192a0c214be9c1d3395f814cefd920496652ebedf93f1dff7c3c37c02372",
       "outcome": "parsed",
       "routeNumbers": [
         "742-1"
@@ -3331,7 +3078,7 @@
       ],
       "file": "raw/406036.xlsx",
       "bytes": 8077,
-      "sha256": "ea6705e164b9bdbe3702a9fef899e8c0d2c4a881f54fc46161677a86b8ccbaa8",
+      "sha256": "9b28aed801de58f0b70784731b0848fc98dcc593b5b4d3d68224ae01dfeb0dd0",
       "outcome": "parsed",
       "routeNumbers": [
         "742-2"
@@ -3346,7 +3093,7 @@
       ],
       "file": "raw/406037.xlsx",
       "bytes": 5979,
-      "sha256": "c109f5708fab456174b24422ac745c2328efe3a6c99b137b080a0183fda1ec9a",
+      "sha256": "90b1f69a386d77681e5c06caaf3b4d7db11db79b3fedc24704b6b137725e5657",
       "outcome": "parsed",
       "routeNumbers": [
         "743"
@@ -3361,7 +3108,7 @@
       ],
       "file": "raw/406038.xlsx",
       "bytes": 5940,
-      "sha256": "5ca9264ccdadb59dc2a4a0b282d1a25074c09ae719082d4c69df17efd8fb5ecd",
+      "sha256": "bcb8c4d9946f6fad7d7e1214f9b16ca9091aab3639fd2b80ac22bf04fee8be96",
       "outcome": "parsed",
       "routeNumbers": [
         "744"
@@ -3375,8 +3122,8 @@
         "5"
       ],
       "file": "raw/406039.xlsx",
-      "bytes": 9230,
-      "sha256": "1fb83e98d3fc0aa36ad6f396bdfd77ed6e4f934819d9f6d9d1564c1a2af12a90",
+      "bytes": 9226,
+      "sha256": "d36cab844536e19e1e6829d7bb3654fce3871e4e32c5950b25c63a95b1696212",
       "outcome": "parsed",
       "routeNumbers": [
         "751-1"
@@ -3391,7 +3138,7 @@
       ],
       "file": "raw/406040.xlsx",
       "bytes": 9120,
-      "sha256": "1a9634dafd1f5a18974091378a4987a123344f199cde86cf693610177ee1815f",
+      "sha256": "e056d120420221f0f689138fb1d5b2997ef640f9ae04e89bc88fdfcdc34c49cd",
       "outcome": "source_conflict",
       "routeNumbers": [
         "751-2"
@@ -3410,7 +3157,7 @@
       ],
       "file": "raw/406041.xlsx",
       "bytes": 5787,
-      "sha256": "055d8f39ead22d2bdd3cf5890e96d113492ea2f681f292e051e517fff8df42cf",
+      "sha256": "a1fd68c2c74b952b87b8d5d61961c81fc37ddac7553e035601fcd8ef5271c00c",
       "outcome": "parsed",
       "routeNumbers": [
         "752-1"
@@ -3425,7 +3172,7 @@
       ],
       "file": "raw/406042.xlsx",
       "bytes": 5840,
-      "sha256": "655eef53810d6a0df0a66ed5e43c0687de5b357b9c1ade7a54cbcf9f9ca6042f",
+      "sha256": "b0063f7519c5e61aece8b68ec637884c3275ad70daf70ad206271ff0552186dd",
       "outcome": "parsed",
       "routeNumbers": [
         "752-2"
@@ -3439,8 +3186,8 @@
         "5"
       ],
       "file": "raw/406043.xlsx",
-      "bytes": 6299,
-      "sha256": "29507e273fe25899b8aaaa081001899c243db1fcab7302ce42026bdb0596f5b3",
+      "bytes": 6298,
+      "sha256": "4b6cdaf06d781c7f745c331ce4d9d82ef3f1cbb9fd971ce6c26767a1eb1f2fba",
       "outcome": "parsed",
       "routeNumbers": [
         "761-1"
@@ -3454,8 +3201,8 @@
         "5"
       ],
       "file": "raw/406044.xlsx",
-      "bytes": 8990,
-      "sha256": "426744e69cdbfb381502a1d1da791726ec2e38eb6c295c973af24724e6193a96",
+      "bytes": 8992,
+      "sha256": "c968256de80f1e84e61eef4ab3295265d13ff4454604f872dbe923ae1453eb80",
       "outcome": "parsed",
       "routeNumbers": [
         "761-2"
@@ -3470,7 +3217,7 @@
       ],
       "file": "raw/406045.xlsx",
       "bytes": 6031,
-      "sha256": "55cd11c1ba76976bceebce3f355f47c0b3e3bbdceac5713de9899077139b5916",
+      "sha256": "5e5e24fb2416a188602f39a01e3d30995e7958b21ec9889f0b305e20ea95e7a4",
       "outcome": "parsed",
       "routeNumbers": [
         "761-3"
@@ -3484,8 +3231,8 @@
         "8"
       ],
       "file": "raw/406046.xlsx",
-      "bytes": 6060,
-      "sha256": "9a85b0cd0cd0476b83295dcba0fed7c034b81be9fd0284954474f47ddf05d452",
+      "bytes": 6059,
+      "sha256": "b694acb6e52ef3627f4dda11655561fc5248cb97e47268a93da6ec690409ca80",
       "outcome": "parsed",
       "routeNumbers": [
         "880"
@@ -3499,8 +3246,8 @@
         "9"
       ],
       "file": "raw/406047.xlsx",
-      "bytes": 4624,
-      "sha256": "5384cf0f7648d458cf5401bd7c75e954ca064219855d1427b0573cc8aa18346b",
+      "bytes": 4625,
+      "sha256": "9eac0ae85ce7c56adcce88100a9fbb5a30dd1e25637d1d7abca49d21957078b4",
       "outcome": "parsed",
       "routeNumbers": [
         "5001"
@@ -3515,7 +3262,7 @@
       ],
       "file": "raw/406048.xlsx",
       "bytes": 4630,
-      "sha256": "24cfebbded8a393bc996ed5a4ac5f046ab4eb4020ca1f05b613a7e1452fb8ac7",
+      "sha256": "80b3f6349ce34430e31a7cb914ef8ee818e76a0c7d5f83aa675e4a139ccd77a1",
       "outcome": "parsed",
       "routeNumbers": [
         "5002"
@@ -3529,8 +3276,8 @@
         "9"
       ],
       "file": "raw/406049.xlsx",
-      "bytes": 4658,
-      "sha256": "5658db63567a9fc35ac503f488cd86a9af16f8a9c0e69f8ae5a1623a721af854",
+      "bytes": 4659,
+      "sha256": "367548a3517cb540353ad9ae968bfdd94b19c8e0187642fd5424e78ca8b32cef",
       "outcome": "parsed",
       "routeNumbers": [
         "5003"
@@ -3544,8 +3291,8 @@
         "9"
       ],
       "file": "raw/406050.xlsx",
-      "bytes": 4863,
-      "sha256": "b1ff583d8613908e2a620ca0820ad8978253ff706033497f8fd7c3cc8f727088",
+      "bytes": 4864,
+      "sha256": "e2f974c91bdc2398cdec3a49b8283ad98985cdb93673f005d05bcadb573e26a9",
       "outcome": "parsed",
       "routeNumbers": [
         "5004"
@@ -3559,8 +3306,8 @@
         "9"
       ],
       "file": "raw/406051.xlsx",
-      "bytes": 4880,
-      "sha256": "272dd14e73cd4250f82023062871a3040ec542d443bcd3f2fb8dc03ed94e09cd",
+      "bytes": 4879,
+      "sha256": "b00616f2756283b483cedc6fa836a4058c62f8fd4fba7a6332cf6599126a527d",
       "outcome": "parsed",
       "routeNumbers": [
         "5005"
@@ -3574,8 +3321,8 @@
         "9"
       ],
       "file": "raw/406052.xlsx",
-      "bytes": 4745,
-      "sha256": "d859eaac8e51a21f84f7beea5d59f0e96d85b7cace1c99e439c554ae217e44ec",
+      "bytes": 4746,
+      "sha256": "6b1a1131ea366ee7f9a879f1e292439553b360bc9a7e9bf06e31bc4b6d340bbe",
       "outcome": "parsed",
       "routeNumbers": [
         "5006"
@@ -3590,7 +3337,7 @@
       ],
       "file": "raw/406053.xlsx",
       "bytes": 5127,
-      "sha256": "606c946ec0d08346b174376ec3865eec1a2f9ee747b81aaaf7463433355844e3",
+      "sha256": "28297cfb5ef5cd8c76e03e155c667ce602af01c02fea4103f68396f84aacb4ee",
       "outcome": "parsed",
       "routeNumbers": [
         "691"
@@ -3604,8 +3351,8 @@
         "2"
       ],
       "file": "raw/406054.xlsx",
-      "bytes": 4908,
-      "sha256": "e089aab71d1158357c3d42adf76c3526bedd8724c309dc25dd601ebab87944fa",
+      "bytes": 4907,
+      "sha256": "4b0ea6a85c2fe77e7d1fa0161acf982bf4a7edae391dfdf6520737e6bab7804c",
       "outcome": "parsed",
       "routeNumbers": [
         "692"
@@ -3619,8 +3366,8 @@
         "1"
       ],
       "file": "raw/406056.xlsx",
-      "bytes": 7867,
-      "sha256": "adc0c844b6b2601cbbe8473a4c95159898e0ac939b1cd2344ec2b6315d6d7283",
+      "bytes": 7881,
+      "sha256": "38fc6f84a2c027bd2beaf21388febf5a9d12b4a0678518ccc602742b19743801",
       "outcome": "source_conflict",
       "routeNumbers": [
         "500"
@@ -3638,7 +3385,7 @@
       ],
       "file": "raw/406057.xlsx",
       "bytes": 7268,
-      "sha256": "c50317eae2e4104a465ed1ed2a5a03ad57d66f67b8289ac1462778a092fa6878",
+      "sha256": "b93151341627935e57d6a7e8fa059e1908b96a7fcebf42d7489149ea5ba09fb9",
       "outcome": "parsed",
       "routeNumbers": [
         "590"
@@ -3653,27 +3400,12 @@
       ],
       "file": "raw/406058.xlsx",
       "bytes": 4775,
-      "sha256": "b8cf3b681586a08af52497e92d4480d04e63acbb22aebece804a130420276e9e",
+      "sha256": "412332b36f5bdc3c4445972ffeab4fc218a6f61e837ccd31bde22ac317cae88e",
       "outcome": "parsed",
       "routeNumbers": [
         "295-1"
       ],
       "services": 1
-    },
-    {
-      "id": "406059",
-      "name": "501",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/406059.xlsx",
-      "bytes": 7309,
-      "sha256": "99b6f6cc94e09ab13489df2912b79ce629f6502988db359ddc5d4f4e42a3b34e",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "501"
-      ],
-      "services": 2
     },
     {
       "id": "406060",
@@ -3683,25 +3415,10 @@
       ],
       "file": "raw/406060.xlsx",
       "bytes": 5522,
-      "sha256": "baa427e8566e56cb5ab15840f4d69eb5d88866ed0c55d18efee6e72e1a116bbd",
+      "sha256": "a7c5a606a194ca2b0f5410bb78f13f6d8a1a4f0d33d4e47eb7792df1a5248e83",
       "outcome": "parsed",
       "routeNumbers": [
         "753"
-      ],
-      "services": 1
-    },
-    {
-      "id": "406061",
-      "name": "500-2",
-      "groups": [
-        "1"
-      ],
-      "file": "raw/406061.xlsx",
-      "bytes": 4769,
-      "sha256": "8f03409238b695289ba35241765593fbb36ac30215bce75c8c418f40e73174b4",
-      "outcome": "parsed",
-      "routeNumbers": [
-        "500-2"
       ],
       "services": 1
     },
@@ -3713,12 +3430,42 @@
       ],
       "file": "raw/406062.xlsx",
       "bytes": 5782,
-      "sha256": "7de4587d813e4ae082bb9138b877286cced16c394038940635a4db4817f2be4b",
+      "sha256": "21190c04ff599b419f66e9b53b20f2c630d4c934bf12f64b143dc726fa0b45d0",
       "outcome": "parsed",
       "routeNumbers": [
         "680"
       ],
       "services": 1
+    },
+    {
+      "id": "406064",
+      "name": "500-2",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/406064.xlsx",
+      "bytes": 4769,
+      "sha256": "da3116a53a77f325bf3dec3d8a20e8493dae96c9fd76c05457ddb00761be0dad",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "500-2"
+      ],
+      "services": 1
+    },
+    {
+      "id": "406065",
+      "name": "501",
+      "groups": [
+        "1"
+      ],
+      "file": "raw/406065.xlsx",
+      "bytes": 7309,
+      "sha256": "1e855a47cd69f6c66235d091e3f5004ec68aaabff3a1d1af2a7a6275d15e5543",
+      "outcome": "parsed",
+      "routeNumbers": [
+        "501"
+      ],
+      "services": 2
     },
     {
       "id": "406066",
@@ -3728,12 +3475,20 @@
       ],
       "file": "raw/406066.xlsx",
       "bytes": 5662,
-      "sha256": "c021921118240e9c9c01da2a8bf044d51ded3f53c983358118a4452ceff26292",
+      "sha256": "5ba9bc2642ae87d936a20f7e00ed123f7bc6da74514d4f649c5c9731de6b4251",
       "outcome": "parsed",
       "routeNumbers": [
         "888"
       ],
       "services": 1
+    },
+    {
+      "id": "406067",
+      "name": "888-8(가상노선)",
+      "groups": [
+        "0"
+      ],
+      "outcome": "no_timetable"
     }
   ]
 }
