@@ -33,11 +33,15 @@ public struct HandoffInbox {
     /// unprovisioned suite would silently be private to one process, so it is
     /// refused rather than used.
     public static func shared() -> HandoffInbox? {
+        #if canImport(Darwin)
         guard
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) != nil,
             let defaults = UserDefaults(suiteName: appGroup)
         else { return nil }
         return HandoffInbox(defaults: defaults)
+        #else
+        return nil // App Group containers are an Apple platform capability.
+        #endif
     }
 
     /// Replaces whatever was waiting.

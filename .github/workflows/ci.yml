@@ -157,6 +157,23 @@ jobs:
             grep -nE -B3 -A18 "Stack dump:|While (evaluating|type-checking|emitting|silgen|verifying)" work-xcodebuild.log | head -n 120 || true
             exit 1
           fi
+      - name: Exercise ride presentation on an iPhone without Dynamic Island
+        run: |
+          set -euo pipefail
+          # Use a simulator provided by this Xcode image, or create one on a compatible runtime.
+          runtimes=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; print("\n".join(r["identifier"] for r in reversed(json.load(sys.stdin)["runtimes"]) if r["identifier"].split(".")[-1].startswith("iOS-")))')
+          small=""
+          for device in com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimDeviceType.iPhone-16e com.apple.CoreSimulator.SimDeviceType.iPhone-14; do
+            for runtime in $runtimes; do
+              if small=$(xcrun simctl create "TAPSO compatibility" "$device" "$runtime"); then break 2; fi
+            done
+          done
+          test -n "$small"
+          trap 'xcrun simctl delete "$small"' EXIT
+          echo "Running ride presentation on $device / $runtime"
+          xcodebuild test-without-building -project apps/ios/Tapso.xcodeproj -scheme Tapso \
+            -destination "id=$small" -derivedDataPath work/DerivedData \
+            -only-testing:TapsoTests/RidePresentationTests CODE_SIGNING_ALLOWED=NO
       - name: Render snapshot evidence in every shipped language
         env:
           TEST_RUNNER_TAPSO_SNAPSHOT_DIR: ${{ github.workspace }}/work/snapshots
