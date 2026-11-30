@@ -97,7 +97,7 @@ export function assessReadiness(
       reasons.push("live vehicle endpoint not probed for this catalog version");
     } else if (result.status !== 200) {
       live = "failed";
-      tracking = "UNSUPPORTED";
+      tracking = "UNKNOWN";
       reasons.push(`live vehicle endpoint answered HTTP ${result.status}`);
     } else if (result.vehicles > 0 && (result.withStopSequence !== result.vehicles || result.sequenceInRange !== result.vehicles)) {
       live = "answered_with_buses";
