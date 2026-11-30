@@ -111,6 +111,19 @@ public struct JourneyLibrary: Codable, Hashable, Sendable {
         self.journeys = journeys
     }
 
+    private enum CodingKeys: String, CodingKey { case journeys }
+
+    public init(from decoder: Decoder) throws {
+        let root = try decoder.container(keyedBy: CodingKeys.self)
+        var rows = try root.nestedUnkeyedContainer(forKey: .journeys)
+        var recovered: [SavedJourney] = []
+        while !rows.isAtEnd {
+            let row = try rows.superDecoder()
+            if let journey = try? SavedJourney(from: row) { recovered.append(journey) }
+        }
+        journeys = recovered
+    }
+
     /// Most recent first. Favourites appear here too when they were ridden recently.
     public var recents: [SavedJourney] {
         Array(journeys.filter { $0.rideCount > 0 }.sorted(by: Self.newestFirst).prefix(Self.recentLimit))

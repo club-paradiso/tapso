@@ -630,11 +630,9 @@ final class SavedJourneyEntityTests: XCTestCase {
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: "SavedJourneyEntityTests")
         defaults.removePersistentDomain(forName: "SavedJourneyEntityTests")
-        SavedJourneyQuery.store = JourneyStore(defaults: defaults)
     }
 
     override func tearDown() async throws {
-        SavedJourneyQuery.store = JourneyStore()
         defaults.removePersistentDomain(forName: "SavedJourneyEntityTests")
     }
 
@@ -658,13 +656,14 @@ final class SavedJourneyEntityTests: XCTestCase {
         library.recordRide(a, at: Date(timeIntervalSince1970: 200))
         library.recordRide(b, at: Date(timeIntervalSince1970: 100))
         _ = library.toggleFavorite(id: b.id)
-        SavedJourneyQuery.store.saveLibrary(library)
+        JourneyStore(defaults: defaults).saveLibrary(library)
+        let query = SavedJourneyQuery(suiteName: "SavedJourneyEntityTests")
 
-        let resolved = try await SavedJourneyQuery().entities(for: [a.id, "missing"])
+        let resolved = try await query.entities(for: [a.id, "missing"])
         XCTAssertEqual(resolved.map(\.id), [a.id])
         XCTAssertEqual(resolved.first?.label, "365 · 합성 정류장 → 합성 도착 A")
 
-        let suggested = try await SavedJourneyQuery().suggestedEntities()
+        let suggested = try await query.suggestedEntities()
         XCTAssertEqual(suggested.first?.id, b.id)
         XCTAssertEqual(Set(suggested.map(\.id)), [a.id, b.id])
         XCTAssertEqual(suggested.count, 2)

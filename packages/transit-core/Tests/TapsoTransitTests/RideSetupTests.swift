@@ -205,6 +205,14 @@ final class RideSetupTests: XCTestCase {
         XCTAssertEqual(library.journeys.count, JourneyLibrary.historyLimit)
     }
 
+    func testMalformedHistoryRowPreservesBothNeighboringJourneys() throws {
+        let first = sampleJourney(destination: 1)
+        let last = sampleJourney(destination: 2)
+        let rows = try [first, last].map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }
+        let data = try JSONSerialization.data(withJSONObject: ["journeys": [rows[0], NSNull(), ["routeID": 3], rows[1]]])
+        XCTAssertEqual(try JSONDecoder().decode(JourneyLibrary.self, from: data).journeys, [first, last])
+    }
+
     func testLibraryRoundTripsThroughJSON() throws {
         var library = JourneyLibrary()
         library.recordRide(sampleJourney(destination: 8), at: now)
