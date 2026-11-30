@@ -139,7 +139,16 @@ export interface LiveActivityPushIndex {
   removeIfUnchanged(id: string, version: number | undefined): Promise<void>;
 }
 
+// A receipt outlives every accepted replay of its timestamped attempt, even if
+// the ride is deleted first. It holds only the canonical input fingerprint.
+export const CREATION_RECEIPT_MS = 10 * 60_000;
+export class CreationWindowExpired extends Error {
+  readonly code = "SESSION_EXPIRED";
+  constructor() { super("creation attempt expired"); }
+}
 export interface JourneySessionStore {
+  creationReceipt?(id: string): Promise<string | undefined>;
+  createWithReceipt?(row: StoredJourneySession, fingerprint: string, deadline: number): Promise<boolean>;
   /** Absent on a store that cannot index; the coordinator then indexes nothing. */
   readonly pushIndex?: LiveActivityPushIndex;
   /**
@@ -173,6 +182,25 @@ export interface JourneySessionStore {
 export class MemoryJourneySessionStore implements JourneySessionStore {
   private readonly rows = new Map<string, { session: string; version: number }>();
   private readonly indexed = new Set<string>();
+  private readonly receipts = new Map<string, { fingerprint: string; expires: number }>();
+
+  async creationReceipt(id: string): Promise<string | undefined> {
+    const now = this.now().getTime();
+    for (const [key, receipt] of this.receipts) {
+      if (receipt.expires > now) break;
+      this.receipts.delete(key);
+    }
+    return this.receipts.get(id)?.fingerprint;
+  }
+
+  async createWithReceipt(row: StoredJourneySession, fingerprint: string, deadline: number): Promise<boolean> {
+    // No await inside this check-and-write section.
+    if (this.now().getTime() > deadline) throw new CreationWindowExpired();
+    if (this.rows.has(row.id) || this.receipts.has(row.id)) return false;
+    this.rows.set(row.id, { session: serialize(row), version: 1 });
+    this.receipts.set(row.id, { fingerprint, expires: this.now().getTime() + CREATION_RECEIPT_MS });
+    return true;
+  }
   readonly pushIndex: LiveActivityPushIndex = {
     sample: async (limit) => [...this.indexed].slice(0, Math.max(0, limit)),
     removeIfUnchanged: async (id, version) => {

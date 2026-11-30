@@ -12,7 +12,7 @@
  *    one fails closed instead of treating receipt time as freshness.
  */
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import type { MatchRequest } from "./domain.ts";
 import { matchVehicle } from "./matching.ts";
@@ -775,19 +775,36 @@ async function dispatch(
     // A body the coordinator would refuse never spends the deployment's ride budget.
     validateSessionInput(input);
     const scheme = request.headers.get("x-tapso-session-auth");
-    if (scheme !== "bearer-v1" && (scheme !== null || !config.allowLegacySessionCreation)) {
+    if (scheme !== "bearer-v1" && scheme !== "idempotent-v1" && (scheme !== null || !config.allowLegacySessionCreation)) {
       throw apiError("UNAUTHORIZED", "supported session authorization required");
     }
+    let token: string | undefined;
+    let deadline: number | undefined;
+    if (scheme === "idempotent-v1") {
+      const secret = readBearerToken(request.headers.get("authorization"));
+      if (!secret || !/^[a-f0-9]{64}$/.test(secret)) throw apiError("UNAUTHORIZED", "creation authorization required");
+      const key = request.headers.get("idempotency-key") ?? "";
+      const match = /^([0-9]{13})\.[A-Za-z0-9_-]{16,64}$/.exec(key);
+      const age = support.now().getTime() - Number(match?.[1]);
+      if (!match || age < -60_000 || age > 300_000) throw apiError("INVALID_INPUT", "invalid or expired creation attempt");
+      deadline = Number(match[1]) + 300_000;
+      token = createHmac("sha256", Buffer.from(secret, "hex")).update("tapso-create-v1:" + key).digest("hex");
+    } else if (request.headers.has("idempotency-key")) {
+      throw apiError("INVALID_INPUT", "creation attempt requires idempotent-v1");
+    } else if (scheme === "bearer-v1") {
+      token = randomBytes(32).toString("hex");
+    }
     await takeSessionCreateBudget(dependencies.sessionCreateBudget);
-    const token = scheme === "bearer-v1" ? randomBytes(32).toString("hex") : undefined;
-    const session = await sessions.create(input, token ? riderSessionID(token) : undefined);
+    const {session, replay} = deadline !== undefined && token
+      ? await sessions.createIdempotently(input, riderSessionID(token), deadline)
+      : {session: await sessions.create(input, token ? riderSessionID(token) : undefined), replay: false};
     logEvent("journey_session_created", {
       sessionRef: sessionRef(session.id),
       routeId: session.routeId,
       state: session.state,
       selectedVehicleId: session.selectedVehicleId,
     });
-    return { response: json({ ...withLiveCoverage(session, dependencies.staticData), ...(token ? { sessionToken: token } : {}) }, 201, { "cache-control": "no-store" }) };
+    return { response: json({ ...withLiveCoverage(session, dependencies.staticData), ...(token ? { sessionToken: token } : {}) }, replay ? 200 : 201, { "cache-control": "no-store" }) };
   }
 
   const sessionId = sessionIdentifier(resolved, url);
@@ -1260,7 +1277,7 @@ function corsHeaders(config: TransitApiConfig, origin: string | null): Record<st
     vary: "Origin",
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "access-control-allow-headers": "content-type, authorization, x-tapso-session-auth",
+    "access-control-allow-headers": "content-type, authorization, x-tapso-session-auth, idempotency-key",
     "access-control-max-age": "600",
   };
 }

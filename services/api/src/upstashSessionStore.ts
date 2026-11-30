@@ -1,3 +1,4 @@
+import { CREATION_RECEIPT_MS, CreationWindowExpired } from "./sessionStore.ts";
 /**
  * A journey-session store backed by Upstash Redis over its REST API.
  *
@@ -151,6 +152,20 @@ export class UpstashJourneySessionStore implements JourneySessionStore {
     return decode(expectString(result, "GET"));
   }
 
+  async creationReceipt(id: string): Promise<string | undefined> {
+    const value = await this.command(["GET", this.keyFor(id) + ":receipt"]);
+    return value == null ? undefined : expectString(value, "GET");
+  }
+
+  async createWithReceipt(row: StoredJourneySession, fingerprint: string, deadline: number): Promise<boolean> {
+    const key = this.keyFor(row.id);
+    const reply = await this.command(["EVAL", CREATE_WITH_RECEIPT, "2", key, key + ":receipt",
+      encode(row, 1), String(this.ttlMs(row)), fingerprint, String(CREATION_RECEIPT_MS), String(deadline)]);
+    if (reply === -1) throw new CreationWindowExpired();
+    if (reply !== 0 && reply !== 1) throw new SessionStoreError("invalid create receipt response");
+    return reply === 1;
+  }
+
   async create(session: StoredJourneySession): Promise<SaveOutcome> {
     // `NX` is what makes this a create rather than a blind write: a colliding
     // id loses instead of overwriting a ride already in progress.
@@ -266,3 +281,13 @@ function expectString(value: unknown, command: string): string {
   }
   return value;
 }
+
+// All arguments and both TTLs are supplied by the validated server contract.
+const CREATE_WITH_RECEIPT = `
+local now = redis.call('TIME')
+if tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000) > tonumber(ARGV[5]) then return -1 end
+if redis.call('EXISTS', KEYS[1], KEYS[2]) > 0 then return 0 end
+redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+redis.call('SET', KEYS[2], ARGV[3], 'PX', ARGV[4])
+return 1
+`;
