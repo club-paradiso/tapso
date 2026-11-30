@@ -72,6 +72,37 @@ export interface CollectionEvaluation {
   caseDigest: string;
 }
 
+/** One bus on one route direction in one window: the independent unit. Raw id in memory only. */
+export interface Unit {
+  vehicle: string;
+  routeId: string;
+  committed: boolean;
+  contested: boolean;
+}
+
+/**
+ * One evaluated collection reduced to what the evidence counts: its units and
+ * its invariant violations instead of a row per case. Everything else is the
+ * evaluation unchanged. A run over every retained window keeps one of these per
+ * window, so what it holds grows with buses, not with cases.
+ */
+export interface CollectionSummary extends Omit<CollectionEvaluation, "results"> {
+  units: Unit[];
+  /** Unperturbed live cases whose commit broke the directed invariant. */
+  currentInvariantViolations: number;
+}
+
+/** Already a summary: returned as it is. Assembling from summaries or from evaluations gives the same evidence. */
+export function summarizeCollection(collection: CollectionEvaluation | CollectionSummary): CollectionSummary {
+  if (!("results" in collection)) return collection;
+  const { results, ...rest } = collection;
+  return {
+    ...rest,
+    units: unitsOf(results),
+    currentInvariantViolations: liveRows(results).filter((row) => row.directedInvariantViolated).length,
+  };
+}
+
 /** The failure counts of one collection, the part that outlives its raw. */
 export interface CollectionFailures {
   currentWrong: number;
@@ -109,19 +140,12 @@ export function timeBandKst(iso: string): TimeBandKst {
   return "off_peak";
 }
 
-const liveRows = (collection: CollectionEvaluation) =>
-  collection.results.filter((row) => row.sourceClass === "LIVE_PASSIVE" && row.perturbation === undefined);
+const liveRows = (results: CaseRow[]) =>
+  results.filter((row) => row.sourceClass === "LIVE_PASSIVE" && row.perturbation === undefined);
 
-interface Unit {
-  vehicle: string;
-  routeId: string;
-  committed: boolean;
-  contested: boolean;
-}
-
-function unitsOf(collection: CollectionEvaluation): Unit[] {
+function unitsOf(results: CaseRow[]): Unit[] {
   const units = new Map<string, Unit>();
-  for (const row of liveRows(collection)) {
+  for (const row of liveRows(results)) {
     const key = `${row.routeId}\u0000${row.groundTruthVehicleId}`;
     const unit = units.get(key) ?? { vehicle: row.groundTruthVehicleId, routeId: row.routeId, committed: false, contested: false };
     unit.committed ||= row.committed;
@@ -132,7 +156,9 @@ function unitsOf(collection: CollectionEvaluation): Unit[] {
 }
 
 /** The sample dimensions of a set of windows; the same rules for the whole and for the session-cadence subset. */
-export function sampleOf(collections: CollectionEvaluation[]): LiveReplayEvidence["sessionCadence"] & { trajectoriesWithCommit: number; providerPaths: string[] } {
+export function sampleOf(
+  collections: ReadonlyArray<CollectionEvaluation | CollectionSummary>,
+): LiveReplayEvidence["sessionCadence"] & { trajectoriesWithCommit: number; providerPaths: string[] } {
   const vehicles = new Set<string>();
   const routes = new Set<string>();
   const bands = new Set<TimeBandKst>();
@@ -142,7 +168,7 @@ export function sampleOf(collections: CollectionEvaluation[]): LiveReplayEvidenc
   let contestedTrajectories = 0;
   let collectionWindows = 0;
   for (const collection of collections) {
-    const units = unitsOf(collection);
+    const units = summarizeCollection(collection).units;
     if (units.length === 0) continue;
     collectionWindows += 1;
     bands.add(timeBandKst(collection.firstReceiptAt));
@@ -167,10 +193,10 @@ export function sampleOf(collections: CollectionEvaluation[]): LiveReplayEvidenc
   };
 }
 
-function failuresOf(collection: CollectionEvaluation): CollectionFailures {
+function failuresOf(collection: CollectionSummary): CollectionFailures {
   return {
     currentWrong: collection.live.buckets.PASSIVE_WRONG ?? 0,
-    currentInvariantViolations: liveRows(collection).filter((row) => row.directedInvariantViolated).length,
+    currentInvariantViolations: collection.currentInvariantViolations,
     selectionsWhileNotFresh: collection.live.staleSelections,
     correctToWrong: collection.migration.correctToWrong,
     newWrong: collection.migration.newWrong,
@@ -180,7 +206,7 @@ function failuresOf(collection: CollectionEvaluation): CollectionFailures {
 const FAILURE_KEYS: Array<keyof CollectionFailures> = ["currentWrong", "currentInvariantViolations", "selectionsWhileNotFresh", "correctToWrong", "newWrong"];
 
 export function assembleLiveReplayEvidence(
-  collections: CollectionEvaluation[],
+  evaluated: ReadonlyArray<CollectionEvaluation | CollectionSummary>,
   options: {
     deterministicAcrossRuns: boolean;
     /** Digest of the matcher and evaluation sources that produced these results. */
@@ -191,13 +217,14 @@ export function assembleLiveReplayEvidence(
     omittedArtifacts?: string[];
   },
 ): LiveReplayEvidence & { detail: DetailRow[] } {
+  const collections = evaluated.map(summarizeCollection);
   const ids = collections.map((collection) => collection.collectionId);
   if (new Set(ids).size !== ids.length) throw new Error("a collection is counted twice; pass each raw collection once");
   const trees = collections.map((collection) => collection.rawTreeSha256);
   if (new Set(trees).size !== trees.length) throw new Error("two collection ids share one raw tree; refusing to count it twice");
 
   const detail: DetailRow[] = collections.map((collection) => {
-    const units = unitsOf(collection);
+    const { units } = collection;
     return {
       collectionId: collection.collectionId,
       rawTreeSha256: collection.rawTreeSha256,

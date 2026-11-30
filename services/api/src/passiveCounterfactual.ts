@@ -2168,8 +2168,9 @@ function sanitizedRecord(evaluation: CounterfactualEvaluation, pseudonym: (vehic
  * filter); anything else is `undefined`, never a partial pass. `families`
  * counts only families whose own expectations were decided on some case. The
  * evidence stays `SYNTHETIC_OR_PERTURBED`: the gate reads it as SIMULATED.
+ * It takes a whole report, or the merged bases of runs over disjoint streams.
  */
-export function counterfactualGateEvidence(report: CounterfactualReport): {
+export function counterfactualGateEvidence(report: CounterfactualGateBasis): {
   families: number;
   expectationFailures: number;
   wrongAgainstRederivedTruth: number;
@@ -2194,5 +2195,89 @@ export function counterfactualGateEvidence(report: CounterfactualReport): {
     matcherPolicy: report.matcherPolicy,
     baseCasesEvaluated: report.baseCases.evaluated,
     applicable: report.totals.applicable,
+  };
+}
+
+/**
+ * Everything `counterfactualGateEvidence` reads from a report, and nothing
+ * else: no case id, no record, no pseudonym, no vehicle id.
+ *
+ * Every (base case, counterfactual) pair is built and judged from its own
+ * stream alone (its case, its revealed answer, its lead-in), so these counts
+ * add up over disjoint sets of streams. Running the catalogue one raw
+ * collection at a time and merging the bases (`mergeCounterfactualGateBases`)
+ * gives the same gate evidence as one run over every collection at once,
+ * without ever holding every collection's cases, each with a copy of its
+ * snapshot window, in memory together.
+ */
+export interface CounterfactualGateBasis {
+  baseSourceClasses: CounterfactualReport["baseSourceClasses"];
+  matcherPolicy: string;
+  baseCases: Pick<CounterfactualReport["baseCases"], "evaluated" | "capped">;
+  /** Per family, the cases on which its own expectations were decided. */
+  byFamily: Record<string, { exercised: number }>;
+  familiesExercised: number;
+  restrictions: CounterfactualReport["restrictions"];
+  totals: Pick<CounterfactualReport["totals"], "applicable" | "wrong" | "invariantViolations" | "expectationFailures">;
+}
+
+export function counterfactualGateBasis(report: CounterfactualReport): CounterfactualGateBasis {
+  return {
+    baseSourceClasses: { ...report.baseSourceClasses },
+    matcherPolicy: report.matcherPolicy,
+    baseCases: { evaluated: report.baseCases.evaluated, capped: report.baseCases.capped },
+    byFamily: Object.fromEntries(Object.entries(report.byFamily).map(([family, row]) => [family, { exercised: row.exercised }])),
+    familiesExercised: report.familiesExercised,
+    restrictions: { ...report.restrictions },
+    totals: {
+      applicable: report.totals.applicable,
+      wrong: report.totals.wrong,
+      invariantViolations: report.totals.invariantViolations,
+      expectationFailures: report.totals.expectationFailures,
+    },
+  };
+}
+
+/**
+ * The basis of one run over the union of the parts' streams. The parts must
+ * come from runs over disjoint streams (in practice one raw collection each)
+ * under one matcher policy. Counts add up; a family is exercised when any part
+ * exercised it; a cap or a restriction in any part makes the whole partial, so
+ * merging can only withhold gate evidence, never create it.
+ */
+export function mergeCounterfactualGateBases(parts: readonly CounterfactualGateBasis[]): CounterfactualGateBasis {
+  if (parts.length === 0) throw new Error("no counterfactual run to merge");
+  const policies = new Set(parts.map((part) => part.matcherPolicy));
+  if (policies.size !== 1) throw new Error(`counterfactual runs under different matcher policies cannot be merged: ${[...policies].join(", ")}`);
+  const baseSourceClasses: CounterfactualReport["baseSourceClasses"] = {};
+  const byFamily: Record<string, { exercised: number }> = {};
+  for (const part of parts) {
+    for (const [sourceClass, count] of Object.entries(part.baseSourceClasses) as Array<[PassiveSourceClass, number]>) {
+      baseSourceClasses[sourceClass] = (baseSourceClasses[sourceClass] ?? 0) + count;
+    }
+    for (const [family, row] of Object.entries(part.byFamily)) {
+      byFamily[family] = { exercised: (byFamily[family]?.exercised ?? 0) + row.exercised };
+    }
+  }
+  const sum = (pick: (part: CounterfactualGateBasis) => number) => parts.reduce((total, part) => total + pick(part), 0);
+  const any = (pick: (part: CounterfactualGateBasis) => boolean) => parts.some(pick);
+  return {
+    baseSourceClasses,
+    matcherPolicy: parts[0]!.matcherPolicy,
+    baseCases: { evaluated: sum((part) => part.baseCases.evaluated), capped: any((part) => part.baseCases.capped) },
+    byFamily,
+    familiesExercised: Object.values(byFamily).filter((family) => family.exercised > 0).length,
+    restrictions: {
+      caseFilter: any((part) => part.restrictions.caseFilter),
+      counterfactualSubset: any((part) => part.restrictions.counterfactualSubset),
+      customReplay: any((part) => part.restrictions.customReplay),
+      customMatcher: any((part) => part.restrictions.customMatcher),
+    },
+    totals: {
+      applicable: sum((part) => part.totals.applicable),
+      wrong: sum((part) => part.totals.wrong),
+      invariantViolations: sum((part) => part.totals.invariantViolations),
+      expectationFailures: sum((part) => part.totals.expectationFailures),
+    },
   };
 }

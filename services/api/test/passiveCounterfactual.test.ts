@@ -30,12 +30,15 @@ import {
   COUNTERFACTUAL_POLICY_V1,
   INJECTED_ID_PREFIX,
   counterfactualContext,
+  counterfactualGateBasis,
   counterfactualGateEvidence,
   evaluateCounterfactual,
+  mergeCounterfactualGateBases,
   rederiveGroundTruth,
   runCounterfactuals,
   type Counterfactual,
   type CounterfactualFamily,
+  type CounterfactualGateBasis,
   type CounterfactualRow,
   type CounterfactualRun,
 } from "../src/passiveCounterfactual.ts";
@@ -541,6 +544,75 @@ test("gate evidence exists only for a complete run over live bases under the pro
   for (const run of partial) assert.equal(counterfactualGateEvidence(run.report), undefined, JSON.stringify(run.report.restrictions));
   assert.equal(partial[1]!.report.restrictions.caseFilter, true);
   assert.equal(partial[2]!.report.baseCases.capped, true);
+});
+
+/** SYNTHETIC live-labelled stand-ins for separate collections, as `liveStandIn`; small, so the whole catalogue runs quickly. */
+function smallLiveStandIn(streamId: string, routeId: string, stopCount: number, durationMs: number, buses: Array<{ id: string; startSequence: number; msPerStop: number; appearsAtMs?: number }>) {
+  return syntheticStream({ streamId, routeId, stopCount, durationMs, pollMs: 10_000, providerPath: "tago-direct", sourceClass: "LIVE_PASSIVE", buses });
+}
+
+test("the catalogue run one collection at a time and merged is the gate evidence of one run over every collection at once", () => {
+  // live-evidence.ts runs it this way so that it never holds every retained
+  // window's cases (each a copy of its snapshot window) at the same time.
+  const collections = [
+    smallLiveStandIn("cf-standin-window-1", "SYN-CF-W1", 12, 600_000, [
+      { id: "SYN-STANDIN-8001", startSequence: 2, msPerStop: 40_000 },
+      { id: "SYN-STANDIN-8002", startSequence: 1, msPerStop: 40_000, appearsAtMs: 90_000 },
+    ]),
+    smallLiveStandIn("cf-standin-window-2", "SYN-CF-W2", 10, 480_000, [{ id: "SYN-STANDIN-8101", startSequence: 1, msPerStop: 35_000 }]),
+    // Polled too briefly for any case: no base case, no evidence of its own.
+    smallLiveStandIn("cf-standin-window-3", "SYN-CF-W3", 10, 20_000, [{ id: "SYN-STANDIN-8201", startSequence: 3, msPerStop: 35_000 }]),
+  ];
+  const whole = runCounterfactuals(collections).report;
+  const parts = collections.map((stream) => counterfactualGateBasis(runCounterfactuals([stream]).report));
+  assert.ok(parts[0]!.baseCases.evaluated > 0 && parts[1]!.baseCases.evaluated > 0);
+  assert.equal(parts[2]!.baseCases.evaluated, 0);
+  assert.equal(counterfactualGateEvidence(parts[2]!), undefined);
+  assert.notEqual(parts[0]!.familiesExercised, parts[1]!.familiesExercised, "the windows exercise different families");
+
+  const merged = mergeCounterfactualGateBases(parts);
+  assert.deepEqual(merged, counterfactualGateBasis(whole));
+  const evidence = counterfactualGateEvidence(merged);
+  assert.ok(evidence);
+  assert.deepEqual(evidence, counterfactualGateEvidence(whole));
+  // Byte for byte, as live-evidence.ts writes it, and in any order of windows.
+  assert.equal(JSON.stringify(evidence, null, 2), JSON.stringify(counterfactualGateEvidence(whole), null, 2));
+  assert.deepEqual(counterfactualGateEvidence(mergeCounterfactualGateBases([...parts].reverse())), evidence);
+  assert.equal(evidence.baseCasesEvaluated, parts[0]!.baseCases.evaluated + parts[1]!.baseCases.evaluated);
+});
+
+test("merged bases count a family exercised in any window once, and a partial or foreign part withholds the evidence", () => {
+  const basis = (byFamily: Record<string, number>, overrides: Partial<CounterfactualGateBasis> = {}): CounterfactualGateBasis => ({
+    baseSourceClasses: { LIVE_PASSIVE: 10 },
+    matcherPolicy: "directed-route-progress-v1",
+    baseCases: { evaluated: 10, capped: false },
+    byFamily: Object.fromEntries(Object.entries(byFamily).map(([family, exercised]) => [family, { exercised }])),
+    familiesExercised: Object.values(byFamily).filter((exercised) => exercised > 0).length,
+    restrictions: { caseFilter: false, counterfactualSubset: false, customReplay: false, customMatcher: false },
+    totals: { applicable: 100, wrong: 0, invariantViolations: 0, expectationFailures: 0 },
+    ...overrides,
+  });
+  const one = basis({ departed_decoy: 3, late_appearance: 0, lost_leader: 2 });
+  const two = basis({ departed_decoy: 1, late_appearance: 4, lost_leader: 0 }, {
+    totals: { applicable: 50, wrong: 1, invariantViolations: 2, expectationFailures: 3 },
+  });
+  const merged = mergeCounterfactualGateBases([one, two]);
+  assert.equal(merged.familiesExercised, 3, "the union of the windows' families, not the larger window's count");
+  assert.deepEqual(merged.byFamily, { departed_decoy: { exercised: 4 }, late_appearance: { exercised: 4 }, lost_leader: { exercised: 2 } });
+  assert.deepEqual(merged.totals, { applicable: 150, wrong: 1, invariantViolations: 2, expectationFailures: 3 });
+  assert.deepEqual(merged.baseSourceClasses, { LIVE_PASSIVE: 20 });
+  assert.equal(counterfactualGateEvidence(merged)?.wrongAgainstRederivedTruth, 1, "a failure in one window is a failure of the whole");
+
+  // A non-live base, a cap or a restriction anywhere makes the whole partial: no evidence.
+  for (const partial of [
+    basis({ departed_decoy: 1 }, { baseSourceClasses: { SYNTHETIC_OR_PERTURBED: 3 } }),
+    basis({ departed_decoy: 1 }, { baseCases: { evaluated: 1, capped: true } }),
+    basis({ departed_decoy: 1 }, { restrictions: { caseFilter: false, counterfactualSubset: true, customReplay: false, customMatcher: false } }),
+  ]) {
+    assert.equal(counterfactualGateEvidence(mergeCounterfactualGateBases([one, partial, two])), undefined);
+  }
+  assert.throws(() => mergeCounterfactualGateBases([one, basis({}, { matcherPolicy: LEGACY_MATCHER_POLICY_VERSION })]), /different matcher policies/);
+  assert.throws(() => mergeCounterfactualGateBases([]), /no counterfactual run/);
 });
 
 test("late appearance at s-1, s-2 and s-3 is applied, judged and counted in the CA-5 gate evidence (issue #74)", () => {

@@ -32,6 +32,16 @@
  * be identical. No network is reachable while it runs, and nothing written
  * carries a vehicle id, raw or pseudonymous.
  *
+ * Memory is bounded by the largest window, not by how many are retained. The
+ * collections are verified first and only their identity is kept; each pass
+ * then reads one collection at a time (refusing it if its raw tree is not the
+ * one verified), replays it, migrates it, runs the counterfactual catalogue on
+ * it, keeps only its aggregates (units, counts, digests) and lets its streams,
+ * cases and decisions go before the next one is read. The counterfactual
+ * counts add up over collections (`mergeCounterfactualGateBases`), so this
+ * writes what one run over every collection at once would. Progress goes to
+ * stderr, one line per window, so a failed run shows which one was in flight.
+ *
  * The same raw collection passed twice (a replayed copy) is read once.
  *
  * A collection with nothing to count is left out and named in the output
@@ -58,8 +68,21 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { assembleLiveReplayEvidence, type CollectionEvaluation, type DetailRow } from "../../services/api/src/liveReplayEvidence.ts";
-import { counterfactualGateEvidence, runCounterfactuals } from "../../services/api/src/passiveCounterfactual.ts";
+import {
+  assembleLiveReplayEvidence,
+  summarizeCollection,
+  type CaseRow,
+  type CollectionEvaluation,
+  type CollectionSummary,
+  type DetailRow,
+} from "../../services/api/src/liveReplayEvidence.ts";
+import {
+  counterfactualGateBasis,
+  counterfactualGateEvidence,
+  mergeCounterfactualGateBases,
+  runCounterfactuals,
+  type CounterfactualGateBasis,
+} from "../../services/api/src/passiveCounterfactual.ts";
 import type { PassiveObservationStream } from "../../services/api/src/passiveShadow.ts";
 import { runMatcherMigration } from "../../services/api/src/passiveShadowMigration.ts";
 import { runPassiveShadowPipeline } from "../../services/api/src/passiveShadowPipeline.ts";
@@ -108,12 +131,12 @@ if (options.get("previous")) {
   }
 }
 
+/** A verified collection, by identity only: its streams are read again, one collection at a time, by each pass. */
 interface Loaded {
   directory: string;
   collectionId: string;
   providerPath: string;
   rawTreeSha256: string;
-  streams: PassiveObservationStream[];
 }
 
 const loaded: Loaded[] = [];
@@ -154,7 +177,7 @@ for (const directory of directories) {
   }
   const notLive = streams.filter((stream) => stream.sourceClass !== "LIVE_PASSIVE");
   if (notLive.length > 0) refuse(`${manifest.collectionId}: ${notLive.length} stream(s) are not LIVE_PASSIVE; only live collections are gate evidence`);
-  loaded.push({ directory, collectionId: manifest.collectionId, providerPath: manifest.providerPath, rawTreeSha256: tree.sha256, streams });
+  loaded.push({ directory, collectionId: manifest.collectionId, providerPath: manifest.providerPath, rawTreeSha256: tree.sha256 });
 }
 for (const collectionId of records.keys()) {
   if (!loaded.some((item) => item.collectionId === collectionId)) refuse(`--record names ${collectionId}, which is not among the collections`);
@@ -168,47 +191,92 @@ const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
 
 type CounterfactualEvidence = NonNullable<ReturnType<typeof counterfactualGateEvidence>> & { matcherSourceSha256: string };
 
-async function evaluate(): Promise<{ live: ReturnType<typeof assembleLiveReplayEvidence>; counterfactual: CounterfactualEvidence | null }> {
-  const collections: CollectionEvaluation[] = [];
-  for (const item of loaded) {
-    const pipeline = runPassiveShadowPipeline(item.streams, { maxPerturbationCases: 0, createdAt: "1970-01-01T00:00:00.000Z" });
-    const migration = runMatcherMigration(item.streams);
-    const record = records.get(item.collectionId);
-    const firstReceiptAt = item.streams
-      .flatMap((stream) => stream.snapshots.map((snapshot) => snapshot.capturedAt))
-      .sort()[0];
-    if (!firstReceiptAt) refuse(`${item.collectionId} has no snapshot`);
-    // Every decision of the collection, case by case, under both policies. The
-    // digest compares two runs at case level without writing any vehicle id.
-    const caseDigest = sha256([
-      ...pipeline.results.map((result) =>
-        `current|${result.caseId}|${result.perturbation ?? "-"}|${result.bucket}|${result.committedVehicleId ?? "-"}|${result.directedInvariantViolated}`),
-      ...migration.rows.map((row) => `migration|${row.caseId}|${row.legacy.bucket}|${row.current.bucket}`),
-    ].sort().join("\n"));
-    collections.push({
-      collectionId: item.collectionId,
-      providerPath: item.providerPath,
-      firstReceiptAt,
-      rawTreeSha256: item.rawTreeSha256,
-      live: {
-        cases: pipeline.summary.live.cases,
-        buckets: pipeline.summary.live.buckets,
-        staleSelections: pipeline.summary.live.staleSelections,
-      },
-      results: pipeline.results.map((result) => ({
-        sourceClass: result.sourceClass,
-        ...(result.perturbation ? { perturbation: result.perturbation } : {}),
-        routeId: result.meta.routeId,
-        scenario: result.meta.scenario,
-        groundTruthVehicleId: result.groundTruthVehicleId,
-        committed: result.committedVehicleId !== undefined,
-        contested: result.contestedDecisions > 0,
-        directedInvariantViolated: result.directedInvariantViolated,
-      })),
-      migration: { correctToWrong: migration.correctToWrongRegressions.length, newWrong: migration.newWrongCommits.length },
-      ...(record ? { reproduction: await reproductionCheck(migration, record) } : {}),
-      caseDigest,
-    });
+/** One collection's streams for one pass, verified again and refused unless they are the bytes the scan verified. */
+async function readCollection(item: Loaded): Promise<PassiveObservationStream[]> {
+  try {
+    if ((await rawTree(item.directory)).sha256 !== item.rawTreeSha256) refuse(`raw collection ${item.collectionId} changed during evaluation`);
+    return (await loadVerifiedCollection(item.directory)).streams;
+  } catch (error) {
+    refuse(`refusing ${item.directory}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * The current policy's blind replay of one collection, reduced to what the
+ * evidence reads. The pipeline output (every case with a copy of its snapshot
+ * window, every decision) is released when this returns.
+ */
+function replayCurrent(streams: PassiveObservationStream[]): { lines: string[]; live: CollectionEvaluation["live"]; results: CaseRow[] } {
+  const pipeline = runPassiveShadowPipeline(streams, { maxPerturbationCases: 0, createdAt: "1970-01-01T00:00:00.000Z" });
+  return {
+    lines: pipeline.results.map((result) =>
+      `current|${result.caseId}|${result.perturbation ?? "-"}|${result.bucket}|${result.committedVehicleId ?? "-"}|${result.directedInvariantViolated}`),
+    live: {
+      cases: pipeline.summary.live.cases,
+      buckets: pipeline.summary.live.buckets,
+      staleSelections: pipeline.summary.live.staleSelections,
+    },
+    results: pipeline.results.map((result) => ({
+      sourceClass: result.sourceClass,
+      ...(result.perturbation ? { perturbation: result.perturbation } : {}),
+      routeId: result.meta.routeId,
+      scenario: result.meta.scenario,
+      groundTruthVehicleId: result.groundTruthVehicleId,
+      committed: result.committedVehicleId !== undefined,
+      contested: result.contestedDecisions > 0,
+      directedInvariantViolated: result.directedInvariantViolated,
+    })),
+  };
+}
+
+/** Replay and migration of one collection, kept as its units, counts and digests only. */
+async function evaluateCollection(item: Loaded, streams: PassiveObservationStream[]): Promise<CollectionSummary> {
+  const current = replayCurrent(streams);
+  const migration = runMatcherMigration(streams);
+  const record = records.get(item.collectionId);
+  const firstReceiptAt = streams
+    .flatMap((stream) => stream.snapshots.map((snapshot) => snapshot.capturedAt))
+    .sort()[0];
+  if (!firstReceiptAt) refuse(`${item.collectionId} has no snapshot`);
+  // Every decision of the collection, case by case, under both policies. The
+  // digest compares two runs at case level without writing any vehicle id.
+  const caseDigest = sha256([
+    ...current.lines,
+    ...migration.rows.map((row) => `migration|${row.caseId}|${row.legacy.bucket}|${row.current.bucket}`),
+  ].sort().join("\n"));
+  return summarizeCollection({
+    collectionId: item.collectionId,
+    providerPath: item.providerPath,
+    firstReceiptAt,
+    rawTreeSha256: item.rawTreeSha256,
+    live: current.live,
+    results: current.results,
+    migration: { correctToWrong: migration.correctToWrongRegressions.length, newWrong: migration.newWrongCommits.length },
+    ...(record ? { reproduction: await reproductionCheck(migration, record) } : {}),
+    caseDigest,
+  });
+}
+
+const withCounterfactuals = !options.has("no-counterfactuals");
+const isCounterfactualBase = (item: Loaded) => withCounterfactuals && (!counterfactualOn || item.collectionId === counterfactualOn);
+
+async function evaluate(pass: number): Promise<{ live: ReturnType<typeof assembleLiveReplayEvidence>; counterfactual: CounterfactualEvidence | null }> {
+  const collections: CollectionSummary[] = [];
+  const counterfactualParts: CounterfactualGateBasis[] = [];
+  for (const [index, item] of loaded.entries()) {
+    const started = Date.now();
+    // Only this collection's streams are held, and only until the next one is read.
+    const streams = await readCollection(item);
+    const summary = await evaluateCollection(item, streams);
+    collections.push(summary);
+    let bases = "no counterfactuals";
+    if (isCounterfactualBase(item)) {
+      const basis = counterfactualGateBasis(runCounterfactuals(streams).report);
+      counterfactualParts.push(basis);
+      bases = `${basis.baseCases.evaluated} counterfactual base case(s)`;
+    }
+    console.error(`live-evidence: pass ${pass}/2, window ${index + 1}/${loaded.length} ${item.collectionId}: ${summary.live.cases} case(s), `
+      + `${bases}, ${((Date.now() - started) / 1_000).toFixed(0)} s, heap ${(process.memoryUsage().heapUsed / 1_048_576).toFixed(0)} MiB`);
   }
   // Determinism is filled in by the caller, from two independent runs.
   const live = assembleLiveReplayEvidence(collections, {
@@ -217,16 +285,14 @@ async function evaluate(): Promise<{ live: ReturnType<typeof assembleLiveReplayE
     previous,
     omittedArtifacts,
   });
-  if (options.has("no-counterfactuals")) return { live, counterfactual: null };
-  const bases = counterfactualOn ? loaded.filter((item) => item.collectionId === counterfactualOn) : loaded;
-  if (bases.length === 0) return { live, counterfactual: null };
-  const { report } = runCounterfactuals(bases.flatMap((item) => item.streams));
-  const gateEvidence = counterfactualGateEvidence(report);
+  if (!withCounterfactuals || counterfactualParts.length === 0) return { live, counterfactual: null };
+  // The same counts one run over every base collection at once would give.
+  const gateEvidence = counterfactualGateEvidence(mergeCounterfactualGateBases(counterfactualParts));
   return { live, counterfactual: gateEvidence ? { ...gateEvidence, matcherSourceSha256: sources.sha256 } : null };
 }
 
-const first = await evaluate();
-const second = await evaluate();
+const first = await evaluate(1);
+const second = await evaluate(2);
 if (JSON.stringify(first) !== JSON.stringify(second)) refuse("two runs over the same raw evidence differ; refusing to report");
 for (const item of loaded) {
   if ((await rawTree(item.directory)).sha256 !== item.rawTreeSha256) refuse(`raw collection ${item.collectionId} changed during evaluation`);
