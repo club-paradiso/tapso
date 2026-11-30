@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { MatchResult, PassageMemory, RankedCandidate, RiderState, RouteRequest, StopOnRoute, VehicleObservation } from "./domain.ts";
 import { distanceMeters } from "./geo.ts";
 import {
@@ -30,6 +30,7 @@ import type { TransitProvider } from "./provider.ts";
 import {
   JOURNEY_SESSION_SCHEMA_VERSION,
   MemoryJourneySessionStore,
+  SessionStoreError,
   type JourneySessionStore,
   type LiveActivityPushToken,
   type StoredJourneySession,
@@ -467,7 +468,31 @@ export class JourneySessionCoordinator {
     return this.automaticMatchingEnabled ? "automatic" : "shadow";
   }
 
-  async create(value: unknown, issuedID?: string): Promise<JourneySessionView> {
+  async createIdempotently(value: unknown, id: string, deadline: number): Promise<{ session: JourneySessionView; replay: boolean }> {
+    const input = parseSessionInput(value);
+    const fingerprint = createHash("sha256").update(JSON.stringify({
+      ...input, riderState: input.riderState ?? "waiting_at_stop", language: input.language ?? "ko",
+    })).digest("hex");
+    if (!this.store.creationReceipt || !this.store.createWithReceipt) throw new SessionStoreError("creation receipts unavailable");
+    const existing = await this.store.creationReceipt(id);
+    if (existing === undefined) {
+      try {
+        return { session: await this.create(value, id, { fingerprint, deadline }), replay: false };
+      } catch (error) {
+        if (!(error instanceof SessionIdCollisionError)) throw error;
+      }
+    }
+    const winner = existing ?? await this.store.creationReceipt(id);
+    if (winner !== fingerprint) throw new SessionIdCollisionError();
+    try {
+      return { session: await this.refresh(id), replay: true };
+    } catch (error) {
+      if (error instanceof SessionNotFoundError) throw new SessionExpiredError();
+      throw error;
+    }
+  }
+
+  async create(value: unknown, issuedID?: string, attempt?: { fingerprint: string; deadline: number }): Promise<JourneySessionView> {
     const input = parseSessionInput(value);
     const request = routeRequest(input);
     const stops = (await this.provider.stops(request)).slice().sort((left, right) => left.sequence - right.sequence);
@@ -499,6 +524,11 @@ export class JourneySessionCoordinator {
     // behind for a TTL to clean up later.
     const vehicles = await this.readVehicles(record);
     const view = this.evaluateSnapshot(record, vehicles, this.now());
+    if (attempt) {
+      if (!this.store.createWithReceipt) throw new SessionStoreError("creation receipts unavailable");
+      if (!await this.store.createWithReceipt(toStored(record), attempt.fingerprint, attempt.deadline)) throw new SessionIdCollisionError();
+      return view;
+    }
     const outcome = await this.store.create(toStored(record));
     // Only reachable if `idFactory` collides. Refusing is the point: the
     // alternative is overwriting a stranger's ride in progress.

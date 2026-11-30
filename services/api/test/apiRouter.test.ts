@@ -1240,3 +1240,23 @@ test("an operator can end legacy issuance without disabling bearer creation", as
   }, body: JSON.stringify(body)});
   assert.equal(response.status, 201);
 });
+
+test("authorized duplicate creates converge, conflict on new payload and stay revoked after DELETE", async () => {
+  const {handler} = harness();
+  const headers = {"content-type": "application/json", "x-tapso-session-auth": "idempotent-v1",
+    authorization: "Bearer " + "ab".repeat(32), "idempotency-key": Date.now() + ".synthetic-attempt-001"};
+  const create = (destination = 3) => get(handler, "/v1/sessions", {method: "POST", headers,
+    body: JSON.stringify({routeId: ROUTE, cityCode: CITY, boardingStopSequence: 1, destinationStopSequence: destination})});
+  const responses = await Promise.all(Array.from({length: 10}, () => create()));
+  for (const item of responses) assert.ok([200, 201].includes(item.status));
+  assert.equal(responses.filter(x => x.status === 201).length, 1);
+  const rides = await Promise.all(responses.map(r => r.json()));
+  assert.equal(new Set(rides.map(r => r.id)).size, 1);
+  assert.equal(new Set(rides.map(r => r.sessionToken)).size, 1);
+  assert.equal((await create(2)).status, 409);
+  const ride = rides[0];
+  assert.equal((await get(handler, "/v1/sessions/" + ride.id, {method: "DELETE", headers: {authorization: "Bearer " + ride.sessionToken}})).status, 204);
+  assert.equal((await create()).status, 410);
+  headers["idempotency-key"] = (Date.now() - 600_000) + ".synthetic-attempt-001";
+  assert.equal((await create()).status, 400);
+});
