@@ -12,7 +12,7 @@
  *    one fails closed instead of treating receipt time as freshness.
  */
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import type { MatchRequest } from "./domain.ts";
 import { matchVehicle } from "./matching.ts";
@@ -774,18 +774,30 @@ async function dispatch(
     const input = await readJsonBody(request);
     // A body the coordinator would refuse never spends the deployment's ride budget.
     validateSessionInput(input);
+    const scheme = request.headers.get("x-tapso-session-auth");
+    if (scheme !== "bearer-v1" && (scheme !== null || !config.allowLegacySessionCreation)) {
+      throw apiError("UNAUTHORIZED", "supported session authorization required");
+    }
     await takeSessionCreateBudget(dependencies.sessionCreateBudget);
-    const session = await sessions.create(input);
+    const token = scheme === "bearer-v1" ? randomBytes(32).toString("hex") : undefined;
+    const session = await sessions.create(input, token ? riderSessionID(token) : undefined);
     logEvent("journey_session_created", {
       sessionRef: sessionRef(session.id),
       routeId: session.routeId,
       state: session.state,
       selectedVehicleId: session.selectedVehicleId,
     });
-    return { response: json(withLiveCoverage(session, dependencies.staticData), 201, { "cache-control": "no-store" }) };
+    return { response: json({ ...withLiveCoverage(session, dependencies.staticData), ...(token ? { sessionToken: token } : {}) }, 201, { "cache-control": "no-store" }) };
   }
 
   const sessionId = sessionIdentifier(resolved, url);
+  if (sessionId.startsWith("r2_")) {
+    const token = readBearerToken(request.headers.get("authorization"));
+    if (!token || !/^[0-9a-f]{64}$/.test(token) || sessionId.length !== 46 ||
+        !timingSafeEqual(Buffer.from(sessionId), Buffer.from(riderSessionID(token)))) {
+      throw apiError("UNAUTHORIZED", "session authorization required");
+    }
+  }
 
   if (resolved.route === "session_read") {
     const session = await sessions.refresh(sessionId);
@@ -1047,6 +1059,10 @@ async function takeSessionCreateBudget(budget: SessionCreateBudget | undefined):
   });
 }
 
+function riderSessionID(token: string): string {
+  return "r2_" + createHash("sha256").update(token).digest("base64url");
+}
+
 function sessionIdentifier(resolved: Resolved, url: URL): string {
   const value = resolved.sessionId ?? url.searchParams.get("sessionId") ?? url.searchParams.get("id") ?? "";
   const trimmedValue = value.trim();
@@ -1244,7 +1260,7 @@ function corsHeaders(config: TransitApiConfig, origin: string | null): Record<st
     vary: "Origin",
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-headers": "content-type, authorization, x-tapso-session-auth",
     "access-control-max-age": "600",
   };
 }

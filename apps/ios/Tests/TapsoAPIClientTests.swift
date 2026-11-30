@@ -62,6 +62,22 @@ final class TapsoAPIClientTests: XCTestCase {
         XCTAssertEqual(Set(json.keys), ["routeId", "cityCode", "boardingStopSequence", "destinationStopSequence", "riderState", "language"], "nothing else about the rider is sent")
     }
 
+    func testProtectedSessionSendsBearerOnlyInTheHeader() async throws {
+        struct SyntheticCredentials: RiderCredentialStore {
+            func save(_ token: String, id: String, origin: String) throws {}
+            func load(id: String, origin: String) throws -> String { String(repeating: "a", count: 64) }
+            func remove(id: String, origin: String) {}
+        }
+        let client = TapsoAPIClient(session: URLSession(configuration: StubURLProtocol.configuration()),
+                                    credentials: SyntheticCredentials())
+        StubURLProtocol.respond { _ in (204, Data()) }
+        try await client.endSession(id: "r2_synthetic")
+        let request = try XCTUnwrap(StubURLProtocol.recorded.first)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + String(repeating: "a", count: 64))
+        XCTAssertEqual(request.url?.path, "/v1/sessions/r2_synthetic")
+        XCTAssertNil(request.url?.query)
+    }
+
     func testEveryServerFailureKeepsItsMeaning() async {
         let cases: [(Int, String, TransitAPIFailure)] = [
             (503, #"{"error":"SESSIONS_UNAVAILABLE","message":"x"}"#, .sessionsUnavailable),
