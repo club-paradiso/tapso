@@ -141,6 +141,8 @@ test("deployment: SPA rewrite, security headers, no new function", () => {
   assert.equal(appHeaders["x-frame-options"], "DENY");
   assert.match(appHeaders["content-security-policy"], /frame-ancestors 'none'/);
   assert.match(appHeaders["permissions-policy"], /geolocation=\(\)/);
+  const assets = vercel.headers.find((rule: { source: string }) => rule.source === "/assets/(.*)");
+  assert.equal(assets.headers[0].value, "public, max-age=31536000, immutable", "hashed bundles are cached for good");
   const functions = readdirSync(new URL("../api/", import.meta.url), { recursive: true }).filter((name) => /\.ts$/.test(String(name)) && !String(name).includes("_lib"));
   assert.equal(functions.length, 5, "the web project keeps its five functions");
   const manifest = JSON.parse(readFileSync(new URL("../public/app/manifest.webmanifest", import.meta.url), "utf8"));

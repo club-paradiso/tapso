@@ -162,6 +162,17 @@ test("the catalog the API serves decodes and indexes", () => {
   }
 });
 
+test("place route counts equal a naive recount on the real catalog", () => {
+  const data = decodeCatalog(REAL);
+  const index = new DestinationSearchIndex(data);
+  for (const place of index.places) {
+    const ids = new Set<string>();
+    const poles = new Set(place.stopIndexes);
+    for (const route of data.routes) if (route.stops.some((stop, position) => position > 0 && poles.has(stop))) ids.add(route.routeId);
+    assert.equal(place.routeCount, ids.size, place.name);
+  }
+});
+
 test("365 keeps every variant of the real catalog", () => {
   const data = decodeCatalog(REAL);
   const variants = routeVariants(data, "365");

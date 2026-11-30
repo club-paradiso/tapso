@@ -13,6 +13,8 @@ try {
 }
 
 const services = createServices();
+// The catalog request leaves before the first render: search is the first thing most riders do.
+void services.catalog.load();
 
 createRoot(document.getElementById("rider-root")!).render(
   <StrictMode>

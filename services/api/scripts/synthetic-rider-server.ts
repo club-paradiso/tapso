@@ -14,6 +14,7 @@
  * moves the clock and the buses; POST /__synthetic/mode {"mode":"normal|outage|timeout|empty"}.
  */
 import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { readTransitApiConfig } from "../src/apiConfig.ts";
 import { createTransitApiHandler } from "../src/apiRouter.ts";
 import { ActiveRideSnapshotProvider } from "../src/activeRideSnapshot.ts";
@@ -170,8 +171,15 @@ const server = createServer(async (request, response) => {
   if (result.status === 401) stats.unauthorized += 1;
   const out: Record<string, string> = {};
   result.headers.forEach((value, name) => { out[name] = value; });
+  let payload = result.body ? Buffer.from(await result.arrayBuffer()) : undefined;
+  // Compressed like the Vercel CDN, so transfer sizes in browser tests are realistic.
+  if (payload && payload.length > 1_024 && /gzip/.test(String(request.headers["accept-encoding"] ?? ""))) {
+    payload = gzipSync(payload);
+    out["content-encoding"] = "gzip";
+    out["content-length"] = String(payload.length);
+  }
   response.writeHead(result.status, out);
-  response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined);
+  response.end(payload);
 });
 
 server.listen(port, "127.0.0.1", () => {

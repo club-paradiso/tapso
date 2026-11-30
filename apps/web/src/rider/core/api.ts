@@ -185,6 +185,8 @@ export interface RequestOptions {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** `no-store` unless a response is public and versioned (the catalog). */
+  cache?: RequestCache;
 }
 
 export class TransitApiClient {
@@ -218,7 +220,7 @@ export class TransitApiClient {
         signal: controller.signal,
         // The ride bearer travels in a header; nothing else identifies the rider.
         credentials: "omit",
-        cache: "no-store",
+        cache: options.cache ?? "no-store",
         referrerPolicy: "no-referrer",
       });
     } catch (error) {
@@ -254,7 +256,8 @@ export class TransitApiClient {
 
   async catalog(signal?: AbortSignal): Promise<unknown> {
     // A large body over a slow island connection: a longer deadline than a poll.
-    return (await this.request<unknown>("/v1/catalog", { signal, timeoutMs: 45_000 })).body;
+    // Public and content-versioned (ETag = catalog version): the HTTP cache may keep and revalidate it.
+    return (await this.request<unknown>("/v1/catalog", { signal, timeoutMs: 45_000, cache: "default" })).body;
   }
 
   async timetable(routeNo: string, signal?: AbortSignal): Promise<TimetableResponse> {

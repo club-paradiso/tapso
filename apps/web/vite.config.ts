@@ -20,7 +20,11 @@ function riderHtml(apiBase: string): Plugin {
       order: "post",
       handler(html, context) {
         if (!context.path.startsWith("/app/")) return html;
-        return html.replace("<!--rider-csp-->", `<meta http-equiv="Content-Security-Policy" content="${riderCsp(apiBase)}" />`);
+        const api = new URL(apiBase).origin;
+        return html
+          .replace("<!--rider-csp-->", `<meta http-equiv="Content-Security-Policy" content="${riderCsp(apiBase)}" />`)
+          // The API is another origin: open its connection while the app script loads.
+          .replace("</head>", `    <link rel="preconnect" href="${api}" crossorigin />\n  </head>`);
       },
     },
   };

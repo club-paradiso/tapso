@@ -221,20 +221,36 @@ export class DestinationSearchIndex {
       byName.set(name, list);
     });
     // A place can be a destination only where some variant stops there after its first stop.
-    const reachable = new Map<number, Set<string>>();
-    for (const route of catalog.routes) {
-      for (let position = 1; position < route.stops.length; position += 1) {
-        const index = route.stops[position]!;
-        const set = reachable.get(index) ?? new Set<string>();
-        set.add(route.routeId);
-        reachable.set(index, set);
-      }
-    }
+    // Counted with route indexes and a stamp array: the catalog has ~40k such
+    // (variant, stop) pairs, and string sets made this the slowest step on phones.
+    const reachingRoutes: number[][] = Array.from({ length: catalog.stops.length }, () => []);
+    catalog.routes.forEach((route, routeIndex) => {
+      for (let position = 1; position < route.stops.length; position += 1) reachingRoutes[route.stops[position]!]!.push(routeIndex);
+    });
+    // Two provider route IDs may share one variant's stop list but never one route ID: count by ID.
+    const routeIdIndex = new Map<string, number>();
+    const routeKey = catalog.routes.map((route) => {
+      const existing = routeIdIndex.get(route.routeId);
+      if (existing !== undefined) return existing;
+      routeIdIndex.set(route.routeId, routeIdIndex.size);
+      return routeIdIndex.size - 1;
+    });
+    const stamp = new Int32Array(routeIdIndex.size).fill(-1);
     const places: DestinationPlace[] = [];
+    let placeNumber = 0;
     for (const [name, indexes] of byName) {
-      const routes = new Set<string>();
-      for (const index of indexes) for (const id of reachable.get(index) ?? []) routes.add(id);
-      if (routes.size > 0) places.push({ name, stopIndexes: [...indexes].sort((a, b) => a - b), routeCount: routes.size });
+      let count = 0;
+      for (const index of indexes) {
+        for (const routeIndex of reachingRoutes[index]!) {
+          const key = routeKey[routeIndex]!;
+          if (stamp[key] !== placeNumber) {
+            stamp[key] = placeNumber;
+            count += 1;
+          }
+        }
+      }
+      placeNumber += 1;
+      if (count > 0) places.push({ name, stopIndexes: indexes, routeCount: count });
     }
     places.sort((a, b) => compareText(a.name, b.name));
     this.places = places;
