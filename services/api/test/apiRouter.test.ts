@@ -658,6 +658,9 @@ test("no browser origin is allowed unless an operator lists one", async () => {
   });
   assert.equal(preflightAllowed.status, 204);
   assert.equal(preflightAllowed.headers.get("allow"), "GET, OPTIONS");
+  // The web rider honours Retry-After only if the browser lets its script read it.
+  assert.equal(allowed.headers.get("access-control-expose-headers"), "retry-after");
+  assert.equal(denied.headers.get("access-control-expose-headers"), null, "nothing is exposed to an unlisted origin");
 });
 
 test("a burst of requests from one caller is rejected with retry-after", async () => {
@@ -1260,4 +1263,29 @@ test("authorized duplicate creates converge, conflict on new payload and stay re
   assert.equal((await create()).status, 410);
   headers["idempotency-key"] = (Date.now() - 600_000) + ".synthetic-attempt-001";
   assert.equal((await create()).status, 400);
+});
+
+test("session events name the credential scheme, so legacy use can be counted before it is retired", async () => {
+  const lines: Array<Record<string, unknown>> = [];
+  const original = console.info;
+  console.info = (line: unknown) => { try { lines.push(JSON.parse(String(line))); } catch { /* not an event */ } };
+  try {
+    const { handler } = harness();
+    const body = JSON.stringify({ routeId: ROUTE, cityCode: CITY, boardingStopSequence: 1, destinationStopSequence: 3 });
+    const legacy = await (await get(handler, "/v1/sessions", { method: "POST", headers: { "content-type": "application/json" }, body })).json();
+    await get(handler, `/v1/sessions/${legacy.id}`);
+    const scoped = await (await get(handler, "/v1/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-tapso-session-auth": "idempotent-v1", authorization: "Bearer " + "cd".repeat(32), "idempotency-key": Date.now() + ".synthetic-attempt-002" },
+      body,
+    })).json();
+    await get(handler, `/v1/sessions/${scoped.id}`, { headers: { authorization: `Bearer ${scoped.sessionToken}` } });
+  } finally {
+    console.info = original;
+  }
+  const created = lines.filter((line) => line.event === "journey_session_created").map((line) => line.auth);
+  const read = lines.filter((line) => line.event === "journey_session_read").map((line) => line.auth);
+  assert.deepEqual(created, ["legacy", "idempotent-v1"]);
+  assert.deepEqual(read, ["legacy_url_id", "bearer"]);
+  for (const line of lines) assert.ok(!JSON.stringify(line).includes("cd".repeat(32)), "no credential in a log line");
 });
