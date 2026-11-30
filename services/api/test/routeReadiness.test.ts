@@ -60,13 +60,15 @@ test("each variant is classified by explicit rules, with its reasons", () => {
   assert.equal(by["SYN-B"]!.tracking, "SUPPORTED_WITH_WARNING");
   assert.match(by["SYN-B"]!.reasons.join(" "), /no position/);
   assert.equal(by["SYN-B"]!.geometry, "NONE");
-  assert.equal(by["SYN-C"]!.tracking, "UNSUPPORTED");
+  assert.equal(by["SYN-C"]!.tracking, "UNKNOWN", "provider outage cannot establish whether the variant can be tracked");
+  assert.equal(by["SYN-C"]!.live, "failed");
+  assert.match(by["SYN-C"]!.evidence, /HTTP 502/);
   assert.equal(by["SYN-C"]!.timetable, "not_published");
   assert.equal(by["SYN-D"]!.tracking, "UNSUPPORTED", "a bus outside the route's sequences");
   assert.equal(by["SYN-E"]!.tracking, "UNKNOWN", "never probed");
   assert.equal(by["SYN-F"]!.tracking, "UNSUPPORTED");
   assert.equal(by["SYN-F"]!.timetable, "no_timetable");
-  assert.deepEqual(report.totals, { SUPPORTED: 1, SUPPORTED_WITH_WARNING: 1, UNSUPPORTED: 3, UNKNOWN: 1 });
+  assert.deepEqual(report.totals, { SUPPORTED: 1, SUPPORTED_WITH_WARNING: 1, UNSUPPORTED: 2, UNKNOWN: 2 });
   assert.match(renderReadinessMarkdown(report), /\| 365 \| `SYN-A` \| 5 \| linear \| answered_with_buses \| available \| SUPPORTED \|/);
 });
 
