@@ -153,10 +153,31 @@ final class RideReadSchedulerTests: XCTestCase {
         }
     }
 
-    func testASessionStoreHiccupIsRetriedBeforeTheRideGivesUp() {
-        for count in 1..<RideReadFailurePolicy.unavailableRetryLimit {
-            XCTAssertEqual(RideReadFailurePolicy.action(for: .sessionsUnavailable, consecutiveFailures: count), .retry, "\(count)")
+    func testProlongedStoreOutageKeepsTheRideRecoverable() {
+        for count in [1, 4, 5, 6, 50] {
+            XCTAssertEqual(RideReadFailurePolicy.action(for: .sessionsUnavailable, consecutiveFailures: count), .retry)
         }
-        XCTAssertEqual(RideReadFailurePolicy.action(for: .sessionsUnavailable, consecutiveFailures: RideReadFailurePolicy.unavailableRetryLimit), .endSession)
+    }
+
+    func testRetryFloorAppliesEvenToManualRefreshAndResetsOnSuccess() {
+        var scheduler = RideReadScheduler()
+        _ = scheduler.begin(now: 10)
+        scheduler.finish()
+        scheduler.deferRetry(now: 12, consecutiveFailures: 1, retryAfter: 31, jitter: 0)
+        scheduler.request(.manual)
+        XCTAssertEqual(scheduler.delay(now: 20, interval: 15), 23)
+        XCTAssertEqual(RideReadScheduler.backoff(failures: 3, jitter: 0), 8)
+        XCTAssertEqual(RideReadScheduler.backoff(failures: 100, jitter: 1), 60)
+        scheduler.clearRetry()
+        XCTAssertEqual(scheduler.delay(now: 20, interval: 15), 0)
+    }
+
+    func testHTTPRetryHintsUseSecondsOrGMTAndStayBounded() {
+        let now = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(RideReadScheduler.retryAfter("31", now: now), 31)
+        XCTAssertEqual(RideReadScheduler.retryAfter("Thu, 01 Jan 1970 00:02:00 GMT", now: now), 120)
+        XCTAssertEqual(RideReadScheduler.retryAfter("4000", now: now), 300)
+        XCTAssertNil(RideReadScheduler.retryAfter("-1", now: now))
+        XCTAssertNil(RideReadScheduler.retryAfter("NaN", now: now))
     }
 }
