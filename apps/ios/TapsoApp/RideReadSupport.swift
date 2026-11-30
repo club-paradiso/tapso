@@ -8,25 +8,30 @@ import Network
 final class RidePollWaker {
     private var continuation: CheckedContinuation<Void, Never>?
     private var timer: Task<Void, Never>?
+    private var sleepID: UUID?
 
     func sleep(seconds: Double) async {
         guard seconds > 0, !Task.isCancelled else { return }
+        let id = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 self.wake()
+                self.sleepID = id
                 self.continuation = continuation
                 self.timer = Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(seconds))
+                    do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+                    guard self?.sleepID == id else { return }
                     self?.wake()
                 }
             }
         } onCancel: {
-            Task { @MainActor in self.wake() }
+            Task { @MainActor in if self.sleepID == id { self.wake() } }
         }
     }
 
     /// Ends the current sleep, if any.
     func wake() {
+        sleepID = nil
         timer?.cancel()
         timer = nil
         continuation?.resume()

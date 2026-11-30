@@ -45,6 +45,32 @@ public struct RideReadScheduler: Sendable, Equatable {
 
     public private(set) var inFlight = false
     public private(set) var pending: Trigger?
+    private var retryNotBefore: Double = 0
+
+    public static func backoff(failures: Int, jitter: Double) -> Double {
+        let base = pow(2.0, Double(min(6, max(1, failures))))
+        return min(60, base * (1 + min(1, max(0, jitter)) * 0.25))
+    }
+
+    public static func retryAfter(_ value: String?, now: Date) -> Double? {
+        guard let raw = value?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        if raw.utf8.allSatisfy({ (48...57).contains($0) }), let seconds = Double(raw) {
+            return min(300, seconds)
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        guard let date = formatter.date(from: raw) else { return nil }
+        return max(0, min(300, date.timeIntervalSince(now)))
+    }
+
+    public mutating func deferRetry(now: Double, consecutiveFailures: Int, retryAfter: Double?, jitter: Double) {
+        retryNotBefore = now + max(Self.backoff(failures: consecutiveFailures, jitter: jitter), retryAfter ?? 0)
+    }
+
+    public mutating func clearRetry() { retryNotBefore = 0 }
+
     public private(set) var lastStart: Double?
     /// Increases by one per read, so an answer can be ordered by when its read began.
     public private(set) var generation = 0
@@ -68,7 +94,7 @@ public struct RideReadScheduler: Sendable, Equatable {
     public func delay(now: Double, interval: Double) -> Double {
         guard let lastStart else { return 0 }
         let gap = pending == nil ? interval : Self.minimumGap
-        return max(0, lastStart + gap - now)
+        return max(0, max(lastStart + gap, retryNotBefore) - now)
     }
 
     /// A read starts. Returns its trigger and generation.
@@ -97,15 +123,27 @@ public enum RideEvidenceOrder {
         /// When the evidence was observed, on the phone's clock (`RideEvidenceClock`); `nil` when the answer carried none.
         public let evidenceAt: Date?
 
-        public init(generation: Int, evidenceAt: Date?) {
+        public let serverEvidenceAt: Date?
+
+        public init(generation: Int, evidenceAt: Date?, serverEvidenceAt: Date? = nil) {
+            self.serverEvidenceAt = serverEvidenceAt
             self.generation = generation
             self.evidenceAt = evidenceAt
         }
     }
 
+    /// Missing evidence can report a loss but cannot erase the ordering watermark.
+    public static func watermark(_ incoming: Stamp, over current: Stamp?) -> Stamp {
+        let sameReview = incoming.serverEvidenceAt != nil && incoming.serverEvidenceAt == current?.serverEvidenceAt
+        return Stamp(generation: incoming.generation,
+                     evidenceAt: sameReview ? current?.evidenceAt : (incoming.evidenceAt ?? current?.evidenceAt),
+                     serverEvidenceAt: incoming.serverEvidenceAt ?? current?.serverEvidenceAt)
+    }
+
     public static func accepts(_ incoming: Stamp, over current: Stamp?) -> Bool {
         guard let current else { return true }
         if incoming.generation < current.generation { return false }
+        if let new = incoming.serverEvidenceAt, let old = current.serverEvidenceAt { return new >= old }
         if let new = incoming.evidenceAt, let old = current.evidenceAt, new < old { return false }
         return true
     }
@@ -124,7 +162,7 @@ public enum RideEvidenceOrder {
 public enum RideEvidenceClock {
     public static func evidenceAt(serverEvidenceAt: Date?, serverEvaluatedAt: Date?, receivedAt: Date) -> Date? {
         guard let serverEvidenceAt else { return nil }
-        guard let serverEvaluatedAt else { return receivedAt }
+        guard let serverEvaluatedAt, serverEvidenceAt <= serverEvaluatedAt else { return nil }
         let age = max(0, serverEvaluatedAt.timeIntervalSince(serverEvidenceAt))
         return receivedAt.addingTimeInterval(-age)
     }
@@ -144,17 +182,13 @@ public enum RideReadFailurePolicy {
         case endSession
     }
 
-    /// Consecutive "unavailable" answers tolerated before the ride gives up:
-    /// about a minute at the recovery cadence.
-    public static let unavailableRetryLimit = 5
-
     /// - Parameter consecutiveFailures: failed reads in a row, this one included.
     public static func action(for failure: TransitAPIFailure, consecutiveFailures: Int) -> Action {
         switch failure {
         case .sessionNotFound, .sessionExpired, .rejected:
             .endSession
         case .sessionsUnavailable, .serviceUnavailable:
-            consecutiveFailures >= unavailableRetryLimit ? .endSession : .retry
+            .retry
         case .offline, .timedOut, .providerTimeout, .providerUnavailable, .providerInvalid, .rateLimited, .server, .unexpectedResponse:
             .retry
         }

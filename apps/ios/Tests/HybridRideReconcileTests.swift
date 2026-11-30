@@ -196,6 +196,7 @@ final class HybridRideReconcileTests: XCTestCase {
             "state": "tracking",
             "selectedVehicleId": vehicle,
             "selectionMode": "explicit",
+            "updatedAt": formatter.string(from: evidenceAt),
             "progress": [
                 "currentStopSequence": sequence,
                 "remainingStops": ride.destination - sequence,

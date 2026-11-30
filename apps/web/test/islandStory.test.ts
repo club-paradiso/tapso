@@ -56,7 +56,7 @@ test("the app starts the Live Activity only from the rider's confirmation (Swift
   const model = readFileSync(repo("apps/ios/TapsoApp/TapsoAppModel.swift"), "utf8");
   const enclosing = (index: number | undefined) => [...model.slice(0, index).matchAll(/func (\w+)\(/g)].pop()?.[1];
   const callers = new Set<string>();
-  for (const call of model.matchAll(/await startLiveActivity\(\)/g)) {
+  for (const call of model.matchAll(/await startLiveActivity\(/g)) {
     const fn = enclosing(call.index);
     if (fn) callers.add(fn);
   }

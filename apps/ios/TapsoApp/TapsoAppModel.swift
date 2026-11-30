@@ -149,6 +149,7 @@ struct LiveRideState: Codable, Hashable {
     /// The server's hybrid rollout switch as read when this ride started, so a relaunch keeps the
     /// same authority for the whole ride. Absent on rides saved before the switch existed.
     var hybridTracking: Bool?
+    var expiresAt: Date?
 }
 
 /// A ride in progress. Persisted so a relaunch resumes it instead of losing it.
@@ -372,7 +373,7 @@ final class TapsoAppModel {
     @ObservationIgnored private let pollWaker = RidePollWaker()
     @ObservationIgnored private let networkMonitor = RideNetworkMonitor()
     /// Riders waiting on a refresh they asked for; answered when the next read to begin ends.
-    @ObservationIgnored private var refreshWaiters: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private var refreshWaiters: [UUID: (generation: Int, completion: CheckedContinuation<Void, Never>)] = [:]
     /// The evidence on screen, so an older answer never replaces it (`RideEvidenceOrder`).
     @ObservationIgnored private var appliedEvidence: RideEvidenceOrder.Stamp?
     @ObservationIgnored private var consecutiveReadFailures = 0
@@ -381,6 +382,7 @@ final class TapsoAppModel {
     @ObservationIgnored private var rejectedVehicles: Set<VehicleIdentifier> = []
     @ObservationIgnored private var lastMoment: RideMoment?
     /// The live session being set up, before a bus is confirmed.
+    @ObservationIgnored private var confirmingSetupID: String?
     @ObservationIgnored private var liveSetupSession: JourneySessionSnapshot?
     /// The live setup's route number has never been seen with a bus (`LiveSessionInterpreter.liveNeverObserved`).
     private(set) var liveRouteNeverObserved = false
@@ -452,7 +454,12 @@ final class TapsoAppModel {
         )
         library = store.loadLibrary()
         keepAliveEnabled = rideKeepAlive.isEnabled
-        if var saved = store.loadActiveRide(), Date().timeIntervalSince(saved.lastUpdateAt) < 8 * 3_600 {
+        let restored = store.loadActiveRide()
+        let now = Date()
+        let expiry = restored.flatMap { ride in
+            ride.live.map { $0.expiresAt ?? ride.session.startedAt.addingTimeInterval(4 * 3_600) }
+        }
+        if var saved = restored, expiry.map({ $0 > now }) ?? true, now.timeIntervalSince(saved.lastUpdateAt) < 8 * 3_600 {
             hybridTrackingEnabled = hybridLaunchArgument || (saved.live?.hybridTracking ?? false)
             // Re-age restored data against the wall clock: a ride saved at the next stop and
             // reopened later is shown as delayed (or checking), never as a fresh milestone.
@@ -471,6 +478,9 @@ final class TapsoAppModel {
             lastMoment = saved.guidance.moment
         } else {
             store.saveActiveRide(nil)
+            if let id = restored?.live?.sessionID {
+                Task { try? await api.endSession(id: id) }
+            }
         }
     }
 
@@ -1673,7 +1683,10 @@ final class TapsoAppModel {
             let boarding = draft.boardingSequence,
             let destination = draft.destinationSequence
         else { return }
+        var failures = 0
         while !Task.isCancelled {
+            let creating = liveSetupSession == nil
+            var delay = Self.liveCheckInterval.timeInterval
             do {
                 let snapshot: JourneySessionSnapshot
                 if let existing = liveSetupSession {
@@ -1687,13 +1700,14 @@ final class TapsoAppModel {
                         destinationSequence: destination,
                         language: language
                     )
-                    liveSetupLanguage = language
+                    if !Task.isCancelled { liveSetupLanguage = language }
                 }
                 if Task.isCancelled {
                     // The rider left while this was in flight; a session nobody reads must not linger.
                     if liveSetupSession?.id != snapshot.id { endSessionInBackground(snapshot.id) }
                     return
                 }
+                failures = 0
                 liveSetupSession = snapshot
                 liveRouteNeverObserved = LiveSessionInterpreter.liveNeverObserved(snapshot)
                 liveFailure = nil
@@ -1701,22 +1715,21 @@ final class TapsoAppModel {
             } catch is CancellationError {
                 return
             } catch {
+                guard !Task.isCancelled else { return }
                 let failure = Self.failure(error)
                 liveFailure = failure
-                switch failure {
-                case .sessionExpired, .sessionNotFound:
+                vehicleCheck = VehicleCheck.evaluate(proposals: [], hasSearched: false)
+                if failure == .sessionExpired || failure == .sessionNotFound {
                     liveSetupSession = nil
                     liveRouteNeverObserved = false
-                default:
-                    if !failure.isTransient {
-                        // Polling stops here: the buses on screen would only get older, so
-                        // none stays tappable. The notice offers a retry (`retryLiveVehicleCheck`).
-                        vehicleCheck = VehicleCheck.evaluate(proposals: [], hasSearched: false)
-                        return
-                    }
                 }
+                // A lost create response may still have created a ride. Only a rider retries it.
+                if creating || !failure.isTransient { return }
+                failures += 1
+                delay = max(delay, RideReadScheduler.backoff(failures: failures, jitter: .random(in: 0...1)),
+                            (error as? TransitRetryHint)?.seconds ?? 0)
             }
-            try? await Task.sleep(for: Self.liveCheckInterval)
+            try? await Task.sleep(for: .seconds(delay))
         }
     }
 
@@ -1728,27 +1741,44 @@ final class TapsoAppModel {
             let boarding = draft.boardingRouteStop,
             let destination = draft.destinationRouteStop,
             let cityCode = draft.cityCode,
-            let setup = liveSetupSession
+            let setup = liveSetupSession, confirmingSetupID != setup.id
         else { return }
+        confirmingSetupID = setup.id
+        defer { if confirmingSetupID == setup.id { confirmingSetupID = nil } }
         searchTask?.cancel()
         liveFailure = nil
         let snapshot: JourneySessionSnapshot
         do {
             snapshot = try await api.confirm(sessionID: setup.id, vehicleID: proposal.vehicleID.rawValue)
         } catch {
+            guard !Task.isCancelled, liveSetupSession?.id == setup.id, activeRide == nil else { return }
             // The bus may have left the feed, or the network dropped: say so and keep checking.
             liveFailure = Self.failure(error)
             resumeLiveVehicleCheck()
             return
         }
+        guard !Task.isCancelled, liveSetupSession?.id == setup.id, activeRide == nil else { return }
+        guard snapshot.id == setup.id, snapshot.routeId == draft.routeID.rawValue,
+              snapshot.cityCode == cityCode, snapshot.boardingStop.sequence == boarding.sequence,
+              snapshot.destinationStop.sequence == destination.sequence,
+              snapshot.selectedVehicleId == proposal.vehicleID.rawValue else {
+            liveFailure = .unexpectedResponse
+            vehicleCheck = VehicleCheck.evaluate(proposals: [], hasSearched: false)
+            return
+        }
+        let formatter = ISO8601DateFormatter.tapsoEvidence
+        let expiresAt = snapshot.expiresAt.flatMap { formatter.date(from: $0) }.flatMap { end in
+            snapshot.updatedAt.flatMap { formatter.date(from: $0) }.map { Date().addingTimeInterval(end.timeIntervalSince($0)) }
+        }
+        let capabilities = await api.rideCapabilities()
+        guard !Task.isCancelled, liveSetupSession?.id == setup.id, activeRide == nil else { return }
         // The setup session is now the ride's session; it must not be ended as setup.
         liveSetupSession = nil
         liveRouteNeverObserved = false
         vehicleCheck = VehicleCheck.evaluate(proposals: vehicleCheck.proposals, hasSearched: true, confirmed: proposal.vehicleID)
 
         // The hybrid rollout switch is read once, here, and travels with the ride.
-        var hybridForThisRide = hybridLaunchArgument
-        if !hybridForThisRide { hybridForThisRide = await api.hybridTrackingEnabled() }
+        let hybridForThisRide = hybridLaunchArgument || capabilities.hybrid
         hybridTrackingEnabled = hybridForThisRide
 
         let now = Date()
@@ -1771,7 +1801,8 @@ final class TapsoAppModel {
                 signal: LiveSessionInterpreter.rideSignal(for: snapshot),
                 currentStopSequence: LiveSessionInterpreter.currentStopSequence(for: snapshot),
                 endedByServer: false,
-                hybridTracking: hybridForThisRide
+                hybridTracking: hybridForThisRide,
+                expiresAt: expiresAt
             ),
             language: liveSetupLanguage
         )
@@ -1794,11 +1825,8 @@ final class TapsoAppModel {
 
         appliedEvidence = nil
         consecutiveReadFailures = 0
-        await startLiveActivity()
-        guard activeRide != nil else {
-            await liveActivity?.endAll()
-            return
-        }
+        await startLiveActivity(resolvedPush: capabilities.push)
+        guard activeRide?.live?.sessionID == setup.id else { return }
         // The confirmation answered with a fresh session; a Hybrid ride still reads now to take its first device sample.
         beginLivePolling(readNow: hybridTrackingEnabled)
     }
@@ -1809,7 +1837,8 @@ final class TapsoAppModel {
     /// only while `RideKeepAlive` keeps TAPSO running; otherwise iOS suspends it and the Live
     /// Activity goes stale at its stale date, and the return to the app reads at once.
     private func beginLivePolling(readNow: Bool) {
-        livePollingTask?.cancel()
+        let previous = livePollingTask
+        previous?.cancel()
         guard let live = activeRide?.live, !live.endedByServer else { return }
         let sessionID = live.sessionID
         recoveryStartedAt = nil
@@ -1827,26 +1856,30 @@ final class TapsoAppModel {
         let loopID = livePollingLoopID
         livePollingRunning = true
         livePollingTask = Task { [weak self] in
-            defer { if self?.livePollingLoopID == loopID { self?.livePollingRunning = false } }
+            await previous?.value
+            defer {
+                if self?.livePollingLoopID == loopID {
+                    self?.livePollingRunning = false
+                    self?.answerRefreshWaiters()
+                }
+            }
             while !Task.isCancelled {
                 guard let self else { return }
+                self.ageSilentRide()
                 let interval = self.livePollingInterval().timeInterval
                 let delay = self.readScheduler.delay(now: RideMonotonicClock.now, interval: interval)
                 if delay > 0 {
-                    await self.pollWaker.sleep(seconds: delay)
+                    await self.pollWaker.sleep(seconds: min(delay, 10))
                     // Woken early by a refresh request, or the delay passed: decide again.
                     continue
                 }
                 guard !Task.isCancelled else { return }
-                self.ageSilentRide()
                 // In the background only while the rider asked TAPSO to keep going (`RideKeepAlive`).
                 guard self.rideInForeground || self.readsInBackground else {
                     await self.pollWaker.sleep(seconds: interval)
                     continue
                 }
                 let (trigger, generation) = self.readScheduler.begin(now: RideMonotonicClock.now)
-                let waiters = self.refreshWaiters
-                self.refreshWaiters = []
                 self.trace("poll_start", detail: "trigger=\(trigger.rawValue) gen=\(generation) net=\(self.networkMonitor.context.rawValue)")
                 let keepGoing: Bool
                 if self.hybridTrackingEnabled {
@@ -1855,18 +1888,17 @@ final class TapsoAppModel {
                 } else {
                     keepGoing = await self.refreshLiveRide(sessionID: sessionID, generation: generation)
                 }
+                guard !Task.isCancelled, self.livePollingLoopID == loopID else { return }
                 self.readScheduler.finish()
-                waiters.forEach { $0.resume() }
-                self.isRecheckingPosition = !self.refreshWaiters.isEmpty
+                self.answerRefreshWaiters(through: generation)
                 if !keepGoing { break }
             }
-            self?.answerRefreshWaiters()
         }
     }
 
     private func stopLivePolling() {
         livePollingTask?.cancel()
-        livePollingTask = nil
+        livePollingLoopID += 1
         livePollingRunning = false
         networkMonitor.stop()
         networkMonitor.onRestored = nil
@@ -1874,11 +1906,14 @@ final class TapsoAppModel {
         answerRefreshWaiters()
     }
 
-    private func answerRefreshWaiters() {
-        let waiters = refreshWaiters
-        refreshWaiters = []
-        waiters.forEach { $0.resume() }
-        isRecheckingPosition = false
+    private func finishWaiter(_ id: UUID) {
+        refreshWaiters.removeValue(forKey: id)?.completion.resume()
+        isRecheckingPosition = !refreshWaiters.isEmpty
+    }
+
+    private func answerRefreshWaiters(through generation: Int = .max) {
+        let ready = refreshWaiters.filter { $0.value.generation <= generation }
+        for id in ready.keys { finishWaiter(id) }
     }
 
     /// Asks the polling loop for a read now (or right after the one in flight), restarting
@@ -1946,7 +1981,24 @@ final class TapsoAppModel {
         isRecheckingPosition = true
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         trace("recheck", detail: outcome.rawValue)
-        await withCheckedContinuation { refreshWaiters.append($0) }
+        let id = UUID()
+        let deadline = Task {
+            do { try await Task.sleep(for: .seconds(25)) } catch { return }
+            finishWaiter(id)
+        }
+        defer { deadline.cancel() }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { completion in
+                if Task.isCancelled {
+                    completion.resume()
+                    isRecheckingPosition = !refreshWaiters.isEmpty
+                } else {
+                    refreshWaiters[id] = (readScheduler.generation + 1, completion)
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in self.finishWaiter(id) }
+        }
     }
 
     #if DEBUG || TAPSO_FIELD_TOOLS
@@ -2010,9 +2062,14 @@ final class TapsoAppModel {
             if sampling { locationSampler.stop() }
             return
         }
-        catch { failure = Self.failure(error) }
+        catch {
+            guard !Task.isCancelled, activeRide?.live?.sessionID == sessionID else { return }
+            failure = Self.failure(error)
+            applyRetryFloor(error)
+        }
         let receivedAt = Date()
         let sampleOutcome = await sample
+        guard !Task.isCancelled else { return }
         ridePrecision = locationSampler.permission
         guard var current = activeRide, current.live?.sessionID == sessionID else { return }
         // Decided after the awaits: a scene that went inactive meanwhile keeps no fix, and without
@@ -2021,11 +2078,18 @@ final class TapsoAppModel {
             previous: retainedDeviceSample, outcome: sampleOutcome,
             permission: ridePrecision, foreground: rideInForeground)
         var evidenceAt: Date?
+        if let answered = snapshot, !Self.matches(answered, ride: current, verifyVehicle: false) {
+            snapshot = nil
+            failure = .unexpectedResponse
+            applyRetryFloor(TransitAPIFailure.unexpectedResponse)
+        }
         if let answered = snapshot {
+            readScheduler.clearRetry()
             evidenceAt = Self.evidenceAt(of: answered, receivedAt: receivedAt)
-            let stamp = RideEvidenceOrder.Stamp(generation: generation, evidenceAt: evidenceAt)
+            let stamp = Self.stamp(for: answered, generation: generation, evidenceAt: evidenceAt)
             if RideEvidenceOrder.accepts(stamp, over: appliedEvidence) {
-                appliedEvidence = stamp
+                appliedEvidence = RideEvidenceOrder.watermark(stamp, over: appliedEvidence)
+                if evidenceAt != nil { evidenceAt = appliedEvidence?.evidenceAt }
             } else {
                 // Older than what the ride shows: the engine sees no official answer this round.
                 trace("poll_out_of_order", snapshot: answered, detail: "gen=\(generation)")
@@ -2125,23 +2189,24 @@ final class TapsoAppModel {
         do {
             let snapshot = try await api.session(id: sessionID)
             let receivedAt = Date()
-            guard var ride = activeRide, ride.live?.sessionID == sessionID else { return false }
+            guard !Task.isCancelled, var ride = activeRide, ride.live?.sessionID == sessionID else { return false }
+            guard Self.matches(snapshot, ride: ride) else { throw TransitAPIFailure.unexpectedResponse }
+            readScheduler.clearRetry()
             let evidenceAt = Self.evidenceAt(of: snapshot, receivedAt: receivedAt)
-            let stamp = RideEvidenceOrder.Stamp(generation: generation, evidenceAt: evidenceAt)
+            let stamp = Self.stamp(for: snapshot, generation: generation, evidenceAt: evidenceAt)
             consecutiveReadFailures = 0
             guard RideEvidenceOrder.accepts(stamp, over: appliedEvidence) else {
                 // An answer older than what the ride shows never rolls it back.
                 trace("poll_out_of_order", snapshot: snapshot, detail: "gen=\(generation)")
                 return true
             }
-            appliedEvidence = stamp
+            appliedEvidence = RideEvidenceOrder.watermark(stamp, over: appliedEvidence)
             ride.live?.signal = LiveSessionInterpreter.rideSignal(for: snapshot)
             if let sequence = LiveSessionInterpreter.currentStopSequence(for: snapshot) {
                 ride.live?.currentStopSequence = sequence
             }
             ride.isOffline = false
-            // When the bus was last observed; an answer without progress was observed on arrival.
-            ride.lastObservedAt = evidenceAt ?? receivedAt
+            if evidenceAt != nil { ride.lastObservedAt = appliedEvidence?.evidenceAt }
             // Retained evidence keeps its age: a re-read does not make an old row fresh.
             let age = FreshnessPolicy.conservativeDefault.classify(observedAt: ride.lastObservedAt, relativeTo: receivedAt)
             ride.freshnessOverride = age == .fresh ? nil : age
@@ -2152,8 +2217,9 @@ final class TapsoAppModel {
         } catch is CancellationError {
             return false
         } catch {
-            guard var ride = activeRide, ride.live?.sessionID == sessionID else { return false }
+            guard !Task.isCancelled, var ride = activeRide, ride.live?.sessionID == sessionID else { return false }
             let failure = Self.failure(error)
+            applyRetryFloor(error)
             consecutiveReadFailures += 1
             let action = RideReadFailurePolicy.action(for: failure, consecutiveFailures: consecutiveReadFailures)
             // A store hiccup being retried mid-ride reads as a passing server problem ("잠시 후 다시
@@ -2178,7 +2244,26 @@ final class TapsoAppModel {
         return !(activeRide?.live?.endedByServer ?? true)
     }
 
+    private func applyRetryFloor(_ error: Error) {
+        readScheduler.deferRetry(now: RideMonotonicClock.now, consecutiveFailures: consecutiveReadFailures + 1,
+                                 retryAfter: (error as? TransitRetryHint)?.seconds, jitter: .random(in: 0...1))
+    }
+
+    private static func matches(_ snapshot: JourneySessionSnapshot, ride: ActiveRide, verifyVehicle: Bool = true) -> Bool {
+        guard let live = ride.live else { return false }
+        return snapshot.id == live.sessionID && snapshot.routeId == ride.draft.routeID.rawValue
+            && snapshot.cityCode == ride.draft.cityCode
+            && snapshot.boardingStop.sequence == ride.draft.boardingSequence
+            && snapshot.destinationStop.sequence == ride.draft.destinationSequence
+            && (!verifyVehicle || snapshot.selectedVehicleId == live.vehicleID || (snapshot.selectedVehicleId == nil && snapshot.progress == nil))
+    }
+
     /// The answer's evidence time on the phone's clock (`RideEvidenceClock`).
+    private static func stamp(for snapshot: JourneySessionSnapshot, generation: Int, evidenceAt: Date?) -> RideEvidenceOrder.Stamp {
+        let instant = evidenceAt == nil ? nil : snapshot.progress?.evidenceAt.flatMap { ISO8601DateFormatter.tapsoEvidence.date(from: $0) }
+        return .init(generation: generation, evidenceAt: evidenceAt, serverEvidenceAt: instant)
+    }
+
     private static func evidenceAt(of snapshot: JourneySessionSnapshot, receivedAt: Date) -> Date? {
         let formatter = ISO8601DateFormatter.tapsoEvidence
         return RideEvidenceClock.evidenceAt(
@@ -2207,7 +2292,7 @@ final class TapsoAppModel {
         guard let live = ride.live, !live.endedByServer else { return }
         let api = self.api
         let id = live.sessionID
-        Task.detached {
+        Task {
             try? await api.endSession(id: id)
         }
     }
@@ -2217,13 +2302,13 @@ final class TapsoAppModel {
     private func endSessionInBackground(_ id: String) {
         guard activeRide?.live?.sessionID != id else { return }
         let api = self.api
-        Task.detached {
+        Task {
             try? await api.endSession(id: id)
         }
     }
 
     private static func failure(_ error: Error) -> TransitAPIFailure {
-        (error as? TransitAPIFailure) ?? .server
+        (error as? TransitRetryHint)?.failure ?? (error as? TransitAPIFailure) ?? .server
     }
 
     // MARK: Private
@@ -2315,7 +2400,7 @@ final class TapsoAppModel {
         }
     }
 
-    private func startLiveActivity() async {
+    private func startLiveActivity(resolvedPush: Bool? = nil) async {
         guard let liveActivity, let ride = activeRide, let route = ride.draft.route, let state = contentState() else { return }
         let attributes = TapsoActivityAttributes(
             routeNumber: route.number,
@@ -2327,7 +2412,11 @@ final class TapsoAppModel {
             language: ride.language ?? .current
         )
         // Only a live ride has a server session to push to; a demo ride never asks for a token.
-        let push = ride.live != nil && !hybridTrackingEnabled ? await api.liveActivityPushEnabled() : false
+        var push = false
+        if ride.live != nil && !hybridTrackingEnabled {
+            if let resolvedPush { push = resolvedPush } else { push = await api.liveActivityPushEnabled() }
+        }
+        guard activeRide?.live?.sessionID == ride.live?.sessionID, activeRide != nil else { return }
         do {
             try await liveActivity.start(attributes: attributes, state: state, push: push)
             liveActivityUnavailable = false
