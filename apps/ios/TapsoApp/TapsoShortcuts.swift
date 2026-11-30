@@ -50,17 +50,20 @@ struct SavedJourneyEntity: AppEntity {
 }
 
 struct SavedJourneyQuery: EntityQuery {
-    /// Tests point this at their own defaults.
-    static var store: JourneyStore { JourneyStore() }
+    private let suiteName: String?
+    init(suiteName: String? = nil) { self.suiteName = suiteName }
+    private var store: JourneyStore {
+        JourneyStore(defaults: suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard)
+    }
 
     func entities(for identifiers: [String]) async throws -> [SavedJourneyEntity] {
-        let library = Self.store.loadLibrary()
+        let library = store.loadLibrary()
         return identifiers.compactMap { library.journey(id: $0).map(SavedJourneyEntity.init) }
     }
 
     /// Favourites first, then the most recent, each once.
     func suggestedEntities() async throws -> [SavedJourneyEntity] {
-        let library = Self.store.loadLibrary()
+        let library = store.loadLibrary()
         var seen = Set<String>()
         return (library.favorites + library.recents)
             .filter { seen.insert($0.id).inserted }
