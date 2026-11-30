@@ -470,9 +470,10 @@ export class JourneySessionCoordinator {
 
   async createIdempotently(value: unknown, id: string, deadline: number): Promise<{ session: JourneySessionView; replay: boolean }> {
     const input = parseSessionInput(value);
-    const fingerprint = createHash("sha256").update(JSON.stringify({
-      ...input, riderState: input.riderState ?? "waiting_at_stop", language: input.language ?? "ko",
-    })).digest("hex");
+    const fingerprint = createHash("sha256").update(JSON.stringify([
+      input.routeId, input.cityCode, input.boardingStopSequence, input.destinationStopSequence,
+      input.directionCode ?? null, input.riderState ?? "waiting_at_stop", input.language ?? "ko",
+    ])).digest("hex");
     if (!this.store.creationReceipt || !this.store.createWithReceipt) throw new SessionStoreError("creation receipts unavailable");
     const existing = await this.store.creationReceipt(id);
     if (existing === undefined) {
