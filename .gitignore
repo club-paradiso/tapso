@@ -34,3 +34,6 @@ outputs/
 # Python validation tools
 __pycache__/
 *.pyc
+
+# Rider web browser-test output
+apps/web/e2e/out/
