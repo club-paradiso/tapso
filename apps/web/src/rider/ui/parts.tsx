@@ -1,14 +1,14 @@
 import { useEffect, useId, useReducer, useRef, type ReactNode } from "react";
 import type { TransitFailure } from "../core/api.ts";
 import type { Translate } from "../core/i18n.ts";
-import { IconAlert, IconChevron, IconInfo, IconOffline } from "./Icons.tsx";
+import { IconAlert, IconChevron, IconOffline } from "./Icons.tsx";
 
 export type Tone = "live" | "prepare" | "next" | "arrival" | "checking" | "degraded" | "neutral";
 
 export function Status({ tone, children, icon }: { tone: Tone; children: ReactNode; icon?: ReactNode }) {
   return (
     <span className="status" data-tone={tone}>
-      {icon ?? <span className="live-dot" aria-hidden="true" />}
+      {icon ?? <span className="mark" aria-hidden="true" />}
       {children}
     </span>
   );
@@ -18,15 +18,16 @@ export function RouteBadge({ number, large = false }: { number: string; large?: 
   return <span className={`route-badge${large ? " large" : ""}`}>{number}</span>;
 }
 
+/** A printed notice: a rule at the left, a word or two of title, no box. */
 export function Banner({ tone = "neutral", title, children, action, icon }: { tone?: Tone; title?: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="banner" data-tone={tone}>
-      {icon ?? <IconInfo size={20} />}
+    <div className="note" data-tone={tone}>
+      {icon}
       <div>
         {title && <strong>{title}</strong>}
         {children}
       </div>
-      {action && <div className="banner-action">{action}</div>}
+      {action && <div className="note-action">{action}</div>}
     </div>
   );
 }
@@ -38,7 +39,7 @@ export function FailureBanner({ failure, t, action }: { failure: TransitFailure;
     <div role="status">
       <Banner
         tone={offline ? "degraded" : "checking"}
-        icon={offline ? <IconOffline size={20} /> : <IconAlert size={20} />}
+        icon={offline ? <IconOffline size={18} /> : <IconAlert size={18} />}
         title={t(`${failure.copyKey}.title`)}
         action={action}
       >

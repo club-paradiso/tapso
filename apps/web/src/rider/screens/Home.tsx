@@ -1,17 +1,23 @@
 import { useApp, useCatalog, useRide } from "../app/context.tsx";
 import { planMatchesCatalog, type RememberedJourney } from "../core/rideStore.ts";
 import { IconBus, IconChevron, IconSearch, IconStar } from "../ui/Icons.tsx";
-import { Banner, RouteBadge, Status } from "../ui/parts.tsx";
+import { RouteBadge } from "../ui/parts.tsx";
 
+/**
+ * Home is a stop sign, not a landing page: the question and the search box
+ * first, then the ride that is open, then the rider's own journeys as a
+ * ruled list. First visits get three plain lines of how it works.
+ */
 export function Home() {
   const { t, navigate, journeys, toggleSaved, catalog: catalogStore } = useApp();
   const catalog = useCatalog();
   const ride = useRide();
   const hasJourneys = journeys.saved.length + journeys.recent.length > 0;
+  const valid = (entry: RememberedJourney) => catalog.status !== "ready" || planMatchesCatalog(entry.plan, catalogStore.stopsOf);
 
   return (
     <>
-      <h1 className="display">{t("home.question")}</h1>
+      <h1 className="page-title">{t("home.question")}</h1>
       <a
         className="search-launch"
         href="/app/search"
@@ -23,7 +29,7 @@ export function Home() {
         <IconSearch />
         <span>{t("web.home.search.placeholder")}</span>
       </a>
-      <p style={{ marginTop: 12 }}>
+      <div className="home-links">
         <a
           className="text-button"
           href="/app/search?by=number"
@@ -35,69 +41,46 @@ export function Home() {
           <IconBus size={18} />
           {t("web.home.byNumber")}
         </a>
-      </p>
+      </div>
 
       {ride.ride && (
         <section aria-labelledby="active-ride-title">
           <h2 className="section-title" id="active-ride-title">{t("web.home.activeRide")}</h2>
           <a
-            className="card row"
+            className="row"
             href="/app/ride"
             onClick={(event) => {
               event.preventDefault();
               navigate({ name: "ride" });
             }}
-            style={{ paddingInline: 16 }}
           >
             <RouteBadge number={ride.ride.plan.routeNo} />
             <span className="row-main">
               <span className="row-title">{ride.ride.plan.destination.name}</span>
-              <span className="row-sub">{t("web.options.direction", ride.ride.plan.terminus)}</span>
+              <span className="row-sub">
+                {ride.view?.selectedVehicleId ? t("web.nav.ride") : t("check.title")} · {t("web.options.direction", ride.ride.plan.terminus)}
+              </span>
             </span>
-            <span className="row-trail">
-              {ride.view?.selectedVehicleId ? <Status tone="live">{t("web.nav.ride")}</Status> : <Status tone="checking">{t("check.title")}</Status>}
-              <IconChevron size={18} />
-            </span>
+            <span className="row-trail"><IconChevron size={18} /></span>
           </a>
         </section>
       )}
 
+      {journeys.saved.length > 0 && <JourneyList title={t("web.home.saved")} entries={journeys.saved} valid={valid} onToggle={(entry) => toggleSaved(entry.plan, !entry.saved)} />}
+      {journeys.recent.length > 0 && <JourneyList title={t("web.home.recent")} entries={journeys.recent} valid={valid} onToggle={(entry) => toggleSaved(entry.plan, !entry.saved)} />}
+
       {!hasJourneys && !ride.ride && (
-        <section className="intro" aria-labelledby="intro-title">
+        <section aria-labelledby="intro-title">
           <h2 className="section-title" id="intro-title">{t("web.home.intro.title")}</h2>
-          <p className="muted" style={{ marginTop: 0 }}>{t("web.home.intro.body")}</p>
           <ol className="steps">
-            <li><span className="step-n" aria-hidden="true">1</span>{t("web.home.intro.step1")}</li>
-            <li><span className="step-n" aria-hidden="true">2</span>{t("web.home.intro.step2")}</li>
-            <li><span className="step-n" aria-hidden="true">3</span>{t("web.home.intro.step3")}</li>
+            <li>{t("web.home.intro.step1")}</li>
+            <li>{t("web.home.intro.step2")}</li>
+            <li>{t("web.home.intro.step3")}</li>
           </ol>
         </section>
       )}
 
-      {hasJourneys && (
-        <>
-          {journeys.saved.length > 0 && (
-            <JourneyList
-              title={t("web.home.saved")}
-              entries={journeys.saved}
-              valid={(entry) => catalog.status !== "ready" || planMatchesCatalog(entry.plan, catalogStore.stopsOf)}
-              onToggle={(entry) => toggleSaved(entry.plan, !entry.saved)}
-            />
-          )}
-          {journeys.recent.length > 0 && (
-            <JourneyList
-              title={t("web.home.recent")}
-              entries={journeys.recent}
-              valid={(entry) => catalog.status !== "ready" || planMatchesCatalog(entry.plan, catalogStore.stopsOf)}
-              onToggle={(entry) => toggleSaved(entry.plan, !entry.saved)}
-            />
-          )}
-        </>
-      )}
-
-      <div style={{ marginTop: 32 }}>
-        <Banner tone="neutral">{t("web.home.foreground")}</Banner>
-      </div>
+      <p className="fine" style={{ marginTop: 24 }}>{t("web.home.foreground")}</p>
     </>
   );
 }
@@ -112,7 +95,7 @@ function JourneyList({ title, entries, valid, onToggle }: { title: string; entri
           const ok = valid(entry);
           const key = `${entry.plan.routeId}:${entry.plan.boarding.sequence}:${entry.plan.destination.sequence}`;
           return (
-            <li key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <li key={key} className="list-row">
               <a
                 className="row"
                 href={`/app/board/${entry.plan.routeId}/${entry.plan.destination.sequence}?from=${entry.plan.boarding.sequence}`}
@@ -132,7 +115,6 @@ function JourneyList({ title, entries, valid, onToggle }: { title: string; entri
               <button
                 type="button"
                 className="icon-button"
-                style={{ margin: 0 }}
                 aria-pressed={entry.saved}
                 aria-label={`${entry.plan.routeNo} ${entry.plan.destination.name}: ${t("web.home.saved")}`}
                 onClick={() => onToggle(entry)}

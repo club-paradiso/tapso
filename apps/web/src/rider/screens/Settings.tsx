@@ -9,10 +9,10 @@ export function Settings() {
   const appearances: Appearance[] = ["system", "light", "dark"];
   return (
     <>
-      <h1 className="title" style={{ marginTop: 16 }}>{t("web.settings.title")}</h1>
+      <h1 className="page-title">{t("web.settings.title")}</h1>
 
       <h2 className="section-title"><label htmlFor="language">{t("web.settings.language")}</label></h2>
-      <select id="language" className="select" value={language} onChange={(event) => setLanguage(event.target.value as Language)} style={{ width: "100%" }}>
+      <select id="language" className="select" value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
         {LANGUAGES.map((code) => <option key={code} value={code} lang={code}>{LANGUAGE_NAMES[code]}</option>)}
       </select>
 

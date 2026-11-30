@@ -43,10 +43,8 @@ export function TimetableCard({ routeNo }: { routeNo: string }) {
   }, [api, routeNo]);
 
   return (
-    <section className="card" aria-labelledby={`tt-${routeNo}`}>
-      <h2 className="section-title" id={`tt-${routeNo}`} style={{ marginTop: 0 }}>
-        <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><IconClock size={20} />{t("route.timetable.today")}</span>
-      </h2>
+    <section className="panel" aria-labelledby={`tt-${routeNo}`}>
+      <h2 id={`tt-${routeNo}`}><IconClock size={16} />{t("route.timetable.today")}</h2>
       {state.status === "loading" && <p className="fine" role="status">{t("route.timetable.loading")}</p>}
       {state.status === "failed" && <p className="fine" role="status">{t("route.timetable.failed")}</p>}
       {state.status === "ready" && <TimetableBody view={state.value} />}
@@ -81,7 +79,7 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
           {summary.stale && <Banner tone="prepare">{t("route.timetable.stale", view.asOf)}</Banner>}
         </>
       )}
-      <p className="fine" style={{ marginBottom: 0 }}>{t("route.timetable.asOf", view.asOf)}</p>
+      <p className="fine" style={{ marginTop: 8 }}>{t("route.timetable.asOf", view.asOf)}</p>
       {view.services.some((service) => service.status === "ok" && service.inEffect) && <FullTimetable view={view} />}
     </>
   );
@@ -92,13 +90,13 @@ function FullTimetable({ view }: { view: RouteTimetableWire }) {
   const { t } = useApp();
   const services = view.services.filter((service) => service.status === "ok" && service.inEffect);
   return (
-    <details className="disclosure" style={{ marginTop: 8 }}>
+    <details className="disclosure">
       <summary>{t("route.timetable.showAll")}<IconChevron size={18} /></summary>
       <p className="fine">{t("route.timetable.sheet.source", view.asOf)}</p>
       {services.map((service, index) => {
         const column = service.timepoints.length > 0 ? 0 : -1;
         return (
-          <div key={`${service.direction}-${service.dayType}-${index}`} style={{ marginTop: 16 }}>
+          <div key={`${service.direction}-${service.dayType}-${index}`} className="tt-service">
             <strong>{service.direction}</strong>
             <span className="muted"> · {service.dayLabel ?? t("route.timetable.sheet.noDay")}</span>
             {column >= 0 && <div className="fine">{t("route.timetable.sheet.timepoint")}: {service.timepoints[column]}</div>}
@@ -165,17 +163,15 @@ export function NightGuardCard({ routeNo }: { routeNo: string }) {
   const lines = view && nightGuardIsCurrent(view, new Date(now)) ? nightGuardLines(view) : [];
 
   return (
-    <section className="card" aria-labelledby={`ng-${routeNo}`} aria-live="polite">
-      <h2 className="section-title" id={`ng-${routeNo}`} style={{ marginTop: 0 }}>
-        <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><IconMoonStars size={20} />{t("nightGuard.title")}</span>
-      </h2>
+    <section className="panel" aria-labelledby={`ng-${routeNo}`} aria-live="polite">
+      <h2 id={`ng-${routeNo}`}><IconMoonStars size={16} />{t("nightGuard.title")}</h2>
       {state.status === "loading" && <p className="fine" role="status">{t("web.loading")}</p>}
       {state.status === "failed" && <FailureBanner failure={state.failure} t={t} />}
       {view && lines.length === 0 && <p className="fine">{t("nightGuard.uncertain", t("web.route.title", routeNo))}</p>}
       {view && lines.map((line, index) => (
-        <p key={`${line.direction}-${index}`} style={{ margin: "8px 0" }}>{nightGuardText(line, view, t)}</p>
+        <p key={`${line.direction}-${index}`} className="tt-row">{nightGuardText(line, view, t)}</p>
       ))}
-      {view && <p className="fine" style={{ marginBottom: 0 }}>{t("nightGuard.footnote", view.asOf)}</p>}
+      {view && <p className="fine" style={{ marginTop: 8 }}>{t("nightGuard.footnote", view.asOf)}</p>}
     </section>
   );
 }

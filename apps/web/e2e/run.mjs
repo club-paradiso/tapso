@@ -122,7 +122,7 @@ async function confirmFirstBus(page) {
   await page.locator('[role=radiogroup] button.vehicle').first().waitFor();
   await page.locator('[role=radiogroup] button.vehicle').first().click();
   await page.getByRole("button", { name: "이 버스 확인하기" }).click();
-  await page.locator(".ride-hero").waitFor();
+  await page.locator(".sign").waitFor();
 }
 
 async function poll(page, times, { seconds = 6, stops = 0 } = {}) {
@@ -214,7 +214,7 @@ await check("full ride: duplicate start, confirm, waiting, riding, prepare, next
   const seen = new Set();
   for (let i = 0; i < 6; i += 1) {
     await poll(page, 1, { seconds: 15, stops: 1 });
-    const eyebrow = await page.locator(".ride-hero .status").first().innerText();
+    const eyebrow = await page.locator(".sign .sign-moment").first().innerText();
     seen.add(eyebrow.trim());
     if (eyebrow.includes("내릴 준비")) await shot(page, "ride-prepare-ko-390", { screen: "Ride: prepare", viewport: "390×844", appearance: "light", language: "ko", scenario: "SYNTHETIC, 2 stops left" });
     if (eyebrow.includes("다음 정류장")) await shot(page, "ride-next-ko-390", { screen: "Ride: next stop", viewport: "390×844", appearance: "light", language: "ko", scenario: "SYNTHETIC, 1 stop left" });
@@ -264,19 +264,19 @@ await check("provider outage and recovery: rechecking, never a false alert", asy
   await poll(page, 3);
   await control("/__synthetic/mode", { mode: "outage" });
   await poll(page, 2, { seconds: 15, stops: 1 });
-  const eyebrow = await page.locator(".ride-hero .status").first().innerText();
+  const eyebrow = await page.locator(".sign .sign-moment").first().innerText();
   assert(/위치가 늦어요|위치 확인 중|버스 찾는 중/.test(eyebrow), `outage showed ${eyebrow}`);
   await shot(page, "ride-outage-ko-390", { screen: "Ride: provider outage", viewport: "390×844", appearance: "light", language: "ko", scenario: "SYNTHETIC provider 502" });
   // Recovery needs changing provider content (the server's cadence rule).
   await control("/__synthetic/mode", { mode: "normal" });
   await poll(page, 3, { seconds: 15, stops: 1 });
-  const recovered = page.locator(".ride-hero .status").first().filter({ hasText: /타고 가는 중|버스 오는 중|내릴 준비|다음 정류장|도착/ });
+  const recovered = page.locator(".sign .sign-moment").first().filter({ hasText: /타고 가는 중|버스 오는 중|내릴 준비|다음 정류장|도착/ });
   await recovered.waitFor({ timeout: 8_000 }).catch(async () => {
     const debug = await page.evaluate(() => {
       const ride = JSON.parse(localStorage.getItem("tapso.rider.activeRide.v1") ?? "null");
       return { state: ride?.lastView?.state, progress: ride?.lastView?.progress, reliability: ride?.lastView?.reliability, integrity: ride?.lastView?.trackingIntegrity, plan: ride?.plan };
     });
-    throw new Error(`not recovered: ${await page.locator(".ride-hero .status").first().innerText()} ${JSON.stringify(debug)}`);
+    throw new Error(`not recovered: ${await page.locator(".sign .sign-moment").first().innerText()} ${JSON.stringify(debug)}`);
   });
   await page.getByRole("button", { name: "여정 끝내기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "여정 끝내기" }).click();
@@ -293,11 +293,11 @@ await check("offline: banner and offline moment; reconnect resumes", async () =>
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.getByText("오프라인이에요").waitFor();
-  await page.locator(".ride-hero .status").first().filter({ hasText: "연결 끊김" }).waitFor();
+  await page.locator(".sign .sign-moment").first().filter({ hasText: "연결 끊김" }).waitFor();
   await shot(page, "ride-offline-ko-390", { screen: "Ride: offline", viewport: "390×844", appearance: "light", language: "ko", scenario: "browser offline" });
   await ctx.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await page.locator(".ride-hero .status").first().filter({ hasNotText: "연결 끊김" }).waitFor();
+  await page.locator(".sign .sign-moment").first().filter({ hasNotText: "연결 끊김" }).waitFor();
   await ctx.close();
 });
 
@@ -308,10 +308,10 @@ await check("reload restores the ride; a second tab follows; ending in one ends 
   await startRide(page);
   await confirmFirstBus(page);
   await page.reload({ waitUntil: "networkidle" });
-  await page.locator(".ride-hero").waitFor();
+  await page.locator(".sign").waitFor();
   const second = await ctx.newPage();
   await second.goto(`${APP}/app/ride`, { waitUntil: "networkidle" });
-  await second.locator(".ride-hero").waitFor();
+  await second.locator(".sign").waitFor();
   const { stats } = await control("/__synthetic/advance", { seconds: 0, stops: 0 });
   assert(stats.created === 1, "no second ride from reload or tab");
   await page.getByRole("button", { name: "여정 끝내기" }).click();

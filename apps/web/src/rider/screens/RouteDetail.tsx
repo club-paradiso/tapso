@@ -21,15 +21,15 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
 
   return (
     <>
-      <h1 className="title" aria-label={t("web.route.title", routeNo)} style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
+      <h1 className="plan-head" aria-label={t("web.route.title", routeNo)}>
         <span aria-hidden="true"><RouteBadge number={routeNo} large /></span>
-        <span className="muted" aria-hidden="true" style={{ fontSize: "var(--t-md)", fontWeight: 600 }}>
+        <span className="kicker" aria-hidden="true">
           {t("web.route.variants")} {variants.length}
         </span>
       </h1>
 
       <h2 className="section-title">{t("web.route.variants")} <small>{variants.length}</small></h2>
-      <div role="radiogroup" aria-label={t("web.route.variants")} style={{ display: "grid", gap: 8 }}>
+      <div role="radiogroup" aria-label={t("web.route.variants")} className="list">
         {variants.map((route, index) => {
           const ends = variantEnds(catalog.catalog!, route);
           const twins = variants.filter((other) => variantEnds(catalog.catalog!, other).origin === ends.origin && variantEnds(catalog.catalog!, other).terminus === ends.terminus);
@@ -41,10 +41,11 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
               type="button"
               role="radio"
               aria-checked={checked}
-              className="vehicle"
+              className="choice"
               onClick={() => navigate({ name: "route", routeNo, routeId: route.routeId }, { replace: true })}
               data-index={index}
             >
+              <span className="ring" aria-hidden="true" />
               <span className="row-main">
                 <span className="row-title">{t("web.options.direction", ends.terminus)}</span>
                 <span className="row-sub">
@@ -58,10 +59,8 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
         })}
       </div>
 
-      <div style={{ display: "grid", gap: 12, marginTop: 24 }}>
-        <TimetableCard routeNo={routeNo} />
-        <NightGuardCard routeNo={routeNo} />
-      </div>
+      <TimetableCard routeNo={routeNo} />
+      <NightGuardCard routeNo={routeNo} />
 
       <h2 className="section-title">{t("web.ride.stops")} <small>{t("web.route.stops", stops.length)}</small></h2>
       <Banner>{t("web.route.liveNote")}</Banner>

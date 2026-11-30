@@ -23,12 +23,11 @@ export function PlaceOptions({ place }: { place: string }) {
 
   return (
     <>
-      <p className="eyebrow">{t("web.boarding.destination")}</p>
-      <h1 className="title">{t("web.options.title", found.name)}</h1>
+      <h1 className="page-title">{t("web.options.title", found.name)}</h1>
       {guide && blurb(guide, language) && <p className="fine">{blurb(guide, language)}</p>}
       {groups.length === 0 && <Empty title={t("web.options.empty")} />}
       {groups.length > 0 && <p className="fine">{t("web.options.count", groups.length)}</p>}
-      <ul className="list" style={{ marginTop: 8 }}>
+      <ul className="list ruled">
         {groups.map((group) => {
           const termini = [...new Set(group.options.map((option) => option.terminus))];
           const summary = termini.map((terminus) => t("web.options.direction", terminus)).join(" · ");

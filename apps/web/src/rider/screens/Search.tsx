@@ -70,7 +70,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
         )}
       </form>
 
-      {catalog.status === "loading" && <div style={{ marginTop: 16 }}><Loading label={t("search.catalog.loading")} /></div>}
+      {catalog.status === "loading" && <Loading label={t("search.catalog.loading")} />}
       {catalog.status === "failed" && catalog.error && (
         <FailureBanner failure={catalog.error} t={t} action={<button type="button" className="button small quiet" onClick={() => void store.load()}>{t("common.retry")}</button>} />
       )}
@@ -78,7 +78,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
       {catalog.status === "ready" && catalog.catalog && (
         <div id={resultsId}>
           {trimmed === "" && (
-            <p className="fine" style={{ marginTop: 16 }}>
+            <p className="fine">
               {mode === "place" ? t("search.catalog.hint", catalog.catalog.stops.length) : t("web.search.number.hint")}
             </p>
           )}
@@ -121,7 +121,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
             numbers.length === 0 ? (
               <Empty title={t("web.search.number.empty")} />
             ) : (
-              <ul className="list" style={{ marginTop: 8 }}>
+              <ul className="list">
                 {numbers.map((match) => {
                   const ends = variantEnds(catalog.catalog!, match.variants[0]!);
                   return (
@@ -151,7 +151,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
 function PlaceList({ places, onPick }: { places: DestinationPlace[]; onPick: (place: DestinationPlace) => void }) {
   const { t, language } = useApp();
   return (
-    <ul className="list" style={{ marginTop: 8 }}>
+    <ul className="list">
       {places.map((place) => {
         const guide = guideFor(place);
         return (

@@ -59,24 +59,24 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
+      <div className="plan-head">
         <RouteBadge number={model.route.routeNo} large />
-        <div style={{ minWidth: 0 }}>
-          <p className="eyebrow" style={{ margin: 0 }}>{t("web.options.direction", model.ends.terminus)}</p>
-          <p style={{ margin: 0, fontWeight: 700 }}>{t("live.stops.fixedDestination", model.destinationStop.name)}</p>
+        <div>
+          <p className="kicker">{t("web.options.direction", model.ends.terminus)}</p>
+          <strong>{t("live.stops.fixedDestination", model.destinationStop.name)}</strong>
         </div>
       </div>
-      <h1 className="title" style={{ marginTop: 24 }}>{t("web.boarding.title")}</h1>
-      <p className="fine">{t("boarding.explain")}</p>
+      <h1 className="page-title" style={{ marginTop: 28 }}>{t("web.boarding.title")}</h1>
+      <p className="fine" style={{ marginTop: 4 }}>{t("boarding.explain")}</p>
       {model.route.topology !== "linear" && <Banner tone="prepare">{t("live.stops.loopNote")}</Banner>}
 
-      <div className="search" style={{ marginTop: 12 }}>
+      <div className="search" style={{ marginTop: 16 }}>
         <IconSearch className="lead" />
         <label htmlFor="board-filter" className="sr-only">{t("web.boarding.filter")}</label>
         <input id="board-filter" type="search" autoComplete="off" placeholder={t("web.boarding.filter")} value={filter} onChange={(event) => setFilter(event.target.value)} />
       </div>
 
-      <fieldset style={{ border: 0, margin: "8px 0 0", padding: 0 }}>
+      <fieldset className="plain">
         <legend className="sr-only">{t("web.boarding.title")}</legend>
         <ul className="list" role="list">
           {visible.map((stop) => {
@@ -84,7 +84,7 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
             const id = `board-${stop.sequence}`;
             return (
               <li key={stop.sequence}>
-                <label className="row" htmlFor={id} style={{ cursor: "pointer" }}>
+                <label className="choice" htmlFor={id}>
                   <input
                     id={id}
                     type="radio"
@@ -92,7 +92,6 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
                     value={stop.sequence}
                     checked={selected === stop.sequence}
                     onChange={() => setSelected(stop.sequence)}
-                    style={{ width: 22, height: 22, accentColor: "var(--ink)", flex: "none" }}
                   />
                   <span className="row-main">
                     <span className="row-title">{stop.name}</span>
@@ -106,7 +105,7 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
       </fieldset>
       {visible.length === 0 && <Empty title={t("web.search.place.empty.title")} />}
 
-      <div className="actions" style={{ position: "sticky", bottom: "calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px)", background: "var(--surface)", paddingTop: 12 }}>
+      <div className="sticky-actions">
         {ride.fatal && !creating && <FailureBanner failure={ride.fatal} t={t} />}
         {ride.ride && <Banner tone="checking">{t("web.home.activeRide")}: {ride.ride.plan.routeNo} → {ride.ride.plan.destination.name}</Banner>}
         <label className="toggle">
@@ -116,7 +115,7 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
         <button type="button" className="button block" disabled={!chosen || creating} aria-busy={creating} onClick={() => void start()}>
           {creating ? (<><span className="spinner" aria-hidden="true" />{ride.creationReplaying ? t("web.start.retrying") : t("web.start.creating")}</>) : ride.ride ? t("web.home.activeRide.open") : t("web.boarding.start")}
         </button>
-        {chosen && <p className="fine" style={{ margin: 0, textAlign: "center" }}>{chosen.name} → {model.destinationStop.name} · {t("boarding.stopsToDestination", model.destinationStop.position - chosen.position)}</p>}
+        {chosen && <p className="fine summary">{chosen.name} → {model.destinationStop.name} · {t("boarding.stopsToDestination", model.destinationStop.position - chosen.position)}</p>}
       </div>
     </>
   );

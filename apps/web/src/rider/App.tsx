@@ -74,7 +74,7 @@ export function App() {
         ) : (
           <>
             <button type="button" className="icon-button" aria-label={t("web.back")} onClick={() => back({ name: "home" })}><IconBack /></button>
-            <h1 style={{ fontSize: "var(--t-lg)" }} aria-hidden="true">{title(screen, t)}</h1>
+            <span className="topbar-title" aria-hidden="true">{title(screen, t)}</span>
           </>
         )}
         <span className="topbar-spacer" />
