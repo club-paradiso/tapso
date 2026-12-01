@@ -48,7 +48,7 @@ Status vocabulary: `REVALIDATED`, `ALREADY_IMPLEMENTED`, `IMPLEMENTED`, `VERIFIE
 | K | Release engineering | IMPLEMENTED | `WEB_RELEASE_GATES.md`; owner action below |
 | L | Independent audit | self-audit only (subagent usage limit reached) | §8 |
 | M | PRs | #229 web, #230 API, #231 matcher (drafts) | — |
-| N | Native device pass (Personal Team) | signed Beta build VERIFIED_LOCAL; install BLOCKED_BY_OWNER (phone not connected); rides PENDING_FIELD_EVIDENCE | `artifacts/device-validation/2026-12-01-setup.md` |
+| N | Native device pass (Personal Team) | signed Beta build installed on the owner's iPhone; launch BLOCKED_BY_OWNER (trust the developer profile on the phone); rides PENDING_FIELD_EVIDENCE | `artifacts/device-validation/2026-12-01-setup.md` |
 
 ## 4. Changed files (by PR)
 
