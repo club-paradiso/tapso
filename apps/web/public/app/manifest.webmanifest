@@ -1,0 +1,20 @@
+{
+  "id": "/app/",
+  "name": "탑서 — 제주 버스",
+  "short_name": "탑서",
+  "description": "내릴 정류장을 찾고, 탈 버스를 확인하고, 내릴 때까지 남은 정거장을 보는 제주 버스 웹 베타.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0f171a",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

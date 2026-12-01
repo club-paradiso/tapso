@@ -1,4 +1,4 @@
-# TAPSO: current state (2026-11-17)
+# TAPSO: current state (2026-11-30)
 
 Start here. This page describes what the app does on `main` today, where each part lives, what is proven and what is blocked, and where to pick up. When this page and an older document disagree, this page and the code win. Finished plans and superseded designs are in `docs/archive/`.
 
@@ -34,7 +34,8 @@ What the app deliberately does not do: automatic bus selection (the rider confir
 | Share extension | `apps/ios/ShareExtension` | reads a shared place on the phone |
 | Swift core | `packages/transit-core` (`TapsoTransit`) | no SwiftUI; ride guidance (`RideGuidancePolicy`), ride state (`RideSession`, see `JOURNEY_STATE_MACHINE.md`), freshness, last bus (`LastBus` + `SafeReturn`), past-the-stop rescue (`PassedStopRescue` + `Rescue`), NightGuard decoding, catalog search, screenshot import, the hybrid position engine (off), and a demo-only matcher |
 | Transit API | `services/api` | Vercel function `tapso-api`; TAGO adapter, sessions (Upstash), the matcher `directed-route-progress-v1`, timetables, NightGuard, operating status |
-| Website | `apps/web` | marketing site and waitlist, not the product |
+| Website | `apps/web` | marketing site and waitlist at `/` |
+| Rider web app (beta, unlisted) | `apps/web/app/index.html`, `apps/web/src/rider/` → `/app/` | the passenger product on the web: search, boarding, rider-confirmed foreground ride, timetable, NightGuard, PWA. Scope and limits: `docs/product/WEB_PRODUCT_SCOPE.md`; gates: `docs/validation/WEB_RELEASE_GATES.md` |
 | Data | `services/api/data/` | catalog and official timetable versions are reported under `/health` → `staticData`. Repository evidence is recorded in [release gates](../artifacts/release-gates/jeju-v1.md) |
 | Design | `design/tokens/tokens.json`, `docs/beta/DESIGN_DIRECTION.md`; Figma file `kkx04GvqOzHje7Dw5ikO9X` | Design System V3 "basalt"; mint means observed data only (`scripts/ios/check_colour_semantics.py`) |
 
@@ -63,6 +64,10 @@ These exist as specifications and server code only. Do not assume the app does t
 - **Hybrid position tracking** (`HybridPositionEngine`): built and tested, off behind `TRANSIT_HYBRID_TRACKING_ENABLED` until device evidence exists (gate 4).
 
 The Swift copies of the first two, an unused `JourneyStateMachine`, and the never-placed `TrustBadge` were removed on 2026-11-10.
+
+## 4a. Web first (FINAL ASCENT, 2026-11-30)
+
+The release strategy changed to web/PWA first; native release work (TestFlight, APNs, ActivityKit verification) is deferred, not removed. The rider web app ports the native rules (`RideGuidancePolicy`, `LiveSessionInterpreter`, `LivePollingPolicy`, `DestinationSearchIndex`) and the iOS string tables; it guides only while its page is visible and says so. It needs the owner to set `TRANSIT_ALLOWED_ORIGINS=https://tapso-nu.vercel.app` on the API before it can reach production. Ledger: `docs/exec-plans/FINAL_ASCENT.md`.
 
 ## 5. Open decisions for the owner
 

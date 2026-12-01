@@ -1,0 +1,413 @@
+{
+ "when": "2026-11-30T18:02:28.036Z",
+ "browser": "chromium 158.0.8127.36",
+ "passed": 27,
+ "failed": 0,
+ "results": [
+  {
+   "name": "first visit: intro, search, no console errors or CSP violations",
+   "ok": true,
+   "ms": 850
+  },
+  {
+   "name": "stop search: name, spacing, initials, empty result",
+   "ok": true,
+   "ms": 843
+  },
+  {
+   "name": "tourist search in English resolves to official Korean stop names",
+   "ok": true,
+   "ms": 737
+  },
+  {
+   "name": "route number search, variants, official timetable and NightGuard",
+   "ok": true,
+   "ms": 31660
+  },
+  {
+   "name": "place options are grouped by number and collapsed",
+   "ok": true,
+   "ms": 673
+  },
+  {
+   "name": "full ride: duplicate start, confirm, waiting, riding, prepare, next, arrived, end",
+   "ok": true,
+   "ms": 5185
+  },
+  {
+   "name": "double tap on start opens exactly one ride",
+   "ok": true,
+   "ms": 2421
+  },
+  {
+   "name": "provider outage and recovery: rechecking, never a false alert",
+   "ok": true,
+   "ms": 4355
+  },
+  {
+   "name": "offline: banner and offline moment; reconnect resumes",
+   "ok": true,
+   "ms": 2600
+  },
+  {
+   "name": "reload restores the ride; a second tab follows; ending in one ends both",
+   "ok": true,
+   "ms": 3352
+  },
+  {
+   "name": "an invalid stored credential ends the ride and deletes it (401)",
+   "ok": true,
+   "ms": 2241
+  },
+  {
+   "name": "an expired session ends the ride",
+   "ok": true,
+   "ms": 31544
+  },
+  {
+   "name": "corrupted local data never breaks the app",
+   "ok": true,
+   "ms": 678
+  },
+  {
+   "name": "saved journeys: recent ride appears, can be saved, re-opens boarding",
+   "ok": true,
+   "ms": 2761
+  },
+  {
+   "name": "language en: shared copy and layout",
+   "ok": true,
+   "ms": 670
+  },
+  {
+   "name": "language ja: shared copy and layout",
+   "ok": true,
+   "ms": 682
+  },
+  {
+   "name": "language zh-Hans: shared copy and layout",
+   "ok": true,
+   "ms": 666
+  },
+  {
+   "name": "dark appearance",
+   "ok": true,
+   "ms": 3016
+  },
+  {
+   "name": "keyboard: skip link, visible focus, dialog traps and returns focus",
+   "ok": true,
+   "ms": 2036
+  },
+  {
+   "name": "axe-core WCAG 2.2 A/AA rules on main screens (automated subset only)",
+   "ok": true,
+   "ms": 7041
+  },
+  {
+   "name": "ride screen passes axe in light and dark",
+   "ok": true,
+   "ms": 6273
+  },
+  {
+   "name": "responsive: 320–1440 px without horizontal overflow",
+   "ok": true,
+   "ms": 18798
+  },
+  {
+   "name": "desktop ride layout (1440)",
+   "ok": true,
+   "ms": 2957
+  },
+  {
+   "name": "no permission is ever requested (location, notifications)",
+   "ok": true,
+   "ms": 2797
+  },
+  {
+   "name": "PWA: manifest, service worker scope, offline start with the device catalog",
+   "ok": true,
+   "ms": 11864
+  },
+  {
+   "name": "PWA update: a waiting worker is announced and never forces a reload during a ride",
+   "ok": true,
+   "ms": 2616
+  },
+  {
+   "name": "emulated iPhone 15 (Chromium, not WebKit): home and ride render",
+   "ok": true,
+   "ms": 3022
+  }
+ ],
+ "screenshots": [
+  {
+   "file": "home-ko-light-390.png",
+   "screen": "Home (first visit)",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "empty library"
+  },
+  {
+   "file": "search-place-ko-390.png",
+   "screen": "Search results",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "query 제주 대"
+  },
+  {
+   "file": "search-empty-ko-390.png",
+   "screen": "Search empty",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "no match"
+  },
+  {
+   "file": "search-tourist-en-390.png",
+   "screen": "Search (tourist)",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "en",
+   "scenario": "query Seongsan"
+  },
+  {
+   "file": "route-365-ko-390.png",
+   "screen": "Route detail + timetable + NightGuard",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "route 365, real official timetable bundle",
+   "fullPage": true
+  },
+  {
+   "file": "place-options-ko-390.png",
+   "screen": "Route options for a place",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "제주대학교"
+  },
+  {
+   "file": "ride-check-ko-390.png",
+   "screen": "Vehicle confirmation",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC buses",
+   "fullPage": true
+  },
+  {
+   "file": "ride-waiting-ko-390.png",
+   "screen": "Ride: bus coming",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC, 2 stops before boarding"
+  },
+  {
+   "file": "ride-prepare-ko-390.png",
+   "screen": "Ride: prepare",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC, 2 stops left"
+  },
+  {
+   "file": "ride-next-ko-390.png",
+   "screen": "Ride: next stop",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC, 1 stop left"
+  },
+  {
+   "file": "ride-arrived-ko-390.png",
+   "screen": "Ride: arrived",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC, at destination"
+  },
+  {
+   "file": "ride-end-ko-390.png",
+   "screen": "Ride ended + NightGuard",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "after the synthetic ride",
+   "fullPage": true
+  },
+  {
+   "file": "ride-outage-ko-390.png",
+   "screen": "Ride: provider outage",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC provider 502"
+  },
+  {
+   "file": "ride-offline-ko-390.png",
+   "screen": "Ride: offline",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "browser offline"
+  },
+  {
+   "file": "home-saved-ko-390.png",
+   "screen": "Home with saved ride",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "one saved journey"
+  },
+  {
+   "file": "home-en-light-390.png",
+   "screen": "Home",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "en",
+   "scenario": "first visit"
+  },
+  {
+   "file": "home-ja-light-390.png",
+   "screen": "Home",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ja",
+   "scenario": "first visit"
+  },
+  {
+   "file": "home-zh-Hans-light-390.png",
+   "screen": "Home",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "zh-Hans",
+   "scenario": "first visit"
+  },
+  {
+   "file": "route-365-ko-dark-390.png",
+   "screen": "Route detail",
+   "viewport": "390×844",
+   "appearance": "dark",
+   "language": "ko",
+   "scenario": "route 365"
+  },
+  {
+   "file": "ride-waiting-ko-dark-390.png",
+   "screen": "Ride: bus coming",
+   "viewport": "390×844",
+   "appearance": "dark",
+   "language": "ko",
+   "scenario": "SYNTHETIC"
+  },
+  {
+   "file": "home-ko-light-320.png",
+   "screen": "Home",
+   "viewport": "320",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-375.png",
+   "screen": "Home",
+   "viewport": "375",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-390.png",
+   "screen": "Home",
+   "viewport": "390",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-430.png",
+   "screen": "Home",
+   "viewport": "430",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-768.png",
+   "screen": "Home",
+   "viewport": "768",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-1024.png",
+   "screen": "Home",
+   "viewport": "1024",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "route-365-ko-light-1024.png",
+   "screen": "Route detail",
+   "viewport": "1024",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "home-ko-light-1440.png",
+   "screen": "Home",
+   "viewport": "1440",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "route-365-ko-light-1440.png",
+   "screen": "Route detail",
+   "viewport": "1440",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "layout"
+  },
+  {
+   "file": "ride-waiting-ko-light-1440.png",
+   "screen": "Ride (desktop)",
+   "viewport": "1440×900",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC"
+  },
+  {
+   "file": "search-offline-ko-390.png",
+   "screen": "Search offline (device catalog)",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "offline start via service worker"
+  },
+  {
+   "file": "update-during-ride-ko-390.png",
+   "screen": "Update waiting during a ride",
+   "viewport": "390×844",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "new worker installed"
+  },
+  {
+   "file": "ride-waiting-iphone15-emulated.png",
+   "screen": "Ride (iPhone 15 emulation, Chromium)",
+   "viewport": "393×659 @3x",
+   "appearance": "light",
+   "language": "ko",
+   "scenario": "SYNTHETIC"
+  }
+ ],
+ "sessionsCreatedInFullRide": 1
+}

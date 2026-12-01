@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!--rider-csp-->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>탑서 — 제주 버스</title>
+    <meta name="description" content="내릴 정류장을 찾고, 탈 버스를 확인하고, 내릴 때까지 남은 정거장을 보는 제주 버스 웹 베타." />
+    <!-- Not public until web release gate W10: unlinked and not indexed. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f171a" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="탑서" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png" />
+    <!-- Pretendard is attached by src/rider/main.tsx after the first render, never render-blocking. -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  </head>
+  <body>
+    <div id="rider-root"></div>
+    <noscript>탑서 웹은 JavaScript가 필요해요. TAPSO needs JavaScript.</noscript>
+    <script type="module" src="/src/rider/main.tsx"></script>
+  </body>
+</html>
