@@ -800,6 +800,9 @@ async function dispatch(
       : {session: await sessions.create(input, token ? riderSessionID(token) : undefined), replay: false};
     logEvent("journey_session_created", {
       sessionRef: sessionRef(session.id),
+      // How the ride's credential was negotiated: counts per scheme are the
+      // evidence for retiring legacy creation (docs/validation/JOURNEY_SESSION_LOGGING.md).
+      auth: scheme ?? "legacy",
       routeId: session.routeId,
       state: session.state,
       selectedVehicleId: session.selectedVehicleId,
@@ -808,6 +811,8 @@ async function dispatch(
   }
 
   const sessionId = sessionIdentifier(resolved, url);
+  // A legacy session is authorised by knowing its id; a scoped one by its bearer.
+  const auth = sessionId.startsWith("r2_") ? "bearer" : "legacy_url_id";
   if (sessionId.startsWith("r2_")) {
     const token = readBearerToken(request.headers.get("authorization"));
     if (!token || !/^[0-9a-f]{64}$/.test(token) || sessionId.length !== 46 ||
@@ -823,6 +828,7 @@ async function dispatch(
     // how many rides are live, rechecking or unavailable, and why, is a count over these.
     logEvent("journey_session_read", {
       sessionRef: sessionRef(session.id),
+      auth,
       routeId: session.routeId,
       state: session.state,
       selected: session.selectedVehicleId !== undefined,
@@ -844,6 +850,7 @@ async function dispatch(
     const ended = await sessions.end(sessionId);
     logEvent("journey_session_ended", {
       sessionRef: sessionRef(ended.id),
+      auth,
       routeId: ended.routeId,
       expired: ended.expired,
       selectionMode: ended.selectionMode,
@@ -871,6 +878,7 @@ async function dispatch(
   await dependencies.liveActivityPusher?.afterRead(session);
   logEvent("vehicle_match_confirmed", {
     sessionRef: sessionRef(session.id),
+    auth,
     routeId: session.routeId,
     selectedVehicleId: session.selectedVehicleId,
   });
@@ -1279,6 +1287,9 @@ function corsHeaders(config: TransitApiConfig, origin: string | null): Record<st
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
     "access-control-allow-headers": "content-type, authorization, x-tapso-session-auth, idempotency-key",
     "access-control-max-age": "600",
+    // A browser script may read only safelisted response headers unless they
+    // are exposed. The web rider waits out Retry-After on 429/503 like the app.
+    "access-control-expose-headers": "retry-after",
   };
 }
 

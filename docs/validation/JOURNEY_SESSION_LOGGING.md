@@ -17,3 +17,18 @@ Restrict log/drain access and review request headers, response body capture, rev
 A supporting client can negotiate `X-Tapso-Session-Auth: idempotent-v1` on POST. Generate a random 32-byte creation secret per logical setup and send it as a hex bearer. Send a separate `Idempotency-Key` formatted as Unix milliseconds, a dot, and 16–64 URL-safe nonce characters. Only the same credential and attempt identify a replay. Neither belongs in a URL or analytics. The ride bearer returned on success is purpose-separated from the creation secret. Do not use an operator token here.
 
 The same normalized input returns the same ride (201 first, 200 replay with current guidance). Conflicting input returns 409, a revoked ride 410, an expired/malformed key 400. A server or Redis deadline that expires during creation also refuses publication. The attempt window is five minutes with up to one minute of future clock skew. Redis publishes the ride and a ten-minute digest-only receipt in one Lua operation; deletion removes the ride immediately but leaves the short receipt to reject resurrection. Failure before publication writes neither. Replays still consume the bounded create budget. The earliest concurrent duplicates may do redundant synthetic/provider preparation before the atomic write. No client may assume older servers provide this contract. Current native flow leaves automatic POST retries disabled. Roll back server/client negotiation together: older servers reject this distinct scheme.
+
+### Web rider and measurable legacy retirement (FINAL ASCENT, 2026-11-30)
+The rider web app (`apps/web`, `/app/`) is the first `idempotent-v1` client. It stores the creation secret and key before sending, replays them unchanged after an ambiguous outcome (no answer, 5xx) inside the server window minus 30 s, and never retries a definitive refusal. The ride bearer is kept in the browser's `localStorage` under one key and deleted on end, 401, 404 and 410; it never enters a URL, history entry, service-worker cache or log. CORS exposes only `Retry-After` to listed origins, so the browser can honour it.
+
+Every session event now carries `auth`: `journey_session_created` says `legacy`, `bearer-v1` or `idempotent-v1`; `journey_session_read`, `journey_session_ended` and `vehicle_match_confirmed` say `legacy_url_id` or `bearer`. Retirement is decided on these counts, never on assumption:
+
+| Stage | Exit evidence (Runtime Logs, counts and time ranges only) | Owner action |
+|---|---|---|
+| R0 now | Server accepts all three schemes | none |
+| R1 measure | 14 consecutive days in which `auth=legacy` creations are zero or only synthetic canaries, with the supported iOS build on `bearer-v1` | none |
+| R2 refuse new legacy rides | `TRANSIT_LEGACY_SESSION_CREATION=false` on Production; post-deploy shows legacy creation answered 401 | set the variable |
+| R3 drain | 4 h after R2 (the ride lifetime): zero `auth=legacy_url_id` reads | none |
+| R4 remove | legacy id paths and the UUID branch deleted in a reviewed PR | merge |
+
+Until R4, a legacy session id remains a bearer capability in the URL and in platform request logs; that residual risk is listed in `docs/validation/WEB_RELEASE_GATES.md` (W8).
