@@ -51,7 +51,7 @@ API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/rout
 | Route 900 (동복리마을버스) | `OBSERVED` in the TAGO feed since 2026-11-17: a weekday probe (12 passes, 11:40–13:33 KST, all reads HTTP 200) saw one bus in 5 passes, on 3 of its 12 variants (`JEB405090002`–`004`). The earlier 14 probes on 2026-11-09 and 11-10 had seen none, so the gaps are `UNKNOWN` (between trips, or buses not always reporting). With that, no route number is on the never-observed list; the app notice (see §1) stays for any number that lands there later |
 | Timetables | `OFFICIAL_DATED` 2026-11-05; first-bus check 2026-11-09: 12 of 13 first departures matched (`docs/validation/TAPSO_V4_FIRST_BUS_CHECK_2026-11-09.md`). Goes stale after 2027-02-03; the release gate warns after 2027-01-04 |
 | Release gates (`artifacts/release-gates/jeju-v1.md`) | 1 data, 2 search, 3 live, 6 data quality: PASS. 4 tracking: BLOCKED by a physical device. 5 background push: BLOCKED by a paid Apple account. 7 release: decided by CI. Gate 3 passes per route family: every family has a variant seen with a bus in some probe |
-| On a real iPhone | `UNVERIFIED`. 2026-12-01: the `Tapso Beta` build signs with the free Personal Team (app and both extensions, existing bundle ids) and installs on the owner's iPhone 15 (iOS 27.0.1); iOS refused the first launch until the developer profile is trusted on the phone. No launch or ride yet ([setup record](../artifacts/device-validation/2026-12-01-setup.md)) |
+| On a real iPhone | `UNVERIFIED`. 2026-12-01: the `Tapso Beta` build signs with the free Personal Team (app and both extensions, existing bundle ids) and installs on the owner's iPhone 15 (iOS 27.0.1); it launches after the developer profile was trusted on the phone. No ride yet ([setup record](../artifacts/device-validation/2026-12-01-setup.md)) |
 | APNs push, TestFlight | `BLOCKED_BY_APPLE_ACCOUNT`: needs the paid Apple Developer Program |
 | Automatic matching | off; readiness `READY_FOR_SHADOW` (`docs/validation/MATCHER_SAFETY_EVIDENCE_V4.md`) |
 
@@ -80,7 +80,7 @@ The release strategy changed to web/PWA first; native release work (TestFlight, 
 
 1. Snapshot evidence of the return screen and NightGuard in Korean and English, at default size and AX5, then a VoiceOver checklist (V4 PR 4).
 2. Repeat the first-bus check on two more weekdays before changing the 365 06:00 한라대 row (`CONFLICTED` in the official file).
-3. Trust the developer profile on the owner's iPhone (the signed Beta build is installed; 7-day install), open TAPSO, and ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). Build, signing and install work (2026-12-01).
+3. With the signed Beta build installed on the owner's iPhone (7-day install; reinstall on ride mornings), ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). Build, signing and install work (2026-12-01).
 4. Live coverage: the never-observed list is empty since route 900 reported on 2026-11-17. It is recomputed from every probe by `scripts/route-coverage/live-coverage.ts` (criterion: at least 10 probes on at least 2 Korean days, `ASSUMED`); most route numbers still have only 2 probes, so more probes are what would put a silent route on it.
 
 The detailed plan and progress log: `docs/exec-plans/TAPSO_V4_IMPLEMENTATION.md`. Audits: `docs/audits/`.
