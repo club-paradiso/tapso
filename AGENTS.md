@@ -36,7 +36,12 @@ npm --prefix apps/web run typecheck:vercel
 # Its typecheck borrows the web app's TypeScript install.
 (cd apps/web && npx tsc --project ../../services/api/tsconfig.json --typeRoots node_modules/@types)
 npm --prefix apps/web run build
-xcodegen generate --spec apps/ios/project.yml --project apps/ios
+# Generate into a temporary directory and compare membership, as CI does; generating over apps/ios rewrites
+# the committed project's object ids and breaks sync_xcodeproj.py --check.
+mkdir -p "$TMPDIR/tapso-xcodegen"
+xcodegen generate --spec apps/ios/project.yml --project "$TMPDIR/tapso-xcodegen" --quiet
+diff <(grep -oE '/\* [A-Za-z0-9]+\.swift in Sources \*/' apps/ios/Tapso.xcodeproj/project.pbxproj | sort) \
+  <(grep -oE '/\* [A-Za-z0-9]+\.swift in Sources \*/' "$TMPDIR/tapso-xcodegen/Tapso.xcodeproj/project.pbxproj" | sort)
 xcodebuild -project apps/ios/Tapso.xcodeproj -scheme Tapso \
   -destination 'platform=iOS Simulator,name=iPhone 17' build test
 ```
