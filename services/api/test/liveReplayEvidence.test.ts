@@ -3,9 +3,11 @@ import test from "node:test";
 
 import {
   assembleLiveReplayEvidence,
+  summarizeCollection,
   timeBandKst,
   type CaseRow,
   type CollectionEvaluation,
+  type CollectionSummary,
 } from "../src/liveReplayEvidence.ts";
 import { evaluateGate, MINIMUMS, PINNED_NEGATIVE_CONTROLS, type GateEvidence } from "../src/matcherSafetyGate.ts";
 
@@ -42,7 +44,7 @@ function evaluation(overrides: Partial<CollectionEvaluation> & { collectionId: s
   };
 }
 
-const assemble = (collections: CollectionEvaluation[], extra: Partial<Parameters<typeof assembleLiveReplayEvidence>[1]> = {}) =>
+const assemble = (collections: Array<CollectionEvaluation | CollectionSummary>, extra: Partial<Parameters<typeof assembleLiveReplayEvidence>[1]> = {}) =>
   assembleLiveReplayEvidence(collections, { deterministicAcrossRuns: true, matcherSourceSha256: DIGEST, ...extra });
 
 test("time bands follow KST, whatever the UTC date", () => {
@@ -156,6 +158,47 @@ test("reproduction needs an evidence of record, and every record reproduced", ()
     evaluation({ collectionId: "SYN-C1", reproduction: { ok: true, detail: "" } }),
     evaluation({ collectionId: "SYN-C2", reproduction: { ok: false, detail: "bucket PASSIVE_WRONG differs" } }),
   ]).reproductionOk, false);
+});
+
+test("a window reduced to its units and counts as soon as it is evaluated assembles to exactly the same evidence", () => {
+  // What live-evidence.ts keeps per window instead of a row per case, so a run
+  // over every retained window holds a few units per window, not every case.
+  const windows = [
+    evaluation({
+      collectionId: "SYN-C1",
+      reproduction: { ok: true, detail: "reproduced" },
+      results: [
+        row("SYN-V1"), row("SYN-V1", { committed: false }), row("SYN-V1", { routeId: "SYN-R2", contested: true }),
+        row("SYN-V2", { contested: true, scenario: "ON_BOARD_START", directedInvariantViolated: true }),
+        row("SYN-V3", { directedInvariantViolated: true }),
+        row("SYN-V9", { sourceClass: "SYNTHETIC_OR_PERTURBED", directedInvariantViolated: true }),
+        row("SYN-V8", { perturbation: "dropout_every_3rd", contested: true }),
+      ],
+    }),
+    evaluation({
+      collectionId: "SYN-C2", providerPath: "tago-direct", firstReceiptAt: "2026-09-28T22:37:00Z",
+      live: { cases: 7, buckets: { PASSIVE_WRONG: 1 }, staleSelections: 1 },
+      migration: { correctToWrong: 1, newWrong: 0 },
+      results: [row("SYN-V2", { routeId: "SYN-R3", contested: true }), row("SYN-V4", { routeId: "SYN-R3", committed: false })],
+    }),
+    // A window with snapshots but no evaluated case.
+    evaluation({ collectionId: "SYN-C3", providerPath: "tago-direct", results: [] }),
+  ];
+  const previous = [{
+    collectionId: "SYN-C0", rawTreeSha256: "tree-SYN-C0", retained: false,
+    currentWrong: 2, currentInvariantViolations: 1, selectionsWhileNotFresh: 0, correctToWrong: 0, newWrong: 1,
+  }];
+  const summaries = windows.map(summarizeCollection);
+  for (const summary of summaries) assert.equal("results" in summary, false, "no case rows are kept");
+  assert.deepEqual(summaries[0]!.units.map((unit) => `${unit.routeId}/${unit.vehicle}`), ["SYN-R1/SYN-V1", "SYN-R2/SYN-V1", "SYN-R1/SYN-V2", "SYN-R1/SYN-V3"]);
+  assert.equal(summaries[0]!.currentInvariantViolations, 2, "only unperturbed live cases count");
+  assert.equal(summarizeCollection(summaries[0]!), summaries[0], "a summary is kept as it is");
+  const options = { previous, omittedArtifacts: ["SYN-A2", "SYN-A1"] };
+  const whole = assemble(windows, options);
+  assert.equal(whole.currentInvariantViolations, 3);
+  assert.equal(whole.contestedTrajectories, 2);
+  assert.deepEqual(assemble(summaries, options), whole);
+  assert.deepEqual(assemble([summaries[0]!, windows[1]!, summaries[2]!], options), whole);
 });
 
 test("a collection is never counted twice", () => {
