@@ -201,7 +201,7 @@ struct RemainingOrSymbol: View {
         case .live, .lastKnown:
             // While waiting the number is how far the bus is from the boarding stop.
             let shown = guidance.displayedCount(remaining: remaining)
-            let presentation = guidance.countPresentation(remaining: remaining)
+            let presentation = guidance.countDisplay(remaining: remaining)
             VStack(alignment: .trailing, spacing: -2) {
                 // "~N" and the dimming come from the core, the same on every surface.
                 Text(verbatim: presentation?.text ?? String(shown))
@@ -294,7 +294,7 @@ struct IslandCompactTrailing: View {
                         Image(systemName: "bus")
                             .font(.system(size: 9, weight: .black))
                     }
-                    let presentation = guidance.countPresentation(remaining: state.remainingStops)
+                    let presentation = guidance.countDisplay(remaining: state.remainingStops)
                     Text(verbatim: presentation?.text ?? String(shown))
                         .font(.system(.subheadline, design: .rounded, weight: .black))
                         .monospacedDigit()
@@ -340,12 +340,12 @@ struct IslandMinimalStyle: Equatable {
         let color = TapsoColor.journey(guidance.colorRole)
         if let ahead = guidance.stopsBeforeBoarding, guidance.moment == .riding {
             // Waiting: an outline bus and how far it still is from the boarding stop.
-            let presentation = guidance.countPresentation(remaining: remainingStops)
+            let presentation = guidance.countDisplay(remaining: remainingStops)
             return IslandMinimalStyle(symbol: "bus", shape: .plain, color: color, foreground: color, count: presentation?.text ?? String(ahead), dimmed: presentation?.isMuted ?? false)
         }
         switch guidance.moment {
         case .riding:
-            let presentation = guidance.countPresentation(remaining: remainingStops)
+            let presentation = guidance.countDisplay(remaining: remainingStops)
             return IslandMinimalStyle(symbol: "bus.fill", shape: .plain, color: color, foreground: color, count: presentation?.text ?? String(remainingStops), dimmed: presentation?.isMuted ?? false)
         case .prepare:
             return IslandMinimalStyle(symbol: "figure.stand", shape: .ring, color: color, foreground: color, count: String(remainingStops), dimmed: false)
