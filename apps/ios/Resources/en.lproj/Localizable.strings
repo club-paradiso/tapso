@@ -596,3 +596,29 @@
 "feedback.sent.title" = "Sent";
 "feedback.sent.receipt" = "Reference %@";
 "feedback.sent.detail" = "Quote this reference if you get in touch about it.";
+
+/* Home and the last bus home (HomeReturn) */
+"home.place.add.title" = "Set your home stop";
+"home.place.add.body" = "Pick the stop near home once, and TAPSO shows the timetable’s last bus home.";
+"home.place.go.title" = "Go home";
+"home.place.go.body" = "%@ · with the last bus on the timetable";
+"home.place.change" = "Change home";
+"home.place.setup.title" = "Stop near home";
+"home.place.setup.question" = "Which stop is near your home?";
+"home.place.setup.note" = "This stop is saved on your phone only. It isn’t sent to TAPSO’s server.";
+"home.place.remove" = "Remove home";
+"home.lastBus.title" = "Last bus home";
+"home.lastBus.scheduled" = "%1$@ · timetable’s last bus leaves its first stop at %2$@";
+"home.lastBus.origin" = "That is when it leaves %@. The timetable has no time for your stop, so be at the stop earlier than this.";
+"home.lastBus.ambiguous" = "The direction can’t be told apart, so this is the earlier of the two times.";
+"home.lastBus.passed" = "Route %1$@: the timetable’s last departure (%2$@) has passed. It may be late or still on its way, so check the bus positions below.";
+"home.lastBus.unknown" = "Today’s timetable can’t confirm a last bus time.";
+"home.lastBus.asOf" = "Timetable as of %@ · not live";
+"home.lastBus.warn" = "Warn me %ld min before the last bus";
+"home.lastBus.warn.on" = "We’ll warn you at %@";
+"home.lastBus.warn.cancel" = "Turn off";
+"home.lastBus.warn.denied" = "Notifications are off. Turn on TAPSO notifications in Settings.";
+"home.lastBus.countdown" = "Show time left on the Lock Screen";
+"home.lastBus.loading" = "Checking the last-bus timetable";
+"home.lastBus.notify.title" = "%ld min to the last bus home";
+"home.lastBus.notify.body" = "Route %1$@: the timetable’s last bus leaves its first stop at %2$@. Head to the stop.";

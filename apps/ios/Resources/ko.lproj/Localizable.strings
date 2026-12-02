@@ -596,3 +596,29 @@
 "feedback.sent.title" = "보냈어요";
 "feedback.sent.receipt" = "접수 번호 %@";
 "feedback.sent.detail" = "문의할 때 접수 번호를 알려 주시면 찾기 쉬워요.";
+
+/* Home and the last bus home (HomeReturn) */
+"home.place.add.title" = "집 등록하기";
+"home.place.add.body" = "집 근처 정류장을 한 번 정해 두면, 집으로 가는 막차를 시간표로 알려 드려요.";
+"home.place.go.title" = "집으로 가기";
+"home.place.go.body" = "%@ · 막차 시간표도 함께 보여 드려요";
+"home.place.change" = "집 바꾸기";
+"home.place.setup.title" = "집 근처 정류장";
+"home.place.setup.question" = "집에서 가까운 정류장이 어디예요?";
+"home.place.setup.note" = "이 정류장은 휴대폰에만 저장해요. 탑서 서버로 보내지 않아요.";
+"home.place.remove" = "집 등록 지우기";
+"home.lastBus.title" = "집으로 가는 막차";
+"home.lastBus.scheduled" = "%1$@번 · 시간표상 막차 %2$@ 기점 출발";
+"home.lastBus.origin" = "%@에서 출발하는 시각이에요. 내 정류장을 지나는 시각은 시간표에 없으니, 이 시각보다 일찍 정류장에 나가 계세요.";
+"home.lastBus.ambiguous" = "방면을 구분할 수 없어서 더 이른 쪽 시각으로 안내해요.";
+"home.lastBus.passed" = "%1$@번은 시간표상 막차 출발 시각(%2$@)이 지났어요. 늦게 오거나 아직 오는 중일 수 있으니 아래 버스 위치를 확인하세요.";
+"home.lastBus.unknown" = "오늘 시간표로는 막차 시각을 확정할 수 없어요.";
+"home.lastBus.asOf" = "시간표 기준일 %@ · 실시간 정보가 아니에요";
+"home.lastBus.warn" = "막차 %ld분 전에 알려 주기";
+"home.lastBus.warn.on" = "%@에 알려 드릴게요";
+"home.lastBus.warn.cancel" = "알림 끄기";
+"home.lastBus.warn.denied" = "알림이 꺼져 있어요. 설정에서 탑서 알림을 켜 주세요.";
+"home.lastBus.countdown" = "잠금 화면에 남은 시간 띄우기";
+"home.lastBus.loading" = "막차 시간표 확인 중";
+"home.lastBus.notify.title" = "집으로 가는 막차 %ld분 전";
+"home.lastBus.notify.body" = "%1$@번 시간표상 막차가 %2$@에 기점을 출발해요. 정류장으로 가세요.";

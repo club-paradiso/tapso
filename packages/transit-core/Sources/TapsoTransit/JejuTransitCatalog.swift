@@ -117,6 +117,12 @@ public struct DestinationPlace: Hashable, Sendable, Identifiable {
     public let stopIndexes: [Int]
     /// How many variants can drop a rider here (the stop is not their first).
     public let routeCount: Int
+
+    public init(name: String, stopIndexes: [Int], routeCount: Int) {
+        self.name = name
+        self.stopIndexes = stopIndexes
+        self.routeCount = routeCount
+    }
 }
 
 /// One way to reach a place: a variant, and where on it the place is.
