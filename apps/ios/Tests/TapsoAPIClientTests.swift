@@ -941,7 +941,7 @@ final class TransferFlowTests: XCTestCase {
 /// bus positions. Every stop, route and value is SYNTHETIC.
 @MainActor
 final class ArrivalEstimateFlowTests: XCTestCase {
-    private static let catalog: Data = {
+    nonisolated private static let catalog: Data = {
         let stops = (1...6).map { index in
             #"{"id":"SYN-STOP-\#(index)","name":"합성 정류장 \#(index)","lat":\#(33.45 + Double(index) * 0.002),"lng":\#(126.3 + Double(index) * 0.002)}"#
         }
@@ -978,7 +978,9 @@ final class ArrivalEstimateFlowTests: XCTestCase {
     }
 
     func testTheTripListReadsEstimatesForItsBoardingStopOnly() async throws {
-        let received = ISO8601DateFormatter.tapsoEvidence.string(from: Date())
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let received = formatter.string(from: Date())
         StubURLProtocol.respond { request in
             switch request.url?.path {
             case "/v1/catalog": (200, Self.catalog)
@@ -998,7 +1000,8 @@ final class ArrivalEstimateFlowTests: XCTestCase {
         XCTAssertEqual(Set(query.map(\.name)), ["stopId", "cityCode"], "the stop and the city, nothing about the rider")
 
         let shown = ArrivalEstimates.byTrip([trip], rows: model.tripEstimateRows, receivedAt: model.tripEstimatesReceivedAt, now: Date())
-        XCTAssertEqual(shown[trip.id], TripArrivalEstimate(minutes: 3, stopsAway: 1))
+        XCTAssertEqual(shown[trip.id]?.minutes, 3)
+        XCTAssertEqual(shown[trip.id]?.stopsAway, 1)
     }
 
     func testWithoutEstimatesTheTripListStillShowsPositions() async throws {

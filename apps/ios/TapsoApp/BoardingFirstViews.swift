@@ -230,9 +230,9 @@ struct CatalogTripsView: View {
                 readAt: model.tripArrivalsReadAt,
                 distinctions: model.tripDistinctions(trips),
                 rideMeters: model.rideMeters(trips),
+                walkMeters: model.nearbyWalkMeters[boardingName],
                 estimateRows: model.tripEstimateRows,
                 estimatesReceivedAt: model.tripEstimatesReceivedAt,
-                walkMeters: model.nearbyWalkMeters[boardingName],
                 onChoose: { trip in Task { await model.chooseTrip(trip, placeName: placeName) } }
             )
         }
