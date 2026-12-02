@@ -65,8 +65,9 @@ struct LockScreenRideView: View {
     private var secondary: Color { RideSurfacePalette.secondaryText(for: moment) }
     private var accent: Color { RideSurfacePalette.accent(for: moment) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    /// One density's layout at its own ideal height. Internal so a test can measure each.
+    func layout(_ density: Density) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 RouteBadge(number: attributes.routeNumber, role: badgeRole, compact: false)
                 Text(verbatim: attributes.destinationName)
@@ -86,12 +87,15 @@ struct LockScreenRideView: View {
                     Text(LocalizedStringKey(guidance.copy.headline))
                         .font(.title3.weight(.heavy))
                         .foregroundStyle(primary)
-                        .lineLimit(2)
+                        .lineLimit(density == .headlineOnly ? 1 : 2)
                         .minimumScaleFactor(0.85)
-                    Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(secondary)
-                        .lineLimit(2)
+                    if density != .headlineOnly {
+                        Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(secondary)
+                            .lineLimit(density == .full ? 2 : 1)
+                            .minimumScaleFactor(0.85)
+                    }
                 }
                 Spacer(minLength: 4)
                 RemainingOrSymbol(
@@ -103,7 +107,7 @@ struct LockScreenRideView: View {
                 )
             }
 
-            if showsRail {
+            if showsRail, density == .full || density == .tightDetail {
                 JourneyRail(
                     progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops),
                     role: guidance.colorRole,
@@ -114,7 +118,33 @@ struct LockScreenRideView: View {
                 )
             }
         }
-        .padding(16)
+        // Apple's standard Lock Screen margin for a Live Activity is 14 points (HIG, Live Activities).
+        .padding(14)
+    }
+
+    /// How much the Lock Screen shows. The system may cut a Live Activity taller than 160 points
+    /// (Apple, "Displaying live data with Live Activities", read 2026-12-02), and long stop names
+    /// or a large text size pushed this surface past it (measured: 185 pt at the default size with
+    /// two-line copy, 367 pt at AX5). So the surface chooses what to drop, in this order, rather
+    /// than leaving the cut to the system: the detail's second line, the rail, then the detail.
+    /// The count and the headline are never dropped.
+    enum Density: CaseIterable {
+        case full, tightDetail, noRail, headlineOnly
+    }
+
+    /// The system's limit for this presentation, in points.
+    static let maximumHeight: CGFloat = 160
+    /// Text grows with the rider's setting up to here; beyond it even the barest layout is over the limit.
+    static let largestTextSize: DynamicTypeSize = .accessibility2
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(Array(Density.allCases.enumerated()), id: \.offset) { _, density in
+                layout(density)
+            }
+        }
+        .dynamicTypeSize(...Self.largestTextSize)
+        .frame(maxHeight: Self.maximumHeight)
         .background {
             if drawsBackground {
                 RideSurfacePalette.background(for: moment)
