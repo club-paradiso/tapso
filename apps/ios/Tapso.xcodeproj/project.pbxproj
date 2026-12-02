@@ -106,10 +106,6 @@
 		9A2AB73087432F4AA9B00C1A /* JourneyLanguageCurrent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C4C1E14730170FDC9798E5 /* JourneyLanguageCurrent.swift */; };
 		DD8B76A8C23916333AAADCCE /* ReturnScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */; };
 		50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4C5726092DB208AA0B4021 /* TransferViews.swift */; };
-<<<<<<< HEAD
-		3D39F0B87D31EB92F80DD570 /* TransferFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D878D843E613949A7D91003 /* TransferFlowTests.swift */; };
-=======
->>>>>>> feat/transfer-search
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -240,10 +236,6 @@
 		79C4C1E14730170FDC9798E5 /* JourneyLanguageCurrent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyLanguageCurrent.swift; sourceTree = "<group>"; };
 		DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnScreenLayoutTests.swift; sourceTree = "<group>"; };
 		CB4C5726092DB208AA0B4021 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
-<<<<<<< HEAD
-		5D878D843E613949A7D91003 /* TransferFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferFlowTests.swift; sourceTree = "<group>"; };
-=======
->>>>>>> feat/transfer-search
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
