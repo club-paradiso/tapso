@@ -180,6 +180,8 @@ struct RideSnapshot {
     let destinationName: String
     let remainingStops: Int
     let totalStops: Int
+    /// 0…0.9 of the way to the next stop, when the server observed it (`RideBetweenStops`).
+    var towardNextStop: Double? = nil
     let currentStopName: String
     let upcomingStops: [String]
     let plate: String?
@@ -213,6 +215,7 @@ struct RideSnapshot {
             destinationName: model.destinationName,
             remainingStops: model.remainingStops,
             totalStops: model.totalStops,
+            towardNextStop: model.towardNextStop,
             currentStopName: model.currentStopName,
             upcomingStops: model.upcomingStopNames,
             plate: model.vehiclePlate,
@@ -234,6 +237,7 @@ struct RideSnapshot {
         destinationName: String,
         remainingStops: Int,
         totalStops: Int,
+        towardNextStop: Double? = nil,
         currentStopName: String,
         upcomingStops: [String],
         plate: String?,
@@ -250,6 +254,7 @@ struct RideSnapshot {
         self.destinationName = destinationName
         self.remainingStops = remainingStops
         self.totalStops = totalStops
+        self.towardNextStop = towardNextStop
         self.currentStopName = currentStopName
         self.upcomingStops = upcomingStops
         self.plate = plate
@@ -469,7 +474,10 @@ struct RideHeroCard: View {
             }
             if guidance.count != .hidden {
                 JourneyRail(
-                    progress: JourneyRail.progress(remaining: snapshot.remainingStops, total: snapshot.totalStops),
+                    progress: JourneyRail.progress(
+                        remaining: snapshot.remainingStops, total: snapshot.totalStops,
+                        towardNext: RideBetweenStops.drawable(snapshot.towardNextStop, guidance: guidance, remaining: snapshot.remainingStops)
+                    ),
                     role: guidance.colorRole,
                     stopsBeforeBoarding: guidance.stopsBeforeBoarding,
                     totalStops: snapshot.totalStops

@@ -27,6 +27,7 @@ import type { LiveActivityDelivery } from "./liveActivityContent.ts";
 import { readinessRank, type ReadinessLevel } from "./matcherSafetyGate.ts";
 import { DEMONSTRATED_MATCHING_READINESS } from "./matchingReadiness.ts";
 import type { TransitProvider } from "./provider.ts";
+import { shareTowardNextStop } from "./segmentPosition.ts";
 import {
   JOURNEY_SESSION_SCHEMA_VERSION,
   MemoryJourneySessionStore,
@@ -110,6 +111,14 @@ export interface JourneyProgressView {
   /** The instant TAPSO ordered this evidence by. See `evidenceAtIs`. */
   evidenceAt?: string;
   evidenceAtIs?: EvidenceTimeKind;
+  /**
+   * Share (0…0.9, tenths) of the way from the current stop to the next that the
+   * confirmed bus's GPS point had covered when TAPSO received it. Present only on a
+   * confirmed ride, from the provider's stop order, when the point sits on the line
+   * between the two stops (`segmentPosition.ts`). It places the marker between two
+   * counts and never changes `remainingStops`.
+   */
+  towardNextStop?: number;
 }
 
 /**
@@ -1334,6 +1343,13 @@ export class JourneySessionCoordinator {
           evidenceAt: new Date(evidenceAtMs).toISOString(),
           evidenceAtIs: "tapso_server_receipt",
         };
+        // Between two counts: only from the provider's own stop order (a stop snapped from
+        // GPS says nothing about which side of it the bus is on), and only short of the destination.
+        if (verdict.source === "provider_stop_sequence" && delta > 0) {
+          const next = record.stops.find((stop) => stop.sequence === verdict.stop.sequence + 1);
+          const share = shareTowardNextStop(verdict.stop, next, observation);
+          if (share !== undefined) progress.towardNextStop = share;
+        }
         record.lastProgress = progress;
         return this.view(record, {
           ...evidence,
