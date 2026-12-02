@@ -121,6 +121,14 @@ final class SnapshotEvidenceTests: XCTestCase {
                 recentNames: ["합성터미널"],
                 onChoose: { _ in }
             ))),
+            ("40a-catalog-boarding-nearby", AnyView(CatalogBoardingContent(
+                placeName: "합성대학교",
+                places: catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!),
+                query: "",
+                nearby: .found(Array(catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!).prefix(2))),
+                walkMeters: Dictionary(uniqueKeysWithValues: zip(catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!).prefix(2).map(\.name), [180, 460])),
+                onChoose: { _ in }
+            ))),
             ("40b-catalog-trips", catalogTrips()),
             ("41-stop-picker-fixed-destination", stopPickerWithFixedDestination()),
             ("42-timetable-today", AnyView(TimetableCard(routeNumber: "202", load: .loaded(timetable(Self.timetableToday)), onLoad: {}, onShowAll: { _ in }).padding())),
@@ -278,7 +286,11 @@ final class SnapshotEvidenceTests: XCTestCase {
         }
         return AnyView(CatalogTripsContent(
             boardingName: boarding.name, placeName: destination.name,
-            trips: trips, arrivals: arrivals, readAt: Date(), onChoose: { _ in }
+            trips: trips, arrivals: arrivals, readAt: Date(),
+            // As after "내 근처": the road each trip rides, and the walk to the stop.
+            rideMeters: Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } }),
+            walkMeters: 240,
+            onChoose: { _ in }
         ))
     }
 

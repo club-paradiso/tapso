@@ -607,6 +607,15 @@ enum RideText {
         return shown.nextDay ? String(format: string("route.timetable.nextDay", language: language), shown.text) : shown.text
     }
 
+    /// A distance for reading at a glance: to 50 m under a kilometre, to 0.1 km above.
+    /// The digits are exact enough for a sum of straight lines between stops, no more.
+    static func distance(_ meters: Int, language: String? = nil) -> String {
+        if meters < 1000 {
+            return String(format: string("distance.m", language: language), max(50, Int((Double(meters) / 50).rounded()) * 50))
+        }
+        return String(format: string("distance.km", language: language), String(format: "%.1f", Double(meters) / 1000))
+    }
+
     /// The singular variant (`<key>.one`) for a count of one, so English never says "1 stops".
     static func countKey(_ key: String, _ count: Int) -> String {
         count == 1 ? key + ".one" : key

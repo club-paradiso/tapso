@@ -510,7 +510,15 @@
 "boardFirst.trips.order.nearest" = "Ordered by which bus is nearest now, not by arrival time.";
 "boardFirst.trips.order.shortest" = "Bus positions aren’t known yet, so this is ordered by fewest stops to ride.";
 "boardFirst.trips.rideLength" = "%d stops to your stop";
-"boardFirst.trips.note" = "Bus positions are as TAPSO last read them, re-read every minute while you look. Buses are ordered by the distance left to your stop, which isn't the same as arrival time. After choosing, you confirm the bus once more.";
+"boardFirst.trips.shortestRoad" = "Shortest ride";
+"boardFirst.trips.order.shortestRoad" = "Bus positions aren’t known yet, so this is ordered by shortest ride distance.";
+"boardFirst.trips.rideLengthRoad" = "%1$d stops to your stop · about %2$@";
+"boardFirst.trips.walk" = "About %1$ld min walk to the stop · about %2$ld m in a straight line";
+"boardFirst.nearby.detail" = "About %1$ld min walk · about %2$ld m in a straight line";
+"distance.about" = "about %@";
+"distance.m" = "%ld m";
+"distance.km" = "%@ km";
+"boardFirst.trips.note" = "Bus positions are as TAPSO last read them, re-read every minute while you look. Buses are ordered by the distance left to your stop, which isn't the same as arrival time. After choosing, you confirm the bus once more. Distances add up straight lines between stops, so they are a little shorter than the road.";
 "boardFirst.arrival.loading" = "Finding the bus";
 "boardFirst.arrival.atStop" = "At the stop";
 "boardFirst.arrival.stopsAway" = "stops away";

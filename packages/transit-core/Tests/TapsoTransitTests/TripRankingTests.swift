@@ -44,6 +44,79 @@ final class TripRankingTests: XCTestCase {
         XCTAssertEqual(ranked[2].reasons, [.ride(stops: 3)])
     }
 
+    // MARK: Shortest by distance
+
+    /// Stops do not compare across routes: here the "express" rides 2 stops over a long
+    /// detour and the local rides 3 stops straight there. Every coordinate is SYNTHETIC.
+    private func detourIndex(missingCoordinate: Bool = false) -> DestinationSearchIndex {
+        let stops: [JejuTransitCatalog.Stop] = [
+            .init(id: "SYN-B", name: "합성탑승", lat: 33.400, lng: 126.500),
+            .init(id: "SYN-D", name: "합성하차", lat: 33.400, lng: 126.530),
+            // The express's one stop in between: far to the north.
+            .init(id: "SYN-X", name: "합성우회", lat: 33.460, lng: 126.515),
+            // The local's two stops in between: on the line.
+            .init(id: "SYN-L1", name: "합성직선1", lat: 33.400, lng: 126.510),
+            .init(id: "SYN-L2", name: "합성직선2", lat: missingCoordinate ? nil : 33.400, lng: missingCoordinate ? nil : 126.520),
+        ]
+        return DestinationSearchIndex(catalog: JejuTransitCatalog(
+            catalogVersion: "0123456789abcdef", generatedAt: "2026-12-01T00:00:00.000Z", stops: stops,
+            routes: [
+                .init(routeId: "SYN-EXPRESS", routeNo: "100", stops: [0, 2, 1]),
+                .init(routeId: "SYN-LOCAL", routeNo: "400", stops: [0, 3, 4, 1]),
+            ]
+        ))
+    }
+
+    private func rideMeters(_ index: DestinationSearchIndex, _ trips: [TripOption]) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } })
+    }
+
+    func testShortestIsTheLeastRoadNotTheFewestStops() throws {
+        let index = detourIndex()
+        let all = try trips(index)
+        let meters = rideMeters(index, all)
+        let express = try XCTUnwrap(all.first { $0.route.routeId == "SYN-EXPRESS" })
+        let local = try XCTUnwrap(all.first { $0.route.routeId == "SYN-LOCAL" })
+        XCTAssertLessThan(express.stopCount, local.stopCount)
+        XCTAssertGreaterThan(try XCTUnwrap(meters[express.id]), 4 * (try XCTUnwrap(meters[local.id])))
+
+        let ranked = TripRanking.rank(all, approaches: [:], readAt: nil, now: now, rideMeters: meters)
+        XCTAssertEqual(ids(ranked), ["SYN-LOCAL", "SYN-EXPRESS"], "without bus positions the order is the shorter road")
+        XCTAssertEqual(ranked.map(\.shortestBy), [.distance, nil])
+        XCTAssertEqual(ranked.map(\.rideMeters), [meters[local.id], meters[express.id]])
+
+        // Without the distances the same list falls back to stops, and says so.
+        let byStops = TripRanking.rank(all, approaches: [:], readAt: nil, now: now)
+        XCTAssertEqual(ids(byStops), ["SYN-EXPRESS", "SYN-LOCAL"])
+        XCTAssertEqual(byStops.map(\.shortestBy), [.stops, nil])
+    }
+
+    func testOneMissingCoordinateFallsBackToStopsForTheWholeList() throws {
+        let index = detourIndex(missingCoordinate: true)
+        let all = try trips(index)
+        let meters = rideMeters(index, all)
+        XCTAssertEqual(meters.count, 1, "the local's road is not known: never guessed")
+        let ranked = TripRanking.rank(all, approaches: [:], readAt: nil, now: now, rideMeters: meters)
+        XCTAssertEqual(ranked.map(\.shortestBy), [.stops, nil], "one basis for the whole list")
+        XCTAssertEqual(ids(ranked), ["SYN-EXPRESS", "SYN-LOCAL"])
+    }
+
+    func testRoadsWithinAHundredMetresAreTheSameLength() throws {
+        let index = index()
+        let all = try trips(index)
+        var meters = rideMeters(index, all)
+        let twins = all.filter { $0.route.routeNo == "300" }
+        // The twins ride the same road; shift one by less than the tolerance.
+        meters[twins[0].id] = try XCTUnwrap(meters[twins[0].id]) + TripRanking.sameRoadMeters - 1
+        let ranked = TripRanking.rank(all, approaches: [:], readAt: nil, now: now, rideMeters: meters)
+        XCTAssertEqual(ids(ranked), ["SYN300", "SYN300B", "SYN200"], "a difference under the tolerance does not reorder")
+        XCTAssertEqual(ranked.map(\.shortestBy), [.distance, .distance, nil])
+
+        // All the same length: nothing is "shortest".
+        let same = TripRanking.rank(twins, approaches: [:], readAt: nil, now: now, rideMeters: meters)
+        XCTAssertEqual(same.map(\.shortestBy), [nil, nil])
+    }
+
     func testAnObservedApproachingBusOutranksAShorterRide() throws {
         let index = index()
         let all = try trips(index)
