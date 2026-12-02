@@ -355,6 +355,10 @@ final class TapsoAppModel {
     private(set) var catalogBoarding: CatalogDestination?
     /// "내 근처" on the boarding screen.
     private(set) var nearbyBoarding: NearbyBoarding = .idle
+    /// The provider's arrival estimates for the trip list's boarding stops, with when the
+    /// server read them. Shown beside observed positions, never instead (`ArrivalEstimates`).
+    private(set) var tripEstimateRows: [TransitAPIArrival] = []
+    private(set) var tripEstimatesReceivedAt: Date?
     /// Rides with one change for the transfer screen now open.
     private(set) var transferSearch: TransferSearch = .searching
     /// The second ride still to come after the one under way.
@@ -926,6 +930,8 @@ final class TapsoAppModel {
         // Answers from an earlier trips screen are not about these buses now.
         tripArrivals = [:]
         tripArrivalsReadAt = nil
+        tripEstimateRows = []
+        tripEstimatesReceivedAt = nil
         Task { await loadTripArrivals(trips) }
     }
 
@@ -1081,6 +1087,8 @@ final class TapsoAppModel {
     }
     /// Reads in flight at once.
     static let tripArrivalConcurrency = 4
+    /// A boarding place is one or two poles; a name shared by more is cut here.
+    static let tripEstimatePoleLimit = 3
     /// While the trips screen is visible it re-reads this often. A full read is at
     /// most `tripArrivalBudgetCeiling` requests, so a minute keeps one screen under
     /// half of the API's 120-a-minute allowance.
@@ -1106,6 +1114,24 @@ final class TapsoAppModel {
                 tripArrivalsInFlight = nil
                 tripArrivalsReadAt = Date()
             }
+        }
+        // The provider's estimates for the stops these trips board at: one read per pole, beside
+        // the position reads and never blocking them. A failure shows nothing rather than an old value.
+        let poles = Array(Set(trips.map(\.boardingStopID))).sorted().prefix(Self.tripEstimatePoleLimit)
+        let estimatesAPI = self.api
+        Task {
+            var rows: [TransitAPIArrival] = []
+            var received: Date?
+            for pole in poles {
+                guard let list = try? await estimatesAPI.arrivals(stopID: pole) else { continue }
+                rows += list.items
+                let read = list.meta.receivedAt.flatMap { ISO8601DateFormatter.tapsoEvidence.date(from: $0) }
+                // The oldest read bounds the age of the whole set.
+                if let read { received = received.map { min($0, read) } ?? read }
+            }
+            guard tripArrivalsGeneration == generation else { return }
+            tripEstimateRows = rows
+            tripEstimatesReceivedAt = received
         }
         let wanted = DestinationSearchIndex.arrivalCheckOrder(trips, budget: Self.tripArrivalBudget(for: trips))
         let wantedIDs = Set(wanted.map(\.id))

@@ -230,6 +230,8 @@ struct CatalogTripsView: View {
                 readAt: model.tripArrivalsReadAt,
                 distinctions: model.tripDistinctions(trips),
                 rideMeters: model.rideMeters(trips),
+                estimateRows: model.tripEstimateRows,
+                estimatesReceivedAt: model.tripEstimatesReceivedAt,
                 walkMeters: model.nearbyWalkMeters[boardingName],
                 onChoose: { trip in Task { await model.chooseTrip(trip, placeName: placeName) } }
             )
@@ -263,12 +265,18 @@ struct CatalogTripsContent: View {
     var rideMeters: [String: Int] = [:]
     /// Straight-line metres from the rider to the boarding place, only after "내 근처".
     var walkMeters: Int? = nil
+    /// The provider's arrival estimates for the boarding stop, and when the server read them.
+    var estimateRows: [TransitAPIArrival] = []
+    var estimatesReceivedAt: Date? = nil
     let onChoose: (TripOption) -> Void
 
     var body: some View {
         // The age decides how positions are drawn; redrawn every 10 s so it never lies.
         TimelineView(.periodic(from: .now, by: 10)) { context in
-            content(ranked: ranked(at: context.date), stale: isStale(at: context.date), age: age(at: context.date))
+content(
+                ranked: ranked(at: context.date), stale: isStale(at: context.date), age: age(at: context.date),
+                estimates: ArrivalEstimates.byTrip(trips, rows: estimateRows, receivedAt: estimatesReceivedAt, now: context.date)
+            )
         }
     }
 
@@ -288,7 +296,7 @@ struct CatalogTripsContent: View {
     }
 
     @ViewBuilder
-    private func content(ranked: [RankedTrip], stale: Bool, age: Int?) -> some View {
+    private func content(ranked: [RankedTrip], stale: Bool, age: Int?, estimates: [String: TripArrivalEstimate]) -> some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
             TapsoCard {
                 StopPair(boarding: boardingName, destination: placeName)
@@ -327,7 +335,7 @@ struct CatalogTripsContent: View {
                 ForEach(ranked) { item in
                     Button { onChoose(item.trip) } label: {
                         // A stale position never earns the "nearest now" highlight (`TripRanking`).
-                        card(item, stale: stale)
+                        card(item, stale: stale, estimate: estimates[item.trip.id])
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("trip-\(item.trip.id)")
@@ -337,6 +345,14 @@ struct CatalogTripsContent: View {
                 .font(.tapso(.footnote))
                 .foregroundStyle(TapsoColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if !estimates.isEmpty {
+                // Whose number it is, and what it does not tell.
+                Label("boardFirst.estimate.note", systemImage: "clock.badge.questionmark")
+                    .font(.tapso(.footnote))
+                    .foregroundStyle(TapsoColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("trips-estimate-note")
+            }
         }
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.lg)
@@ -351,7 +367,7 @@ struct CatalogTripsContent: View {
         return byRoad ? "boardFirst.trips.order.shortestRoad" : "boardFirst.trips.order.shortest"
     }
 
-    private func card(_ item: RankedTrip, stale: Bool) -> some View {
+    private func card(_ item: RankedTrip, stale: Bool, estimate: TripArrivalEstimate?) -> some View {
         let trip = item.trip
         let soonest = item.isBest
         return HStack(alignment: .center, spacing: TapsoSpace.sm) {
@@ -378,7 +394,17 @@ struct CatalogTripsContent: View {
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: TapsoSpace.xs)
-            arrival(arrivals[trip.id], stale: stale)
+            VStack(alignment: .trailing, spacing: 2) {
+                arrival(arrivals[trip.id], stale: stale)
+                if let estimate {
+                    // The provider's estimate: its own line and label, never the mint of an observed bus.
+                    Text(estimate.minutes.map { String(format: RideText.string("boardFirst.estimate.minutes"), $0) } ?? RideText.string("boardFirst.estimate.soon"))
+                        .font(.tapso(.caption, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(TapsoColor.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
             Image(systemName: "chevron.forward")
                 .font(.tapso(.footnote, .bold))
                 .foregroundStyle(TapsoColor.textTertiary)

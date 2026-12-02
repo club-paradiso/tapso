@@ -52,6 +52,13 @@ struct TapsoAPIClient: Sendable {
         return try await send(request, as: VehicleSnapshot.self).items.map(\.stopSequence)
     }
 
+    /// The provider's arrival estimates for one stop (`GET /v1/arrivals`). The request carries
+    /// the stop and city only. Each row is an estimate, never an observed bus (`ArrivalEstimate.swift`).
+    func arrivals(stopID: String, cityCode: String = TapsoAPIClient.jejuCityCode) async throws -> TransitAPIArrivalList {
+        let request = makeRequest(path: "/v1/arrivals", query: [("stopId", stopID), ("cityCode", cityCode)])
+        return try await send(request, as: TransitAPIArrivalList.self)
+    }
+
     private struct VehicleSnapshot: Decodable {
         let items: [Item]
         struct Item: Decodable { let stopSequence: Int? }

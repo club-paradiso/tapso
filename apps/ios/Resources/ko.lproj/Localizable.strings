@@ -510,6 +510,9 @@
 "boardFirst.trips.order.nearest" = "지금 버스가 가까이 있는 순서예요. 도착 시간순은 아니에요.";
 "boardFirst.trips.order.shortest" = "버스 위치를 아직 몰라서, 타고 가는 정거장 수가 적은 순서예요.";
 "boardFirst.trips.rideLength" = "내릴 곳까지 %d정거장";
+"boardFirst.estimate.minutes" = "예상 약 %ld분";
+"boardFirst.estimate.soon" = "예상 곧 도착";
+"boardFirst.estimate.note" = "‘예상’은 버스 정보를 제공하는 곳(국토교통부 TAGO)이 계산한 도착 시간이에요. 어느 버스인지, 언제 계산했는지는 알려 주지 않아 실제와 다를 수 있어요. 순서는 예상 시간이 아니라 버스 위치 기준이에요.";
 "boardFirst.transfer.title" = "갈아타서 가는 정류장";
 "boardFirst.transfer.rowDetail" = "한 번에 가는 버스가 없어요 · 한 번 갈아타요";
 "transfer.title" = "갈아타는 방법";

@@ -275,3 +275,20 @@ elsewhere.
 This replaces "multi-ride journeys or transfers" in the list of things the app deliberately
 does not do (`docs/CURRENT_STATE.md`).
 
+## 2026-12-02: The provider's arrival estimate is shown, as the provider's
+
+Owner decision (2026-12-02): show arrival times. TAPSO still computes none. The trip list now
+shows TAGO's own estimate for the boarding stop (`GET /v1/arrivals`, dataset 15098530) as
+"예상 약 N분", under the observed position.
+
+- It is drawn in its own grey line with the word 예상, never in the mint of an observed bus,
+  and a note says whose number it is and what it does not tell (which bus, when computed).
+- It belongs to a trip only by the trip's own variant (`routeId`). A route number is not enough.
+- It never orders the list, never marks a trip best, and never reaches the ride screen, the
+  Live Activity or an alert: the provider names no vehicle, so it cannot be about the bus a
+  rider confirmed.
+- It is dropped when the server's read is older than a stale position (90 s), above 90
+  minutes, or under any label other than `PROVIDER_ESTIMATE`.
+- Rejected: TAPSO's own prediction from distance and speed (no measured basis), and sorting by
+  the estimate (it would put an unverified number above an observation).
+

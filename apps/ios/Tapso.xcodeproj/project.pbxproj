@@ -107,6 +107,7 @@
 		DD8B76A8C23916333AAADCCE /* ReturnScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */; };
 		50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4C5726092DB208AA0B4021 /* TransferViews.swift */; };
 		3D39F0B87D31EB92F80DD570 /* TransferFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D878D843E613949A7D91003 /* TransferFlowTests.swift */; };
+		954AB5E2C649CD15198931A8 /* ArrivalEstimateFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B9340B9770C9898CDC6ACA /* ArrivalEstimateFlowTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -238,6 +239,7 @@
 		DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnScreenLayoutTests.swift; sourceTree = "<group>"; };
 		CB4C5726092DB208AA0B4021 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
 		5D878D843E613949A7D91003 /* TransferFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferFlowTests.swift; sourceTree = "<group>"; };
+		53B9340B9770C9898CDC6ACA /* ArrivalEstimateFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrivalEstimateFlowTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -279,6 +281,7 @@
 		062A2546A85E60F33E64530A /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				53B9340B9770C9898CDC6ACA /* ArrivalEstimateFlowTests.swift */,
 				5E327558E2B513FF963AD97E /* BrandTests.swift */,
 				249AFC02A3DC5CB4E2E074B0 /* DolLivenessTests.swift */,
 				BE2000063775934C20DB408B /* HomeLayoutTests.swift */,
@@ -716,6 +719,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				954AB5E2C649CD15198931A8 /* ArrivalEstimateFlowTests.swift in Sources */,
 				4DA1D1D973E57698519C31FC /* BrandTests.swift in Sources */,
 				0240EF3208A9B31BE5D78DA3 /* DolLivenessTests.swift in Sources */,
 				18663C4A2F8795B643DDD18D /* HomeLayoutTests.swift in Sources */,
