@@ -138,9 +138,46 @@ Non-goals, unchanged from `docs/DECISIONS.md` and `docs/PRD.md`: automatic bus s
 
 **PRs.** E1 U-06, U-12 (trip list), single-answer skips, snapshot filter, tap count.
 
+### F. A ride that does not flicker (added 2026-12-02, owner's device report)
+
+**Report.** With the Beta build on the owner's iPhone, "the signal keeps cutting out" during use. Which line was on screen is not recorded yet; no ride trace has been read (`UNVERIFIED` cause).
+
+**Today (code read).** No visible state had a threshold: one failed request of the offline class (`networkConnectionLost`, `cannotConnectToHost`: ordinary during a cell handover) set `ride.isOffline` at once (`TapsoAppModel.swift:2234`); a count was fresh for 30 s (`FreshnessPolicy.conservativeDefault`) against a 15 s cadence and a 20 s request timeout, so one slow or failed read read as "위치가 늦어요"; the vehicle check emptied its list on every failure, passing or not. On the server a confirmed bus missing from one snapshot answers `degraded` at once, by a deliberate test (`confirmedRideProgression.test.ts:192`).
+
+**Measure.** One dropped request on a usable network changes nothing on screen; two in a row, or the system reporting no path, says "연결 끊김". A count is never shown as current past 45 s, never as anything but stale past 120 s (unit tests on `RideConnectionPolicy`). On a device: the ride trace of one real ride, counting transitions into delayed and offline.
+
+**Decisions.**
+
+- `RideConnectionPolicy` in the core: a 45 s fresh window for a confirmed ride (two far cadences plus a retry, `ASSUMED`), offline only after two offline-class failures in a row or when `NWPathMonitor` reports no path, and a 30 s grace for the vehicle-check list after its last good read. The stale bound (120 s) and the Live Activity's stale date are unchanged, so silence still shows.
+- *Rejected for now:* a server grace for a confirmed bus missing from one snapshot. It was built and reverted the same day: it contradicts a test that states the present rule, changes the committed cross-language session fixtures, and how often a row goes missing on a real ride is not measured. It needs the trace first.
+- The rider web app (`apps/web/src/rider/core/rideController.ts:230`) has the same single-failure offline rule; it follows once the native rule has device evidence.
+
+**PR.** F1 `RideConnectionPolicy` and its use in the ride and the vehicle check.
+
+### G. Home and the last bus (added 2026-12-02, owner's request)
+
+**Request.** Register home once; be warned before the last bus home leaves, with a countdown.
+
+**Today.** No saved place exists. The "돌아갈 시간" countdown (`ReturnReminderClient`, `TapsoReturnAttributes`) is built but never starts in Jeju: its rows read TAGO's service hours, and TAGO publishes none for Jeju (`KNOWN_ISSUES.md`). The official timetables answer per route number and direction string, at the route's starting stop: 232 route numbers have a last departure in the table, 20 of them with a stated day type (the rest are `unknown` for "tonight", with the table's last time as a dated fact). No table can be joined to a catalog variant, and none gives a time at the rider's stop. The only local notification today is `StopNudgeController`'s immediate one.
+
+**Rider problem.** Out in the evening, the rider has to work out alone when the last bus home is.
+
+**Measure.** From a place and a saved home, the core returns, per direct route, the timetable's last departure with its kind and its limits stated, or says it cannot; a warning is scheduled only from a table that claims today. Unit tests over fixtures of each NightGuard status.
+
+**Decisions.**
+
+- *Home is one saved stop place, kept on the phone only* (owner decision, 2026-12-02, by this request). It is a place the rider typed, not a tracked location; nothing is sent to the server. Recorded in `DECISIONS.md` with the PR.
+- *Where the rider is comes from the rider or the ride*, never from tracking: the stop they just got off at, a stop they pick, or one "내 근처" sample.
+- *The time is the timetable's last departure from the route's starting stop, and the screen says so.* The warning is therefore early by an unknown travel time from the origin to the rider's stop, which is the safe direction to be wrong in only if the rider reads it as "be at the stop by then at the latest, earlier is unknown"; the copy says "시간표상 막차 HH:MM 기점 출발" and never "막차가 HH:MM에 와요". Where a route number has several directions that cannot be told apart for this trip, the earliest last departure among them is used.
+- *A warning needs a table that claims today.* `unknown` and `uncertain` rows show the table's time as a dated fact and schedule nothing.
+- *Countdown* reuses the return Live Activity (5 min to 8 h window, unchanged); *warning* is a local notification at a lead the rider chooses (default 30 min, `ASSUMED`), scheduled on the phone, cancelled when the rider starts a ride home.
+- *Rejected:* geofencing home to guess the rider is out (background location for a convenience); estimating the bus's time at the rider's stop from stop counts (an invented time).
+
+**PRs.** G1 core: `HomeReturn` (saved home, direct routes home, last-departure advice from NightGuard answers), tests first. G2 app: home registration, the "집으로 막차" card, notification and countdown.
+
 ## 4. Order of work
 
-Docs (this plan, the `DECISIONS.md` wording) → B1 → A1 → C1 → D1 → E1 → A2 → B2 → D2 → C2. Core-only changes first, because they are verified by `swift test` without spending a full iOS test run; disk is the constraint on this machine (11 GB free at start).
+Docs (this plan, the `DECISIONS.md` wording) → B1 → F1 → B2 → G1 → G2 → A1 → C1 → D1 → E1 → A2 → D2 → C2. F and G moved ahead of the rest on 2026-12-02: they are what the owner met on a device. Core-only changes first, because they are verified by `swift test` without spending a full iOS test run; disk is the constraint on this machine (11 GB free at start).
 
 ## 5. Owner decisions (nothing below is done without one)
 
@@ -158,4 +195,6 @@ Docs (this plan, the `DECISIONS.md` wording) → B1 → A1 → C1 → D1 → E1 
 
 - 2026-12-01: plan written from a code read of `abf2fee`. Baseline tap count: destination first 5 taps + typing, 5 screens; ride again 2 taps. Nothing built yet.
 
-Exact next action: B1, tests for `TripRanking` in `packages/transit-core/Tests/TapsoTransitTests`.
+- 2026-12-02: B1 `TripRanking` written test-first (branch `feat/trip-ranking`; `swift test` 390 passed). Owner's device report added strands F and G. F1 written (branch `fix/ride-signal-grace`); a server-side grace was tried and reverted (see F).
+
+Exact next action: finish F1's iOS test run, then B2 (the trip list reads `TripRanking`).
