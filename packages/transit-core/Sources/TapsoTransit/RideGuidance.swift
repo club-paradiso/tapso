@@ -202,6 +202,16 @@ public struct RideGuidance: Hashable, Sendable {
 
     /// The one reliability word this moment carries (`RideTrust`).
     public var trust: RideTrust { RideGuidancePolicy.trust(for: moment, estimated: isEstimated) }
+
+    /// The one count every surface draws, or `nil` when the moment withholds it
+    /// (or the count is unknown). No surface adds "~" or dims on its own: an
+    /// estimate that one surface marks and another does not reads as two answers
+    /// (UX audit U-03).
+    public func countDisplay(remaining: Int) -> RideCountDisplay? {
+        guard count != .hidden, remaining >= 0 else { return nil }
+        let kind: RideCountDisplay.Kind = count == .lastKnown ? .lastKnown : (isEstimated ? .estimated : .live)
+        return RideCountDisplay(value: displayedCount(remaining: remaining), kind: kind, isWaiting: isWaiting)
+    }
 }
 
 /// Whether a remaining-stop count is current, a last-known value, or withheld.
@@ -491,4 +501,26 @@ public extension RideSignal {
             isOffline: isOffline
         )
     }
+}
+
+/// A count as it is drawn: the number, how well it is known, and what it counts.
+public struct RideCountDisplay: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        /// Read from the provider on fresh data.
+        case live
+        /// Predicted between reads (hybrid position). Drawn "~N", never at full strength.
+        case estimated
+        /// The last value before the data aged or the connection dropped. Dimmed and labelled.
+        case lastKnown
+    }
+
+    public let value: Int
+    public let kind: Kind
+    /// Counts the bus's stops to the boarding stop, not the rider's to the destination.
+    public let isWaiting: Bool
+
+    /// "~4" for an estimate, "4" otherwise.
+    public var text: String { (kind == .estimated ? "~" : "") + String(value) }
+    /// Anything but a live count is drawn below full strength.
+    public var isMuted: Bool { kind != .live }
 }

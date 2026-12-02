@@ -216,6 +216,29 @@ final class SnapshotEvidenceTests: XCTestCase {
             try render(in: directory, AnyView(IslandMinimalMock(attributes: attributes, state: state, isStale: isStale)), name: "di-minimal-\(name)", width: 60, scheme: .dark, background: .white)
             try render(in: directory, AnyView(IslandExpandedMock(attributes: attributes, state: state, isStale: isStale)), name: "di-expanded-\(name)", width: 380, scheme: .dark, background: .white)
         }
+        // Large text and the states the board lacked (V5 D2): the Lock Screen at AX5 drops what does
+        // not fit inside the system's 160 points instead of being cut; waiting and an estimate are
+        // drawn on the Lock Screen too. The surface draws its own basalt, so light and dark match.
+        let extra: [(String, TapsoActivityAttributes.ContentState)] = [
+            ("waiting", state(.active, 11)),
+            ("estimated", state(.active, 6, estimated: true)),
+        ]
+        for (name, state) in extra {
+            try render(in: directory,
+                AnyView(LockScreenRideView(attributes: attributes, state: state, drawsBackground: true)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))),
+                name: "la-lockscreen-\(name)", width: 370, scheme: .dark, background: .black
+            )
+        }
+        for (name, state, isStale) in states + extra.map({ ($0.0, $0.1, false) }) where ["riding", "prepare", "next-stop", "delayed", "offline", "waiting", "estimated"].contains(name) {
+            for scheme in [ColorScheme.dark, .light] {
+                try render(in: directory,
+                    AnyView(LockScreenRideView(attributes: attributes, state: state, isStale: isStale, drawsBackground: true)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))),
+                    name: "la-lockscreen-\(name)-ax5-\(scheme == .light ? "light" : "dark")", width: 370, scheme: scheme, typeSize: .accessibility5, background: .black
+                )
+            }
+        }
         // V3 coexistence evidence: the minimal circle at every count the gate names, and beside a
         // Now Playing mock (music owns the compact pair; TAPSO is the circle on its right).
         for (name, state) in [
