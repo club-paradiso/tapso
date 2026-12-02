@@ -197,4 +197,26 @@ Docs (this plan, the `DECISIONS.md` wording) → B1 → F1 → B2 → G1 → G2 
 
 - 2026-12-02: B1 `TripRanking` written test-first (branch `feat/trip-ranking`; `swift test` 390 passed). Owner's device report added strands F and G. F1 written (branch `fix/ride-signal-grace`); a server-side grace was tried and reverted (see F).
 
-Exact next action: finish F1's iOS test run, then B2 (the trip list reads `TripRanking`).
+- 2026-12-02 (later): pull requests opened, all draft, each on its own branch from `main`:
+
+  | PR | Strand | What | Local evidence |
+  |---|---|---|---|
+  | #234 | F1 | `RideConnectionPolicy` | core 386, iOS 141 (3 skipped) |
+  | #235 | B1 + B2 | `TripRanking`; the trip list says its order | core 390, iOS 141, web 260 |
+  | #236 | G1 + G2 | `HomeReturn`; home row, last-bus card, warning, countdown | core 391, iOS 147, snapshots |
+  | #237 | A1 | `StopNameRomanizer`, `StopFacilityGlossary`, `latinSearch` | core 390, iOS 141 |
+  | #238 | C1 | position-first card, stable order, `stopsPast`, retry gaps, ride-again feedback | core 389, iOS 141, web 260, snapshot |
+  | #239 | D1 | `RideCountDisplay` on every surface; return countdown language | core 388, iOS 143, snapshots |
+  | #240 | A2 | Vision languages by rider language; "직선거리" on walk lines | core 384, iOS 141, web 260 |
+
+  The branches overlap in `TapsoAppModel.swift`, `BoardingFirstViews.swift` and the string tables: #234, #235 and #236 merged cleanly together (the device build of 2026-12-02); the others have not been merged with them.
+
+- Device, 2026-12-02: a Beta build of #234 + #235 + #236 (local branch `device/v5-combined`, not pushed) installed and launched on the owner's iPhone 15. No ride yet (`UNVERIFIED`).
+
+- Not done, with the reason:
+  - **E1.** The snapshot size filter was not broken (it renders `10-check-proposed` at three sizes); the audit claim was wrong. Skipping a single-answer step was dropped: exactly one boarding place is rare, and skipping the trip list would hide bus positions and the last-bus card. U-06 (`LastBus.minutes` at 24:xx) reads TAGO service hours, which Jeju does not have, so it changes nothing a rider sees. Tap counts are unchanged: 5 taps and typing destination-first, 2 for ride again. U-12's catalog work in `body` remains.
+  - **D2.** Type scaling on the Live Activity (U-10) and the ko/en, default/AX5, light/dark snapshot matrix. Needs Apple's ActivityKit layout limits read first.
+  - **C2.** Issue #74. Needs the private raw streams through the `matcher-evidence` workflow; nothing was run.
+  - The compact pill for a delayed ride still withholds the count while the Lock Screen and the minimal show it dimmed.
+
+Exact next action: the owner rides once with the combined build and reports which line appears when the signal drops; then D2.
