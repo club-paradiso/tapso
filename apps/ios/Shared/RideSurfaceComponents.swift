@@ -50,9 +50,12 @@ struct CitrusDot: View {
 
 /// 돌이, TAPSO's basalt companion. A small supporting mark whose expression
 /// follows the ride; it never carries information on its own. Decorative.
-/// Figma: `돌이 / V3` (`287:35`, page `05C`). A pebble that sits on its flat
-/// side, one sheen and three faint pores for basalt, a tangerine hair pin, and
-/// a face of eyes and cheeks. The rim takes the moment's colour.
+/// Figma: `돌이 / V3` (`287:35`, page `05C`), redrawn in code as V4 (2026-12-02,
+/// owner request: "더 귀엽게"; the Figma component still shows V3). A round
+/// pebble that sits on its flat side, one sheen and three faint pores for
+/// basalt, a tangerine hair pin, and a face drawn low and wide: eyes below the
+/// middle and far apart, cheeks under them, and a small mouth that changes with
+/// the moment. The rim takes the moment's colour.
 ///
 /// In the app 돌이 is alive (`animated`): it blinks, glances while checking,
 /// peeks now and then while the rider rests, and hops on arrival. Live
@@ -123,7 +126,9 @@ struct DolBuddy: View {
                     .fill(.white.opacity(0.10))
             }
             face(motion)
-                .scaleEffect(x: 1, y: motion.openness, anchor: UnitPoint(x: 0.5, y: 37.5 / 72))
+                .scaleEffect(x: 1, y: motion.openness, anchor: UnitPoint(x: 0.5, y: DolFace.eyeLine / 72))
+            // The mouth is outside the blink: only the eyes close.
+            mouth
             tangerinePin
         }
         .scaleEffect(x: 1, y: motion.breath, anchor: UnitPoint(x: 0.5, y: 62 / 72))
@@ -142,7 +147,9 @@ struct DolBuddy: View {
             case .checking:
                 eyes(gaze: CGPoint(x: motion.glance, y: -0.5))
             case .riding:
-                if motion.peeking {
+                // On the island 돌이 is walking the road, so it is awake; three curves
+                // (two shut eyes and a mouth) also blur into one squiggle under 26 pt.
+                if motion.peeking || size < 26 {
                     eyes(gaze: .zero)
                 } else {
                     DolShape(kind: .arcs(DolFace.resting)).stroke(.white, style: eyeStroke)
@@ -152,7 +159,7 @@ struct DolBuddy: View {
                 eyes(gaze: CGPoint(x: 2.2, y: 0))
                 cheeks
             case .nextStop, .passedDestination:
-                eyes(gaze: CGPoint(x: -0.8, y: -1.4), radius: 8, pupil: 3.2)
+                eyes(gaze: CGPoint(x: -0.8, y: -1.4), radius: 8.4, pupil: 3.4)
             case .arrived, .ended:
                 DolShape(kind: .arcs(DolFace.smiling)).stroke(.white, style: eyeStroke)
                 cheeks
@@ -166,10 +173,10 @@ struct DolBuddy: View {
     /// Under 26 pt the pupil and glint are under a point and muddy the eye, so
     /// the island draws white eyes only.
     @ViewBuilder
-    private func eyes(gaze: CGPoint, radius: CGFloat = 7, pupil: CGFloat = 3.7) -> some View {
+    private func eyes(gaze: CGPoint, radius: CGFloat = 7.4, pupil: CGFloat = 4.3) -> some View {
         let eyes = DolFace.eyes(gaze: gaze, radius: radius, pupil: pupil)
         if size < 26 {
-            DolShape(kind: .circles(DolFace.eyes(gaze: .zero, radius: 5.2, pupil: 0).whites)).fill(.white)
+            DolShape(kind: .circles(DolFace.eyes(gaze: .zero, radius: 5.6, pupil: 0).whites)).fill(.white)
         } else {
             DolShape(kind: .circles(eyes.whites)).fill(.white)
             DolShape(kind: .circles(eyes.pupils)).fill(TapsoColor.basalt)
@@ -193,12 +200,36 @@ struct DolBuddy: View {
         }
     }
 
-    /// Coral cheeks on the calm moments; off in alerts and uncertainty, and
-    /// under 22 pt, where they are under a point.
+    /// Coral cheeks on the calm moments; off in alerts and uncertainty. They are
+    /// wide enough (10 units) to stay over a point down to the island's 16 pt.
     @ViewBuilder
     private var cheeks: some View {
-        if size >= 22 {
+        if size >= 16 {
             DolShape(kind: .ellipses(DolFace.blush)).fill(TapsoColor.dolCheek)
+        }
+    }
+
+    /// A small mouth under the eyes: a smile on the calm moments, a round "oh" when
+    /// the stop is next, a wide smile on arrival, a flat line over data that is not
+    /// current. Checking has none: 돌이 is looking, not reacting. Under 26 pt the
+    /// drawing is the plainer `mini` set, and the flat line (under a point) is left out.
+    @ViewBuilder
+    private var mouth: some View {
+        let small = size < 26
+        let stroke = StrokeStyle(lineWidth: max(0.9, (small ? 3.8 : 2.8) * unit), lineCap: .round)
+        switch expression {
+        case .awake, .ride(.riding), .ride(.prepare):
+            DolShape(kind: .arcs([small ? DolFace.miniSmile : DolFace.smile])).stroke(.white, style: stroke)
+        case .ride(.nextStop), .ride(.passedDestination):
+            DolShape(kind: .circles([small ? DolFace.miniGasp : DolFace.gasp])).fill(.white)
+        case .ride(.arrived), .ride(.ended):
+            DolShape(kind: .arcs([small ? DolFace.miniSmile : DolFace.cheer])).stroke(.white, style: stroke)
+        case .ride(.delayed), .ride(.vehicleLost), .ride(.offline):
+            if !small {
+                DolShape(kind: .bars([DolFace.flat])).fill(.white.opacity(0.9))
+            }
+        case .ride(.checking):
+            EmptyView()
         }
     }
 }
@@ -346,24 +377,36 @@ private enum DolFace {
     struct Arc: Sendable { let x0, x1, y, cx, cy: CGFloat }
     struct Box: Sendable { let x, y, width, height: CGFloat }
 
-    static let pores = [Dot(x: 46, y: 55.5, r: 1.3), Dot(x: 52.5, y: 57, r: 0.95), Dot(x: 41, y: 58.2, r: 0.8)]
-    /// Eye centres: close together, a little above the middle of the face.
-    static let eyeCentres = [CGPoint(x: 29, y: 37.5), CGPoint(x: 45, y: 37.5)]
-    static let resting = [Arc(x0: 23, x1: 35, y: 37.5, cx: 29, cy: 43.5), Arc(x0: 39, x1: 51, y: 37.5, cx: 45, cy: 43.5)]
-    static let smiling = [Arc(x0: 23, x1: 35, y: 40.5, cx: 29, cy: 31.5), Arc(x0: 39, x1: 51, y: 40.5, cx: 45, cy: 31.5)]
-    static let blush = [Box(x: 13.2, y: 43.2, width: 7.6, height: 4.6), Box(x: 53.2, y: 43.2, width: 7.6, height: 4.6)]
+    static let pores = [Dot(x: 44, y: 56, r: 1.3), Dot(x: 50, y: 54.5, r: 0.95), Dot(x: 39.5, y: 58, r: 0.8)]
+    /// The eyes' height on the artboard: below the middle of the pebble (37), which is
+    /// most of what makes a face read as young.
+    static let eyeLine: CGFloat = 40
+    /// Eye centres: low and 20 units apart (V3 was 16 apart at 37.5).
+    static let eyeCentres = [CGPoint(x: 26, y: eyeLine), CGPoint(x: 46, y: eyeLine)]
+    static let resting = [Arc(x0: 20, x1: 32, y: 39.5, cx: 26, cy: 45.5), Arc(x0: 40, x1: 52, y: 39.5, cx: 46, cy: 45.5)]
+    static let smiling = [Arc(x0: 20, x1: 32, y: 43, cx: 26, cy: 34), Arc(x0: 40, x1: 52, y: 43, cx: 46, cy: 34)]
+    static let blush = [Box(x: 9.5, y: 45.5, width: 10, height: 6), Box(x: 52.5, y: 45.5, width: 10, height: 6)]
     static let pin = Dot(x: 55, y: 16, r: 6.4)
     static let pinGlint = Dot(x: 53.2, y: 14.2, r: 1.5)
     static let stem = Box(x: 54.2, y: 8.4, width: 1.6, height: 2.6)
     /// The leaf green of `CitrusDot`.
     static let leafGreen = Color(hex: 0x33BD6E)
-    static let squinting = [Box(x: 24, y: 35.8, width: 10, height: 3.4), Box(x: 40, y: 35.8, width: 10, height: 3.4)]
+    static let squinting = [Box(x: 21, y: 38.3, width: 10, height: 3.4), Box(x: 41, y: 38.3, width: 10, height: 3.4)]
+    /// Mouths, centred between the eyes.
+    static let smile = Arc(x0: 32.2, x1: 39.8, y: 47, cx: 36, cy: 51.6)
+    static let cheer = Arc(x0: 30, x1: 42, y: 46.5, cx: 36, cy: 56)
+    static let gasp = Dot(x: 36, y: 49.5, r: 2.5)
+    static let flat = Box(x: 32.5, y: 47.4, width: 7, height: 2.4)
+    /// The same mouths for the island's 16–24 pt, wide enough to stay over a point.
+    static let miniSmile = Arc(x0: 30.5, x1: 41.5, y: 47, cx: 36, cy: 54)
+    static let miniGasp = Dot(x: 36, y: 50, r: 3.4)
     /// The rail marker's face: larger, plainer eyes and pin that survive 16 pt.
-    static let markerEyes = [Dot(x: 27, y: 38, r: 7), Dot(x: 46, y: 38, r: 7)]
-    static let markerSquint = [Box(x: 19, y: 35, width: 15, height: 6), Box(x: 39, y: 35, width: 15, height: 6)]
+    static let markerEyes = [Dot(x: 25, y: 39, r: 6.8), Dot(x: 47, y: 39, r: 6.8)]
+    static let markerSquint = [Box(x: 17, y: 36.5, width: 15, height: 6), Box(x: 40, y: 36.5, width: 15, height: 6)]
     static let markerPin = Dot(x: 56, y: 15, r: 8.5)
     /// A simple smile survives the small rail size; unavailable data stays neutral.
-    static let markerSmile = [Arc(x0: 30, x1: 43, y: 48, cx: 36.5, cy: 55)]
+    static let markerSmile = [Arc(x0: 30.5, x1: 41.5, y: 48, cx: 36, cy: 55)]
+    static let markerBlush = [Box(x: 7.5, y: 45, width: 11, height: 6.5), Box(x: 53.5, y: 45, width: 11, height: 6.5)]
 
     /// Whites, pupils and glints for a gaze (artboard units from a pupil that
     /// sits slightly down and in, looking at the rider).
@@ -393,12 +436,13 @@ private struct DolShape: Shape {
         var path = Path()
         switch kind {
         case .body:
-            path.move(to: CGPoint(x: 30, y: 14))
-            path.addCurve(to: CGPoint(x: 66, y: 30), control1: CGPoint(x: 44, y: 11), control2: CGPoint(x: 60, y: 15))
-            path.addCurve(to: CGPoint(x: 48, y: 61), control1: CGPoint(x: 71, y: 43), control2: CGPoint(x: 66, y: 58))
-            path.addCurve(to: CGPoint(x: 8, y: 52), control1: CGPoint(x: 34, y: 63), control2: CGPoint(x: 16, y: 62))
-            path.addCurve(to: CGPoint(x: 12, y: 23), control1: CGPoint(x: 2, y: 44), control2: CGPoint(x: 4, y: 31))
-            path.addCurve(to: CGPoint(x: 30, y: 14), control1: CGPoint(x: 17, y: 18), control2: CGPoint(x: 23, y: 15))
+            // A dome on a flat base, 60 wide and 50 tall, its crown a little left of
+            // centre so it stays a pebble and not a circle.
+            path.move(to: CGPoint(x: 34, y: 12))
+            path.addCurve(to: CGPoint(x: 66, y: 39), control1: CGPoint(x: 50, y: 11), control2: CGPoint(x: 66, y: 22))
+            path.addCurve(to: CGPoint(x: 37, y: 62), control1: CGPoint(x: 66, y: 54), control2: CGPoint(x: 54, y: 62))
+            path.addCurve(to: CGPoint(x: 6, y: 40), control1: CGPoint(x: 19, y: 62), control2: CGPoint(x: 6, y: 55))
+            path.addCurve(to: CGPoint(x: 34, y: 12), control1: CGPoint(x: 6, y: 24), control2: CGPoint(x: 18, y: 13))
             path.closeSubpath()
         case .sheen:
             path.move(to: CGPoint(x: 14, y: 29))
@@ -548,10 +592,58 @@ struct JourneyRail: View {
     }
 }
 
+/// The compact island's ride: 돌이 walking a short road to the tangerine destination.
+///
+/// The compact leading region is about 50 pt wide, too short for `JourneyRail`'s beads
+/// and waiting zone, so this draws only what still reads there: a road, the part
+/// already travelled in the moment's colour, the destination, and 돌이 where the
+/// evidence puts the bus (`JourneyRail.progress`). As on the rail, nothing moves
+/// 돌이 between answers. How a new position arrives is the system's: Apple's
+/// ActivityKit documentation says a Live Activity "ignores any animation modifiers"
+/// and "uses the system's animation timing instead", so this view sets none.
+struct DolIslandRide: View {
+    /// 0 at boarding, 1 at the destination.
+    let progress: Double
+    let moment: RideMoment
+    var width: CGFloat = 48
+    var dol: CGFloat = 18
+
+    static let road: CGFloat = 2.5
+    static let destination: CGFloat = 7
+
+    /// 돌이's left edge for a progress, so tests can hold the geometry to account.
+    static func offset(progress: Double, width: CGFloat, dol: CGFloat) -> CGFloat {
+        let travel = max(0, width - dol - destination / 2)
+        return travel * CGFloat(min(max(progress, 0), 1))
+    }
+
+    var body: some View {
+        let role = RideGuidancePolicy.colorRole(for: moment)
+        let x = Self.offset(progress: progress, width: width, dol: dol)
+        // 돌이's flat base is at 62/72 of its height: the road runs just under it.
+        let roadY = dol * 62 / 72 - Self.road / 2
+        ZStack(alignment: .topLeading) {
+            Capsule().fill(.white.opacity(0.22))
+                .frame(width: width - Self.destination / 2, height: Self.road)
+                .offset(y: roadY)
+            Capsule().fill(TapsoColor.journey(role))
+                .frame(width: x + dol / 2, height: Self.road)
+                .offset(y: roadY)
+            CitrusDot(size: Self.destination)
+                .offset(x: width - Self.destination, y: roadY + Self.road / 2 - Self.destination / 2)
+            DolBuddy(moment: moment, size: dol)
+                .dolPoseTransition(moment)
+                .offset(x: x)
+        }
+        .frame(width: width, height: dol, alignment: .topLeading)
+        .accessibilityHidden(true)
+    }
+}
+
 /// 돌이 reduced to a rail marker (16–18 pt): the basalt pebble, a rim in the
-/// moment's colour, two bold eyes and the tangerine pin. The sheen, pores and
-/// cheeks of `DolBuddy` are under a point at this size and are left out rather
-/// than shrunk into noise. A small smile appears for reliable states; uncertain
+/// moment's colour, two bold eyes and the tangerine pin. The sheen and pores of
+/// `DolBuddy` are under a point at this size and are left out rather than shrunk
+/// into noise. A small smile and cheeks appear for reliable states; uncertain
 /// data stays neutral, with squinting for degraded data.
 struct DolRailMarker: View {
     let size: CGFloat
@@ -575,6 +667,7 @@ struct DolRailMarker: View {
             if role != .journeyDegraded && role != .journeyChecking {
                 DolShape(kind: .arcs(DolFace.markerSmile))
                     .stroke(.white, style: StrokeStyle(lineWidth: 3.8 * unit, lineCap: .round))
+                DolShape(kind: .ellipses(DolFace.markerBlush)).fill(TapsoColor.dolCheek)
             }
             DolShape(kind: .circles([DolFace.markerPin])).fill(TapsoColor.tangerine)
         }

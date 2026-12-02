@@ -234,16 +234,32 @@ struct IslandCompactLeading: View {
 
     private var guidance: RideGuidance { guidanceAccountingForStaleness(state, isStale: isStale, rideLength: attributes.totalStops) }
 
+    /// Aboard with a count the rider can see: 돌이 walks the road. Waiting, checking, lost
+    /// and offline keep 돌이 beside the route number, which is how the rider spots the bus
+    /// and all that is known then. Arrival puts 돌이 at the destination.
+    static func ridePosition(_ guidance: RideGuidance, remaining: Int, total: Int) -> Double? {
+        if guidance.moment == .arrived { return 1 }
+        guard [.riding, .prepare, .nextStop, .delayed].contains(guidance.moment),
+              !guidance.isWaiting, guidance.count != .hidden, remaining >= 0 else { return nil }
+        return JourneyRail.progress(remaining: remaining, total: total)
+    }
+
     var body: some View {
-        HStack(spacing: 4) {
-            DolBuddy(moment: guidance.moment, size: 18)
-                .dolPoseTransition(guidance.moment)
-            Text(verbatim: attributes.routeNumber)
-                .font(.caption.weight(.heavy))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(TapsoColor.journey(guidance.colorRole))
+        Group {
+            if let position = Self.ridePosition(guidance, remaining: state.remainingStops, total: attributes.totalStops) {
+                DolIslandRide(progress: position, moment: guidance.moment)
+            } else {
+                HStack(spacing: 4) {
+                    DolBuddy(moment: guidance.moment, size: 18)
+                        .dolPoseTransition(guidance.moment)
+                    Text(verbatim: attributes.routeNumber)
+                        .font(.caption.weight(.heavy))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(TapsoColor.journey(guidance.colorRole))
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: RideText.string("a11y.route", language: attributes.language), attributes.routeNumber)))
