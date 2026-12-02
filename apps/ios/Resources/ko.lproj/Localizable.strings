@@ -512,7 +512,15 @@
 "boardFirst.trips.order.nearest" = "지금 버스가 가까이 있는 순서예요. 도착 시간순은 아니에요.";
 "boardFirst.trips.order.shortest" = "버스 위치를 아직 몰라서, 타고 가는 정거장 수가 적은 순서예요.";
 "boardFirst.trips.rideLength" = "내릴 곳까지 %d정거장";
-"boardFirst.trips.note" = "버스 위치는 탑서가 읽은 시각 기준이며, 화면을 보는 동안 1분마다 다시 읽어요. 순서는 버스가 내 정류장까지 남은 거리 기준이라 도착 시간과는 다를 수 있어요. 고른 다음 탈 버스를 한 번 더 확인해요.";
+"boardFirst.trips.shortestRoad" = "가는 길 가장 짧음";
+"boardFirst.trips.order.shortestRoad" = "버스 위치를 아직 몰라서, 타고 가는 길이 짧은 순서예요.";
+"boardFirst.trips.rideLengthRoad" = "내릴 곳까지 %1$d정거장 · 약 %2$@";
+"boardFirst.trips.walk" = "타는 곳까지 걸어서 약 %1$ld분 · 직선거리 약 %2$ldm";
+"boardFirst.nearby.detail" = "걸어서 약 %1$ld분 · 직선거리 약 %2$ldm";
+"distance.about" = "약 %@";
+"distance.m" = "%ldm";
+"distance.km" = "%@km";
+"boardFirst.trips.note" = "버스 위치는 탑서가 읽은 시각 기준이며, 화면을 보는 동안 1분마다 다시 읽어요. 순서는 버스가 내 정류장까지 남은 거리 기준이라 도착 시간과는 다를 수 있어요. 고른 다음 탈 버스를 한 번 더 확인해요. 거리는 정류장 사이를 직선으로 이어 더한 값이라 실제 길보다 조금 짧아요.";
 "boardFirst.arrival.loading" = "버스 위치 확인 중";
 "boardFirst.arrival.atStop" = "정류장 근처";
 "boardFirst.arrival.stopsAway" = "정거장 전";

@@ -513,7 +513,15 @@
 "boardFirst.trips.order.nearest" = "按目前公交车离您车站的远近排序，并非到达时间顺序。";
 "boardFirst.trips.order.shortest" = "尚不清楚公交车位置，因此按乘坐站数从少到多排序。";
 "boardFirst.trips.rideLength" = "距下车站%d站";
-"boardFirst.trips.note" = "公交车位置以 TAPSO 读取时为准，查看期间每分钟重新读取一次。公交车按到您车站的剩余距离排序，这与到达时间不同。选择后，您还需再确认一次公交车。";
+"boardFirst.trips.shortestRoad" = "路程最短";
+"boardFirst.trips.order.shortestRoad" = "尚不清楚公交车位置，因此按乘车路程从短到长排序。";
+"boardFirst.trips.rideLengthRoad" = "距下车站%1$d站 · 约%2$@";
+"boardFirst.trips.walk" = "步行到上车站约%1$ld分钟 · 直线距离约%2$ld米";
+"boardFirst.nearby.detail" = "步行约%1$ld分钟 · 直线距离约%2$ld米";
+"distance.about" = "约%@";
+"distance.m" = "%ld米";
+"distance.km" = "%@公里";
+"boardFirst.trips.note" = "公交车位置以 TAPSO 读取时为准，查看期间每分钟重新读取一次。公交车按到您车站的剩余距离排序，这与到达时间不同。选择后，您还需再确认一次公交车。距离是各站之间直线相加的结果，比实际道路略短。";
 "boardFirst.arrival.loading" = "正在查找公交车";
 "boardFirst.arrival.atStop" = "在车站附近";
 "boardFirst.arrival.stopsAway" = "站外";

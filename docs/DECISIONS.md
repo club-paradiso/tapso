@@ -273,3 +273,17 @@ point is off the line), and the app places the marker by it.
   and within one stop it never goes back.
 - Rejected: advancing the marker by elapsed time (an invented position), and using the share
   to say "arriving" before the provider reports the stop (the point's age is unknown).
+
+## 2026-12-02: "Shortest" is the least road, not the fewest stops
+
+The trip list called the trip with the fewest stops shortest. Stops do not compare across
+routes (an express's 5 stops can be 20 km), so the claim could point at the longer ride. When
+every trip on a list has a road length (stop to stop along its own route, from the catalog's
+coordinates) shortest is the least of those, trips within 100 m count as the same length, and
+the row says both: "내릴 곳까지 12정거장 · 약 5.4km". If any trip has an unlocated stop the whole
+list falls back to stops and says so. The bus's distance from the boarding stop, which the
+order was already by, is now printed under "N정거장 전". After "내 근처" the walk to the stop is
+stated as a straight-line estimate. None of these is a time, and the screen says the lengths
+are a little under the road's.
+
+

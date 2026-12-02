@@ -335,6 +335,10 @@ final class TapsoAppModel {
     private(set) var catalogBoarding: CatalogDestination?
     /// "내 근처" on the boarding screen.
     private(set) var nearbyBoarding: NearbyBoarding = .idle
+    /// Straight-line metres from the last "내 근처" fix to each listed boarding place, by
+    /// name. In memory only, for this screen and the trip list after it; the fix itself is
+    /// not kept. Cleared with `nearbyBoarding`.
+    private(set) var nearbyWalkMeters: [String: Int] = [:]
     /// Trip id → where its nearest bus is.
     private(set) var tripArrivals: [String: TripArrival] = [:]
     /// When the last trips-screen read finished (phone clock). Positions are only as
@@ -904,6 +908,7 @@ final class TapsoAppModel {
     func chooseCatalogPlace(_ place: DestinationPlace) {
         guard let index = catalogIndex, !index.boardingPlaces(toward: place).isEmpty else { return }
         nearbyBoarding = .idle
+        nearbyWalkMeters = [:]
         path.append(.catalogBoarding(placeName: place.name))
     }
 
@@ -975,7 +980,18 @@ final class TapsoAppModel {
             return
         }
         let places = boardingPlaces(towardPlaceNamed: name)
-        nearbyBoarding = .found(DestinationSearchIndex.nearest(places, latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude))
+        let found = DestinationSearchIndex.nearest(places, latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude)
+        nearbyWalkMeters = Dictionary(uniqueKeysWithValues: found.compactMap { place in
+            DestinationSearchIndex.straightLineMeters(to: place, latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude)
+                .map { (place.name, Int($0.rounded())) }
+        })
+        nearbyBoarding = .found(found)
+    }
+
+    /// Metres each trip rides along its own route, by trip ID; a trip with an unlocated stop is left out.
+    func rideMeters(_ trips: [TripOption]) -> [String: Int] {
+        guard let index = catalogIndex else { return [:] }
+        return Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } })
     }
 
     /// `/v1/vehicles` reads per trips screen: at least one per route number, never
