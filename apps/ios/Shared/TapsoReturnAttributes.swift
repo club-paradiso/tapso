@@ -35,6 +35,9 @@ public struct TapsoReturnAttributes: ActivityAttributes, Sendable {
     public let beAtStopByText: String
     /// `HH:MM`, the published last departure from the starting stop (기점).
     public let lastDeparture: String
+    /// The journey language (`JourneyLanguage.rawValue`) when the countdown started, so the Lock
+    /// Screen speaks the app's language and not the extension's. Optional so older activities decode.
+    public let language: String?
 
     public init(
         routeID: String,
@@ -42,7 +45,8 @@ public struct TapsoReturnAttributes: ActivityAttributes, Sendable {
         startStopName: String,
         endStopName: String,
         beAtStopByText: String,
-        lastDeparture: String
+        lastDeparture: String,
+        language: String? = nil
     ) {
         self.routeID = routeID
         self.routeNumber = routeNumber
@@ -50,5 +54,6 @@ public struct TapsoReturnAttributes: ActivityAttributes, Sendable {
         self.endStopName = endStopName
         self.beAtStopByText = beAtStopByText
         self.lastDeparture = lastDeparture
+        self.language = language
     }
 }

@@ -8,25 +8,32 @@ struct TapsoReturnActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TapsoReturnAttributes.self) { context in
             ReturnLockScreenView(attributes: context.attributes, state: context.state, isStale: context.isStale)
+                .returnLocale(context.attributes)
                 .activityBackgroundTint(ReturnSurfacePalette.background)
                 .activitySystemActionForegroundColor(ReturnSurfacePalette.primary)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     ReturnIslandExpandedLeading(attributes: context.attributes, isStale: context.isStale)
+                        .returnLocale(context.attributes)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ReturnIslandExpandedTrailing(state: context.state, isStale: context.isStale)
+                        .returnLocale(context.attributes)
                 }
                 DynamicIslandExpandedRegion(.bottom, priority: 1) {
                     ReturnIslandExpandedBottom(attributes: context.attributes, isStale: context.isStale)
+                        .returnLocale(context.attributes)
                 }
             } compactLeading: {
                 ReturnIslandCompactLeading(attributes: context.attributes, isStale: context.isStale)
+                    .returnLocale(context.attributes)
             } compactTrailing: {
                 ReturnIslandCompactTrailing(state: context.state, isStale: context.isStale)
+                    .returnLocale(context.attributes)
             } minimal: {
                 ReturnIslandMinimal(isStale: context.isStale)
+                    .returnLocale(context.attributes)
             }
             .keylineTint(ReturnSurfacePalette.accent(isLate: context.isStale))
             .widgetURL(URL(string: "tapso://return"))

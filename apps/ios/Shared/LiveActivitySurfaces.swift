@@ -65,8 +65,9 @@ struct LockScreenRideView: View {
     private var secondary: Color { RideSurfacePalette.secondaryText(for: moment) }
     private var accent: Color { RideSurfacePalette.accent(for: moment) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    /// One density's layout at its own ideal height. Internal so a test can measure each.
+    func layout(_ density: Density) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 RouteBadge(number: attributes.routeNumber, role: badgeRole, compact: false)
                 Text(verbatim: attributes.destinationName)
@@ -86,12 +87,15 @@ struct LockScreenRideView: View {
                     Text(LocalizedStringKey(guidance.copy.headline))
                         .font(.title3.weight(.heavy))
                         .foregroundStyle(primary)
-                        .lineLimit(2)
+                        .lineLimit(density == .headlineOnly ? 1 : 2)
                         .minimumScaleFactor(0.85)
-                    Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(secondary)
-                        .lineLimit(2)
+                    if density != .headlineOnly {
+                        Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(secondary)
+                            .lineLimit(density == .full ? 2 : 1)
+                            .minimumScaleFactor(0.85)
+                    }
                 }
                 Spacer(minLength: 4)
                 RemainingOrSymbol(
@@ -103,7 +107,7 @@ struct LockScreenRideView: View {
                 )
             }
 
-            if showsRail {
+            if showsRail, density == .full || density == .tightDetail {
                 JourneyRail(
                     progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops, towardNext: RideBetweenStops.drawable(state.towardNextStop, guidance: guidance, remaining: state.remainingStops)),
                     role: guidance.colorRole,
@@ -114,7 +118,33 @@ struct LockScreenRideView: View {
                 )
             }
         }
-        .padding(16)
+        // Apple's standard Lock Screen margin for a Live Activity is 14 points (HIG, Live Activities).
+        .padding(14)
+    }
+
+    /// How much the Lock Screen shows. The system may cut a Live Activity taller than 160 points
+    /// (Apple, "Displaying live data with Live Activities", read 2026-12-02), and long stop names
+    /// or a large text size pushed this surface past it (measured: 185 pt at the default size with
+    /// two-line copy, 367 pt at AX5). So the surface chooses what to drop, in this order, rather
+    /// than leaving the cut to the system: the detail's second line, the rail, then the detail.
+    /// The count and the headline are never dropped.
+    enum Density: CaseIterable {
+        case full, tightDetail, noRail, headlineOnly
+    }
+
+    /// The system's limit for this presentation, in points.
+    static let maximumHeight: CGFloat = 160
+    /// Text grows with the rider's setting up to here; beyond it even the barest layout is over the limit.
+    static let largestTextSize: DynamicTypeSize = .accessibility2
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(Array(Density.allCases.enumerated()), id: \.offset) { _, density in
+                layout(density)
+            }
+        }
+        .dynamicTypeSize(...Self.largestTextSize)
+        .frame(maxHeight: Self.maximumHeight)
         .background {
             if drawsBackground {
                 RideSurfacePalette.background(for: moment)
@@ -171,12 +201,14 @@ struct RemainingOrSymbol: View {
         case .live, .lastKnown:
             // While waiting the number is how far the bus is from the boarding stop.
             let shown = guidance.displayedCount(remaining: remaining)
+            let presentation = guidance.countDisplay(remaining: remaining)
             VStack(alignment: .trailing, spacing: -2) {
-                Text(shown, format: .number)
+                // "~N" and the dimming come from the core, the same on every surface.
+                Text(verbatim: presentation?.text ?? String(shown))
                     .font(TapsoType.numeral(large ? 40 : 24))
                     .monospacedDigit()
                     .foregroundStyle(color)
-                    .opacity(guidance.count == .lastKnown ? Self.lastKnownOpacity : 1)
+                    .opacity(presentation?.isMuted ?? (guidance.count == .lastKnown) ? Self.lastKnownOpacity : 1)
                     .countTransition()
                 Text(LocalizedStringKey(Self.unitKey(guidance, shown)))
                     .font(.caption2.weight(.bold))
@@ -202,16 +234,32 @@ struct IslandCompactLeading: View {
 
     private var guidance: RideGuidance { guidanceAccountingForStaleness(state, isStale: isStale, rideLength: attributes.totalStops) }
 
+    /// Aboard with a count the rider can see: 돌이 walks the road. Waiting, checking, lost
+    /// and offline keep 돌이 beside the route number, which is how the rider spots the bus
+    /// and all that is known then. Arrival puts 돌이 at the destination.
+    static func ridePosition(_ guidance: RideGuidance, remaining: Int, total: Int) -> Double? {
+        if guidance.moment == .arrived { return 1 }
+        guard [.riding, .prepare, .nextStop, .delayed].contains(guidance.moment),
+              !guidance.isWaiting, guidance.count != .hidden, remaining >= 0 else { return nil }
+        return JourneyRail.progress(remaining: remaining, total: total)
+    }
+
     var body: some View {
-        HStack(spacing: 4) {
-            DolBuddy(moment: guidance.moment, size: 18)
-                .dolPoseTransition(guidance.moment)
-            Text(verbatim: attributes.routeNumber)
-                .font(.caption.weight(.heavy))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(TapsoColor.journey(guidance.colorRole))
+        Group {
+            if let position = Self.ridePosition(guidance, remaining: state.remainingStops, total: attributes.totalStops) {
+                DolIslandRide(progress: position, moment: guidance.moment)
+            } else {
+                HStack(spacing: 4) {
+                    DolBuddy(moment: guidance.moment, size: 18)
+                        .dolPoseTransition(guidance.moment)
+                    Text(verbatim: attributes.routeNumber)
+                        .font(.caption.weight(.heavy))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(TapsoColor.journey(guidance.colorRole))
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: RideText.string("a11y.route", language: attributes.language), attributes.routeNumber)))
@@ -262,9 +310,11 @@ struct IslandCompactTrailing: View {
                         Image(systemName: "bus")
                             .font(.system(size: 9, weight: .black))
                     }
-                    Text(verbatim: (guidance.trust == .estimated ? "~" : "") + String(shown))
+                    let presentation = guidance.countDisplay(remaining: state.remainingStops)
+                    Text(verbatim: presentation?.text ?? String(shown))
                         .font(.system(.subheadline, design: .rounded, weight: .black))
                         .monospacedDigit()
+                        .opacity(presentation?.isMuted == true ? RemainingOrSymbol.lastKnownOpacity : 1)
                         .countTransition()
                     Text(LocalizedStringKey(guidance.isWaiting ? RideText.countKey("count.beforeBoarding", shown) : RideText.countKey("count.unit", shown)))
                         .font(.caption2.weight(.bold))
@@ -306,12 +356,13 @@ struct IslandMinimalStyle: Equatable {
         let color = TapsoColor.journey(guidance.colorRole)
         if let ahead = guidance.stopsBeforeBoarding, guidance.moment == .riding {
             // Waiting: an outline bus and how far it still is from the boarding stop.
-            return IslandMinimalStyle(symbol: "bus", shape: .plain, color: color, foreground: color, count: String(ahead), dimmed: false)
+            let presentation = guidance.countDisplay(remaining: remainingStops)
+            return IslandMinimalStyle(symbol: "bus", shape: .plain, color: color, foreground: color, count: presentation?.text ?? String(ahead), dimmed: presentation?.isMuted ?? false)
         }
         switch guidance.moment {
         case .riding:
-            let estimated = guidance.trust == .estimated
-            return IslandMinimalStyle(symbol: "bus.fill", shape: .plain, color: color, foreground: color, count: (estimated ? "~" : "") + String(remainingStops), dimmed: false)
+            let presentation = guidance.countDisplay(remaining: remainingStops)
+            return IslandMinimalStyle(symbol: "bus.fill", shape: .plain, color: color, foreground: color, count: presentation?.text ?? String(remainingStops), dimmed: presentation?.isMuted ?? false)
         case .prepare:
             return IslandMinimalStyle(symbol: "figure.stand", shape: .ring, color: color, foreground: color, count: String(remainingStops), dimmed: false)
         case .nextStop:
@@ -527,7 +578,9 @@ struct TrustQualifier: View {
 func minimalAccessibilityLabel(_ attributes: TapsoActivityAttributes, _ state: TapsoActivityAttributes.ContentState, _ guidance: RideGuidance) -> String {
     func string(_ key: String) -> String { RideText.string(key, language: attributes.language) }
     if let ahead = guidance.stopsBeforeBoarding, guidance.count == .live, guidance.moment == .riding {
-        return String(format: string(RideText.countKey("a11y.minimal.waiting", ahead)), attributes.routeNumber, ahead)
+        // An estimate is spoken as one, as it is drawn ("~N").
+        return (guidance.isEstimated ? string("ride.predicted.eyebrow") + ". " : "")
+            + String(format: string(RideText.countKey("a11y.minimal.waiting", ahead)), attributes.routeNumber, ahead)
     }
     switch guidance.count {
     case .live where guidance.moment == .riding:
@@ -567,12 +620,14 @@ func guidanceAccountingForStaleness(
 
 private func compactAccessibilityLabel(_ state: TapsoActivityAttributes.ContentState, _ guidance: RideGuidance, language: String?) -> String {
     func string(_ key: String) -> String { RideText.string(key, language: language) }
+    // An estimate is spoken as one, as it is drawn ("~N").
+    let estimated = guidance.isEstimated ? string("ride.predicted.eyebrow") + ". " : ""
     if let ahead = guidance.stopsBeforeBoarding, guidance.count == .live {
-        return String(format: string(RideText.countKey("a11y.compact.waiting", ahead)), ahead) + " " + string(guidance.copy.headline)
+        return estimated + String(format: string(RideText.countKey("a11y.compact.waiting", ahead)), ahead) + " " + string(guidance.copy.headline)
     }
     switch guidance.count {
     case .live:
-        return String(format: string(RideText.countKey("a11y.compact.count", state.remainingStops)), state.remainingStops) + " " + string(guidance.copy.headline)
+        return estimated + String(format: string(RideText.countKey("a11y.compact.count", state.remainingStops)), state.remainingStops) + " " + string(guidance.copy.headline)
     case .lastKnown, .hidden:
         return string(guidance.copy.headline)
     }

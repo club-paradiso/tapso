@@ -48,6 +48,14 @@ final class SnapshotEvidenceTests: XCTestCase {
             ("09-check-searching", check(.evaluate(proposals: [], hasSearched: false))),
             ("10-check-proposed", check(.evaluate(proposals: DemoCatalog.proposals(for: .smooth, route: DemoCatalog.outbound), hasSearched: true))),
             ("11-check-similar-buses", check(.evaluate(proposals: DemoCatalog.proposals(for: .similarBuses, route: DemoCatalog.outbound), hasSearched: true))),
+            // The rider picks from where the buses are (issue #80): position leads, and the plate is
+            // drawn large only where two buses share a position. Plates are SYNTHETIC.
+            ("11b-check-choose", check(.evaluate(proposals: [
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자1111"), plate: "합성70자1111", stopsAway: nil, stopsPast: 1),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자2222"), plate: "합성70자2222", stopsAway: 2),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자3333"), plate: "합성70자3333", stopsAway: 2),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자4444"), plate: "합성70자4444", stopsAway: 5),
+            ], hasSearched: true, suggestionsAllowed: false))),
             ("12-check-not-found", check(.evaluate(proposals: [], hasSearched: true))),
             // A route number never seen with a bus (route 900 on 2026-11-10): the bus may not show up here.
             ("12b-check-not-found-live-unobserved", check(.evaluate(proposals: [], hasSearched: true), liveNeverObserved: true)),
@@ -205,6 +213,29 @@ final class SnapshotEvidenceTests: XCTestCase {
             try render(in: directory, AnyView(IslandCompactMock(attributes: attributes, state: state, isStale: isStale)), name: "di-compact-\(name)", width: 300, scheme: .dark, background: .white)
             try render(in: directory, AnyView(IslandMinimalMock(attributes: attributes, state: state, isStale: isStale)), name: "di-minimal-\(name)", width: 60, scheme: .dark, background: .white)
             try render(in: directory, AnyView(IslandExpandedMock(attributes: attributes, state: state, isStale: isStale)), name: "di-expanded-\(name)", width: 380, scheme: .dark, background: .white)
+        }
+        // Large text and the states the board lacked (V5 D2): the Lock Screen at AX5 drops what does
+        // not fit inside the system's 160 points instead of being cut; waiting and an estimate are
+        // drawn on the Lock Screen too. The surface draws its own basalt, so light and dark match.
+        let extra: [(String, TapsoActivityAttributes.ContentState)] = [
+            ("waiting", state(.active, 11)),
+            ("estimated", state(.active, 6, estimated: true)),
+        ]
+        for (name, state) in extra {
+            try render(in: directory,
+                AnyView(LockScreenRideView(attributes: attributes, state: state, drawsBackground: true)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))),
+                name: "la-lockscreen-\(name)", width: 370, scheme: .dark, background: .black
+            )
+        }
+        for (name, state, isStale) in states + extra.map({ ($0.0, $0.1, false) }) where ["riding", "prepare", "next-stop", "delayed", "offline", "waiting", "estimated"].contains(name) {
+            for scheme in [ColorScheme.dark, .light] {
+                try render(in: directory,
+                    AnyView(LockScreenRideView(attributes: attributes, state: state, isStale: isStale, drawsBackground: true)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))),
+                    name: "la-lockscreen-\(name)-ax5-\(scheme == .light ? "light" : "dark")", width: 370, scheme: scheme, typeSize: .accessibility5, background: .black
+                )
+            }
         }
         // V3 coexistence evidence: the minimal circle at every count the gate names, and beside a
         // Now Playing mock (music owns the compact pair; TAPSO is the circle on its right).

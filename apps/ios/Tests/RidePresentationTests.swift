@@ -138,6 +138,36 @@ final class RidePresentationTests: XCTestCase {
 
     // MARK: Dynamic Island Coexistence V3
 
+    /// The compact island moves 돌이 only where there is a ride count to place it by.
+    func testCompactIslandWalksDolOnlyWithARideCount() throws {
+        func position(_ state: TapsoActivityAttributes.ContentState, total: Int = testRideLength) -> Double? {
+            IslandCompactLeading.ridePosition(state.guidance(rideLength: total), remaining: state.remainingStops, total: total)
+        }
+        // Aboard: one position per count, never backwards as the count falls.
+        for (remaining, expected) in [(18, 12.0 / 30), (12, 18.0 / 30), (8, 22.0 / 30), (3, 27.0 / 30)] {
+            XCTAssertEqual(try XCTUnwrap(position(makeState(.active, remaining))), expected, accuracy: 1e-9)
+        }
+        XCTAssertEqual(position(makeState(.approachingDestination, 2)), 28.0 / 30)
+        XCTAssertEqual(position(makeState(.nextStopIsDestination, 1)), 29.0 / 30)
+        XCTAssertEqual(position(makeState(.arrived, 0)), 1, "arrival is at the destination")
+        // The bus has not reached the boarding stop: 돌이 is not on the rider's road yet.
+        XCTAssertNil(position(makeState(.active, 14), total: 10), "waiting keeps 돌이 beside the route number")
+        // Nothing to place 돌이 by.
+        XCTAssertNil(position(makeState(.active, 8, offline: true)))
+        XCTAssertNil(position(makeState(.active, -1, freshness: .stale)))
+        XCTAssertNil(position(makeState(.matchingVehicle, 8)))
+    }
+
+    func testTheIslandRoadKeepsDolInsideItsWidth() {
+        XCTAssertEqual(DolIslandRide.offset(progress: 0, width: 48, dol: 18), 0)
+        XCTAssertEqual(DolIslandRide.offset(progress: 1, width: 48, dol: 18), 48 - 18 - DolIslandRide.destination / 2)
+        XCTAssertEqual(DolIslandRide.offset(progress: 7, width: 48, dol: 18), DolIslandRide.offset(progress: 1, width: 48, dol: 18), "clamped")
+        XCTAssertEqual(DolIslandRide.offset(progress: -1, width: 48, dol: 18), 0, "clamped")
+        // One stop of a 30-stop ride is a visible step: at least a pixel on a 3x screen.
+        let step = DolIslandRide.offset(progress: 1.0 / 30, width: 48, dol: 18)
+        XCTAssertGreaterThanOrEqual(step, 1.0 / 3)
+    }
+
     /// Minimal says "bus ride + count" at every count the gate names, and 2 / 1 / arrival are
     /// three different objects (symbol and shape), never one colour change.
     func testMinimalIslandCarriesIdentityAndCountAndDistinctDecisions() {

@@ -390,6 +390,10 @@ final class TapsoAppModel {
     /// The countdown could not start: Live Activities are off for TAPSO.
     private(set) var returnReminderUnavailable = false
 
+    /// The vehicle check's polling has ended on a failure; only the rider's retry reads again.
+    private(set) var liveCheckStopped = false
+    /// The saved journey whose stop list is being read for "다시 타기", so its row can say so.
+    private(set) var openingRideAgainID: String?
     @ObservationIgnored private let store: JourneyStore
     @ObservationIgnored private let liveActivity: LiveActivityClient?
     @ObservationIgnored private let returnReminders: ReturnReminderClient?
@@ -1592,7 +1596,8 @@ final class TapsoAppModel {
             startStopName: row.route.startStopName ?? "—",
             endStopName: row.route.endStopName ?? "—",
             beAtStopByText: text,
-            lastDeparture: last
+            lastDeparture: last,
+            language: JourneyLanguage.current.rawValue
         )
         return (attributes, TapsoReturnAttributes.ContentState(startedAt: now, beAtStopBy: date))
     }
@@ -1775,6 +1780,8 @@ final class TapsoAppModel {
             endStopName: journey.headsign
         )
         liveFailure = nil
+        openingRideAgainID = journey.id
+        defer { openingRideAgainID = nil }
         do {
             let list = try await api.stops(routeID: apiRoute.routeId, cityCode: cityCode)
             let built = TransitRoute.live(apiRoute, stops: list.items)
@@ -1806,6 +1813,7 @@ final class TapsoAppModel {
     }
 
     private func beginLiveVehicleCheck() {
+        liveCheckStopped = false
         vehicleCheckReadAt = nil
         searchTask?.cancel()
         endLiveSetupSession()
@@ -1818,6 +1826,7 @@ final class TapsoAppModel {
     /// After polling stopped on a non-transient failure: read the same session again.
     func retryLiveVehicleCheck() {
         liveFailure = nil
+        liveCheckStopped = false
         resumeLiveVehicleCheck()
     }
 
@@ -1866,7 +1875,9 @@ final class TapsoAppModel {
                 liveRouteNeverObserved = LiveSessionInterpreter.liveNeverObserved(snapshot)
                 liveFailure = nil
                 vehicleCheckReadAt = Date()
-                vehicleCheck = LiveSessionInterpreter.vehicleCheck(for: snapshot, excluding: rejectedVehicles)
+                // Cards stay where the rider last saw them; only their positions change (U-12).
+                vehicleCheck = LiveSessionInterpreter.vehicleCheck(for: snapshot, excluding: rejectedVehicles).keepingOrder(of: vehicleCheck)
+                liveCheckStopped = false
             } catch is CancellationError {
                 return
             } catch {
@@ -1886,7 +1897,11 @@ final class TapsoAppModel {
                     liveRouteNeverObserved = false
                 }
                 // A lost create response may still have created a ride. Only a rider retries it.
-                if creating || !failure.isTransient { return }
+                if creating || !failure.isTransient {
+                    // Polling ends here; the screen offers the retry and stops saying it is looking.
+                    liveCheckStopped = true
+                    return
+                }
                 failures += 1
                 delay = max(delay, RideReadScheduler.backoff(failures: failures, jitter: .random(in: 0...1)),
                             (error as? TransitRetryHint)?.seconds ?? 0)

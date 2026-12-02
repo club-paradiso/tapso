@@ -11,6 +11,7 @@
 "home.rideAgain" = "もう一度乗る";
 "home.rideAgain.hint" = "この乗車でバスの確認を始めます";
 "home.rideAgain.latest" = "前回の乗車";
+"home.rideAgain.opening" = "バスを開いています";
 "home.mapImport.title" = "地図アプリから取り込む";
 "home.mapImport.body" = "スクリーンショットや地図アプリで共有した場所から始めます";
 "home.sample.title" = "TAPSOは初めてですか？";
@@ -60,7 +61,7 @@
 "check.similarBuses.headline" = "近くに似たバスがあります";
 "check.similarBuses.detail" = "乗るバスを選んでください";
 "check.choose.headline" = "乗るバスを選んでください";
-"check.choose.detail" = "ナンバーが一致するバスをタップしてください";
+"check.choose.detail" = "向かってくるバスをタップしてください。ナンバーの下の桁で確認できます。";
 "check.notFoundYet.headline" = "まだバスが見つかりません";
 "check.notFoundYet.detail" = "%@番のバスが現れたらすぐ表示します";
 "check.liveUnobserved.title" = "この路線のリアルタイム位置は確認できていません";
@@ -77,6 +78,7 @@
 "check.position.away" = "%ld停留所前";
 "check.position.away.one" = "%ld停留所前";
 "check.position.unknown" = "位置を確認中";
+"check.position.justPassed" = "停留所を通過したばかり";
 "check.why" = "TAPSOはバスを推測で決めません。一度確認すれば、あとはTAPSOにお任せください。";
 "ride.riding.eyebrow" = "乗車中";
 "ride.riding.headline" = "降りるときにお知らせします";

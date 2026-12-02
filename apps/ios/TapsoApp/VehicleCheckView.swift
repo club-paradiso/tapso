@@ -11,8 +11,8 @@ struct VehicleCheckView: View {
         ScrollView {
             if let draft = model.draft, let route = draft.route {
                 if draft.isLive, let failure = model.liveFailure {
-                    // Not transient: polling has stopped and the old buses were cleared; retry reads again.
-                    LiveFailureNotice(failure: failure, retry: failure.isTransient ? nil : { model.retryLiveVehicleCheck() })
+                    // Polling has stopped (a failure that will not pass, or a lost create): retry reads again.
+                    LiveFailureNotice(failure: failure, retry: model.liveCheckStopped ? { model.retryLiveVehicleCheck() } : nil)
                         .padding(.horizontal, TapsoSpace.gutter)
                         .padding(.top, TapsoSpace.lg)
                 }
@@ -23,6 +23,7 @@ struct VehicleCheckView: View {
                     destinationName: draft.destination?.name ?? "",
                     isLive: draft.isLive,
                     liveNeverObserved: model.liveRouteNeverObserved,
+                    stopped: draft.isLive && model.liveCheckStopped,
                     onConfirm: { proposal in Task { await model.confirmVehicle(proposal) } },
                     onReject: { model.rejectProposal($0) }
                 )
@@ -58,6 +59,8 @@ struct VehicleCheckContent: View {
     var isLive = false
     /// The route number has never been seen with a bus: say the bus may not show up here.
     var liveNeverObserved = false
+    /// Reading has stopped on a failure: nothing here may say it is still looking.
+    var stopped = false
     let onConfirm: (VehicleProposal) -> Void
     let onReject: (VehicleProposal) -> Void
 
@@ -90,7 +93,9 @@ struct VehicleCheckContent: View {
 
             switch check.stage {
             case .searching, .notFoundYet:
-                SearchingIndicator(reduceMotion: reduceMotion)
+                if !stopped {
+                    SearchingIndicator(reduceMotion: reduceMotion)
+                }
                 if liveNeverObserved {
                     // An observation about the feed, never "this bus does not run".
                     NoticeCard(
@@ -125,7 +130,7 @@ struct VehicleCheckContent: View {
                 VStack(spacing: TapsoSpace.sm) {
                     ForEach(check.proposals) { proposal in
                         Button { onConfirm(proposal) } label: {
-                            ConfirmationCard(proposal: proposal, routeNumber: routeNumber, confirmed: false, selectable: true)
+                            ConfirmationCard(proposal: proposal, routeNumber: routeNumber, confirmed: false, selectable: true, plateDistinguishes: check.plateDistinguishes(proposal))
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("check.pick.hint"))
@@ -219,23 +224,31 @@ struct ConfirmationCard: View {
     let routeNumber: String
     let confirmed: Bool
     var selectable = false
+    /// Two cards share this position: the plate is what tells them apart (`VehicleCheck.plateDistinguishes`).
+    var plateDistinguishes = false
+
+    /// With no position to lead with (a confirmed bus, an unplaced one) the plate is all there is.
+    private var plateLeads: Bool { plateDistinguishes || proposal.position == .unknown }
 
     var body: some View {
         HStack(spacing: TapsoSpace.md) {
             VStack(alignment: .leading, spacing: TapsoSpace.xxs) {
-                HStack(spacing: TapsoSpace.xs) {
-                    RouteBadge(number: routeNumber, role: confirmed ? .journeyActive : .journeyChecking)
-                    Text(position)
-                        .font(.tapso(.subheadline, .semibold))
-                        .foregroundStyle(TapsoColor.textSecondary)
+                RouteBadge(number: routeNumber, role: confirmed ? .journeyActive : .journeyChecking)
+                // Where the bus is leads: that is what a rider at the stop can see. The plate
+                // is the tie-breaker, and is drawn large only when two cards share a position.
+                Text(position)
+                    .font(.tapso(proposal.position == .unknown ? .subheadline : .title, proposal.position == .unknown ? .semibold : .heavy))
+                    .foregroundStyle(proposal.position == .unknown ? TapsoColor.textSecondary : TapsoColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: TapsoSpace.xs) {
+                    Text("check.plateHint")
+                        .font(.tapso(.footnote))
+                        .foregroundStyle(TapsoColor.textTertiary)
+                    Text(verbatim: proposal.maskedPlate)
+                        .font(.tapso(plateLeads ? .title2 : .subheadline, plateLeads ? .heavy : .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(plateLeads ? TapsoColor.textPrimary : TapsoColor.textSecondary)
                 }
-                Text(verbatim: proposal.maskedPlate)
-                    .font(.tapso(.largeTitle, .heavy))
-                    .monospacedDigit()
-                    .foregroundStyle(TapsoColor.textPrimary)
-                Text("check.plateHint")
-                    .font(.tapso(.footnote))
-                    .foregroundStyle(TapsoColor.textTertiary)
             }
             Spacer(minLength: 0)
             Image(systemName: confirmed ? "checkmark.circle.fill" : (selectable ? "hand.tap" : "bus.doubledecker"))
@@ -262,10 +275,11 @@ struct ConfirmationCard: View {
     }
 
     private var position: String {
-        switch proposal.stopsAway {
-        case 0?: RideText.string("check.position.atStop")
-        case let count?: String(format: RideText.string(RideText.countKey("check.position.away", count)), count)
-        case nil: RideText.string("check.position.unknown")
+        switch proposal.position {
+        case .atStop: RideText.string("check.position.atStop")
+        case let .away(count): String(format: RideText.string(RideText.countKey("check.position.away", count)), count)
+        case .justPassed: RideText.string("check.position.justPassed")
+        case .unknown: RideText.string("check.position.unknown")
         }
     }
 }
