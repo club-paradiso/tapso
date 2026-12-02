@@ -105,6 +105,8 @@
 		49A1F49BD2C022642ACE249C /* JourneyLanguageCurrent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C4C1E14730170FDC9798E5 /* JourneyLanguageCurrent.swift */; };
 		9A2AB73087432F4AA9B00C1A /* JourneyLanguageCurrent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C4C1E14730170FDC9798E5 /* JourneyLanguageCurrent.swift */; };
 		DD8B76A8C23916333AAADCCE /* ReturnScreenLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */; };
+		50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4C5726092DB208AA0B4021 /* TransferViews.swift */; };
+		3D39F0B87D31EB92F80DD570 /* TransferFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D878D843E613949A7D91003 /* TransferFlowTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -234,6 +236,8 @@
 		62279B0E07ECDFCEBE189D89 /* BetaFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetaFeedback.swift; sourceTree = "<group>"; };
 		79C4C1E14730170FDC9798E5 /* JourneyLanguageCurrent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyLanguageCurrent.swift; sourceTree = "<group>"; };
 		DCADD513B15E5373F66662DA /* ReturnScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnScreenLayoutTests.swift; sourceTree = "<group>"; };
+		CB4C5726092DB208AA0B4021 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
+		5D878D843E613949A7D91003 /* TransferFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferFlowTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -288,6 +292,7 @@
 				C3C7708182ABA376B17A2322 /* SnapshotEvidenceTests.swift */,
 				E7108E508389781AD30FB5E4 /* TapsoActivityAttributesTests.swift */,
 				882BE9396F38A304F46668C5 /* TapsoAPIClientTests.swift */,
+				5D878D843E613949A7D91003 /* TransferFlowTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -394,6 +399,7 @@
 				836F8A50043BC87B45E4FA71 /* TapsoRootView.swift */,
 				DD95453C64419FF06C2AB668 /* TapsoShortcuts.swift */,
 				D27A317F31F3A1D14EC71AF3 /* TimetableViews.swift */,
+				CB4C5726092DB208AA0B4021 /* TransferViews.swift */,
 				DBBD6FB3D631DB88237726EF /* TransitCatalogFile.swift */,
 				522F063151D3ED5FDD3494B6 /* VehicleCheckView.swift */,
 				C91A93C001D9AF658DA966C6 /* VisionScreenshotTextRecognizer.swift */,
@@ -677,6 +683,7 @@
 				71438FFF1BC61D496B21CFEA /* TapsoShortcuts.swift in Sources */,
 				D25B95DB60BFA38F53A4CD94 /* TapsoTokens.swift in Sources */,
 				57E75BA032FC3B671EFFDEE4 /* TimetableViews.swift in Sources */,
+				50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */,
 				D04437A49F0C74EA59D9B1FD /* TransitCatalogFile.swift in Sources */,
 				31AF9B664D0631DD307DDE91 /* VehicleCheckView.swift in Sources */,
 				9D5E3B6CEF9138AE20C99988 /* VisionScreenshotTextRecognizer.swift in Sources */,
@@ -722,6 +729,7 @@
 				3BFE146D78987331ED4016E5 /* SnapshotEvidenceTests.swift in Sources */,
 				B2EE311E1A81511BB21CF237 /* TapsoActivityAttributesTests.swift in Sources */,
 				CC9DD2029F37F718EB7CEBA5 /* TapsoAPIClientTests.swift in Sources */,
+				3D39F0B87D31EB92F80DD570 /* TransferFlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

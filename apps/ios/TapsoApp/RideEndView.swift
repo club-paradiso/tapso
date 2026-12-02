@@ -21,6 +21,8 @@ struct RideEndView: View {
                     Task { await model.openMapApp(request) }
                 },
                 onDone: { model.dismissOutcome() },
+                transfer: outcome.moment == .passedDestination ? nil : model.transferToContinue(afterArrivingAt: outcome.destination.name),
+                onContinueTransfer: { model.continueTransfer($0) },
                 appleMapsAvailable: model.appleMapsTarget(for: outcome) != nil,
                 appleMapsFailed: model.appleMapsFailed,
                 onAppleMaps: { model.openAppleMaps(for: outcome) },
@@ -64,6 +66,9 @@ struct RideEndContent: View {
     let handoffFailed: MapApp?
     let onMap: (MapApp) -> Void
     let onDone: () -> Void
+    /// The ride was the first of a journey with one change: the way on comes first.
+    var transfer: PendingTransfer? = nil
+    var onContinueTransfer: (PendingTransfer) -> Void = { _ in }
     var appleMapsAvailable = false
     var appleMapsFailed = false
     var onAppleMaps: () -> Void = {}
@@ -103,6 +108,10 @@ struct RideEndContent: View {
                     .font(.tapso(.subheadline))
                     .foregroundStyle(TapsoColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let transfer {
+                TransferContinueCard(transfer: transfer) { onContinueTransfer(transfer) }
             }
 
             ForEach(ReturnScreenLayout.sections(timetableOffered: tonight != nil || timetable != nil), id: \.self) { section in

@@ -23,6 +23,8 @@ struct CatalogBoardingView: View {
                 recentNames: model.library.recents.map(\.boardingStopName),
                 nearby: model.nearbyBoarding,
                 walkMeters: model.nearbyWalkMeters,
+                transferOrigins: model.transferOrigins(towardPlaceNamed: placeName, query: query),
+                onChooseTransfer: { model.chooseTransferOrigin($0, destinationName: placeName) },
                 onNearby: { Task { await model.findNearbyBoarding(towardPlaceNamed: placeName) } },
                 onChoose: { model.chooseBoardingPlace($0, destinationName: placeName) }
             )
@@ -67,6 +69,9 @@ struct CatalogBoardingContent: View {
     var nearby: NearbyBoarding = .idle
     /// Straight-line metres to the places "내 근처" found, by name.
     var walkMeters: [String: Int] = [:]
+    /// Places matching the query that no single bus leaves for the destination.
+    var transferOrigins: [BoardingPlace] = []
+    var onChooseTransfer: (BoardingPlace) -> Void = { _ in }
     var onNearby: () -> Void = {}
     let onChoose: (BoardingPlace) -> Void
 
@@ -97,10 +102,27 @@ struct CatalogBoardingContent: View {
 
             if !trimmed.isEmpty {
                 let results = DestinationSearchIndex.filter(places, query: trimmed)
-                if results.isEmpty {
+                if results.isEmpty, transferOrigins.isEmpty {
                     NoticeCard(systemImage: "magnifyingglass", title: "search.empty.title", message: "boardFirst.search.empty", tint: TapsoColor.textTertiary)
-                } else {
+                } else if !results.isEmpty {
                     section("search.results", places: results, symbol: "mappin")
+                }
+                if !transferOrigins.isEmpty {
+                    // No single bus runs from these to the destination: one change does.
+                    VStack(alignment: .leading, spacing: 0) {
+                        SectionTitle("boardFirst.transfer.title")
+                            .padding(.bottom, TapsoSpace.xxs)
+                        ForEach(transferOrigins) { place in
+                            StopRow(
+                                name: place.name,
+                                detail: RideText.string("boardFirst.transfer.rowDetail"),
+                                systemImage: "arrow.triangle.swap",
+                                tint: TapsoColor.decorative
+                            ) { onChooseTransfer(place) }
+                            .accessibilityIdentifier("transfer-origin-\(place.name)")
+                            Divider().overlay(TapsoColor.separator)
+                        }
+                    }
                 }
             } else {
                 nearbyBlock
