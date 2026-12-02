@@ -238,3 +238,11 @@ Twins (the decision above) stay separate and are labelled "같은 길을 도는 
 - keeping the variant list and adding live data to it (the rider still has to read origins and termini);
 - ordering boarding stops by location by default (location stays optional: "내 근처" is a button, and one sample is never kept or sent).
 
+## 2026-12-02: A confirmed bus missing from one snapshot keeps its step for 30 s
+
+**Context:** on a device the ride "kept losing signal". The server answered `degraded` the first time a rider-confirmed bus was missing from a provider read, and the app draws that as "위치가 늦어요". Measured on every retained passive window (`validation/FEED_ABSENCE_2026-12-02.md`, `OBSERVED`): a tracked bus is missing from 1.5 % of direct-TAGO snapshots, 97.6 % of those absences last exactly one snapshot, and none lasted 60 s. At a 15 s cadence that is about one false "late" per twenty-minute ride.
+
+**Decision:** for an explicitly confirmed ride whose last accepted evidence is at most `providerFailureGraceMs` (30 s) old, a read that answers without the bus keeps the ride on its last step with trust `live`, exactly as a failed read already does (`absorbProviderFailure`). The evidence time is not refreshed, so the client still ages the count (fresh 45 s, stale 120 s); nothing advances; the bus is never replaced. Past 30 s the answer is `degraded` as before, and `lost` after 75 s as before.
+
+*Rejected:* a client-side grace that ignores the server's `degraded` (the client would be overruling the authority on the ride's state); lengthening `missingGraceMs` (it bounds when a ride reads as lost, a different question). The test that stated the old rule (`confirmedRideProgression.test.ts`, "a vehicle identity change is never followed") keeps every assertion it had, now at 35 s instead of 15 s, and gains the assertions for the first 30 s.
+
