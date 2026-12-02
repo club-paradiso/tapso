@@ -499,7 +499,9 @@ private struct DolShape: Shape {
 /// - the tangerine dot is the destination.
 ///
 /// Nothing advances the marker between answers, and a jump of two stops is one
-/// slide, not an invented stop in between. With Reduce Motion it jumps.
+/// slide, not an invented stop in between. Between two stops the marker stands where
+/// the bus's own GPS point was last observed (`RideBetweenStops`), never where a
+/// clock would put it. With Reduce Motion it jumps.
 struct JourneyRail: View {
     /// 0 at boarding, 1 at the destination.
     let progress: Double
@@ -589,10 +591,10 @@ struct JourneyRail: View {
     }
 
     /// An unknown count (`-1`) is no progress at all, never "at the destination".
-    static func progress(remaining: Int, total: Int) -> Double {
-        guard remaining >= 0 else { return 0 }
-        let total = max(1, total)
-        return 1 - Double(min(max(remaining, 0), total)) / Double(total)
+    /// `towardNext` (0…0.9) places the marker between this count and the next one when the
+    /// bus's position between the two stops was observed (`RideBetweenStops`).
+    static func progress(remaining: Int, total: Int, towardNext: Double = 0) -> Double {
+        RideBetweenStops.railProgress(remaining: remaining, total: total, towardNext: towardNext)
     }
 }
 

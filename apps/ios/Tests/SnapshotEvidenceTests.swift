@@ -301,7 +301,7 @@ final class SnapshotEvidenceTests: XCTestCase {
         }
         return AnyView(CatalogTripsContent(
             boardingName: boarding.name, placeName: destination.name,
-            trips: TripArrival.nearestFirst(trips, arrivals: arrivals), arrivals: arrivals, onChoose: { _ in }
+            trips: trips, arrivals: arrivals, readAt: Date(), onChoose: { _ in }
         ))
     }
 

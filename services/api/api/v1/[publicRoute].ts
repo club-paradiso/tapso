@@ -7,7 +7,7 @@ import { normalizePath, type TransitApiHandler } from "../../src/apiRouter.ts";
 import { createTransitApi, handleTransitRequest } from "../../src/apiRuntime.ts";
 
 const publicPaths = new Set([
-  "/v1/catalog", "/v1/cities", "/v1/feedback", "/v1/matches", "/v1/night-guard",
+  "/v1/arrivals", "/v1/catalog", "/v1/cities", "/v1/feedback", "/v1/matches", "/v1/night-guard",
   "/v1/operating-status", "/v1/route-info", "/v1/routes", "/v1/stops",
   "/v1/timetables", "/v1/vehicles",
 ]);

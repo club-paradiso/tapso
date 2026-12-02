@@ -144,6 +144,8 @@ struct LiveRideState: Codable, Hashable {
     /// The server's reading, translated by `LiveSessionInterpreter`.
     var signal: RideSignal
     var currentStopSequence: Int?
+    /// Where the bus was last observed between two stops. Optional so rides saved before it decode.
+    var betweenStops: RideBetweenStops?
     /// Set when the server ended or lost the session; the ride stops polling.
     var endedByServer: Bool
     /// The server's hybrid rollout switch as read when this ride started, so a relaunch keeps the
@@ -377,6 +379,10 @@ final class TapsoAppModel {
     /// The evidence on screen, so an older answer never replaces it (`RideEvidenceOrder`).
     @ObservationIgnored private var appliedEvidence: RideEvidenceOrder.Stamp?
     @ObservationIgnored private var consecutiveReadFailures = 0
+    /// Reads in a row that failed with no connection (`RideConnectionPolicy.showsOffline`).
+    @ObservationIgnored private var consecutiveOfflineFailures = 0
+    /// When the vehicle check last got an answer (`RideConnectionPolicy.keepsVehicleList`).
+    @ObservationIgnored private var vehicleCheckReadAt: Date?
     /// Registers the live ride's Live Activity push tokens with the server.
     @ObservationIgnored private var pushTokenTask: Task<Void, Never>?
     @ObservationIgnored private var rejectedVehicles: Set<VehicleIdentifier> = []
@@ -463,7 +469,7 @@ final class TapsoAppModel {
             hybridTrackingEnabled = hybridLaunchArgument || (saved.live?.hybridTracking ?? false)
             // Re-age restored data against the wall clock: a ride saved at the next stop and
             // reopened later is shown as delayed (or checking), never as a fresh milestone.
-            let age = FreshnessPolicy.conservativeDefault.classify(observedAt: saved.lastObservedAt, relativeTo: Date())
+            let age = RideConnectionPolicy.freshness.classify(observedAt: saved.lastObservedAt, relativeTo: Date())
             if age != .fresh {
                 saved.freshnessOverride = age
             }
@@ -490,6 +496,8 @@ final class TapsoAppModel {
     var guidance: RideGuidance? { activeRide?.guidance }
     var remainingStops: Int { max(0, activeRide?.signal.remainingStops ?? 0) }
     var totalStops: Int { activeRide?.draft.totalStops ?? 1 }
+    /// The live ride's observed share toward the next stop; surfaces decide whether to draw it.
+    var towardNextStop: Double? { activeRide?.live?.betweenStops?.share }
     var routeNumber: String { activeRide?.draft.route?.number ?? draft?.route?.number ?? "" }
     var destinationName: String { (activeRide?.draft ?? draft)?.destination?.name ?? "" }
     var vehiclePlate: String? { activeRide?.plate }
@@ -902,7 +910,8 @@ final class TapsoAppModel {
         guard let index = catalogIndex, let destination = catalogPlace(named: placeName),
               let boarding = index.boardingPlaces(toward: destination).first(where: { $0.name == boardingName })
         else { return [] }
-        return TripArrival.nearestFirst(index.trips(from: boarding, to: destination), arrivals: tripArrivals)
+        // Catalog order; the screen ranks it against the positions' age (`TripRanking`).
+        return index.trips(from: boarding, to: destination)
     }
 
     /// What tells same-number trips apart on the trips screen, by trip id.
@@ -1654,6 +1663,7 @@ final class TapsoAppModel {
     }
 
     private func beginLiveVehicleCheck() {
+        vehicleCheckReadAt = nil
         searchTask?.cancel()
         endLiveSetupSession()
         rejectedVehicles = []
@@ -1712,14 +1722,22 @@ final class TapsoAppModel {
                 liveSetupSession = snapshot
                 liveRouteNeverObserved = LiveSessionInterpreter.liveNeverObserved(snapshot)
                 liveFailure = nil
+                vehicleCheckReadAt = Date()
                 vehicleCheck = LiveSessionInterpreter.vehicleCheck(for: snapshot, excluding: rejectedVehicles)
             } catch is CancellationError {
                 return
             } catch {
                 guard !Task.isCancelled else { return }
                 let failure = Self.failure(error)
-                liveFailure = failure
-                vehicleCheck = VehicleCheck.evaluate(proposals: [], hasSearched: false)
+                // A passing failure right after a good read keeps the list the rider is reading;
+                // an older list is withdrawn so nobody confirms a bus from it.
+                let keepsList = !creating && RideConnectionPolicy.keepsVehicleList(
+                    lastReadAt: vehicleCheckReadAt, now: Date(), failureIsTransient: failure.isTransient
+                )
+                if !keepsList {
+                    liveFailure = failure
+                    vehicleCheck = VehicleCheck.evaluate(proposals: [], hasSearched: false)
+                }
                 if failure == .sessionExpired || failure == .sessionNotFound {
                     liveSetupSession = nil
                     liveRouteNeverObserved = false
@@ -1826,6 +1844,7 @@ final class TapsoAppModel {
 
         appliedEvidence = nil
         consecutiveReadFailures = 0
+        consecutiveOfflineFailures = 0
         await startLiveActivity(resolvedPush: capabilities.push)
         guard activeRide?.live?.sessionID == setup.id else { return }
         // The confirmation answered with a fresh session; a Hybrid ride still reads now to take its first device sample.
@@ -1933,11 +1952,11 @@ final class TapsoAppModel {
     }
 
     /// The product watchdog: silence ages what the ride shows, whatever stopped the answers.
-    /// A ride whose last evidence is older than `FreshnessPolicy.conservativeDefault` allows is
+    /// A ride whose last evidence is older than `RideConnectionPolicy.freshness` allows is
     /// never drawn as current, even when no read has failed (a read that never ran fails nothing).
     private func ageSilentRide(now: Date = Date()) {
         guard var ride = activeRide, let live = ride.live, !live.endedByServer, ride.hybridPosition == nil else { return }
-        let aged = FreshnessPolicy.conservativeDefault.classify(observedAt: ride.lastObservedAt, relativeTo: now)
+        let aged = RideConnectionPolicy.freshness.classify(observedAt: ride.lastObservedAt, relativeTo: now)
         guard aged != .fresh, aged != ride.freshnessOverride else { return }
         let before = ride.guidance
         ride.freshnessOverride = aged
@@ -2024,6 +2043,7 @@ final class TapsoAppModel {
         hybridPermissionRequested = false
         appliedEvidence = nil
         consecutiveReadFailures = 0
+        consecutiveOfflineFailures = 0
     }
 
     /// One official read, evaluated by the hybrid engine. Only device sampling needs the ride on
@@ -2105,9 +2125,12 @@ final class TapsoAppModel {
             }
         } else {
             consecutiveReadFailures = 0
+        consecutiveOfflineFailures = 0
         }
         if let snapshot {
             current.live?.signal = LiveSessionInterpreter.rideSignal(for: snapshot)
+            let placedBefore = current.live?.betweenStops
+            current.live?.betweenStops = RideBetweenStops.after(snapshot.progress, previous: placedBefore)
             if let sequence = snapshot.progress?.currentStopSequence { current.live?.currentStopSequence = sequence }
         }
         let usableOfficial = snapshot?.progress?.source != "retained_last_known" ? snapshot.map { LiveSessionInterpreter.rideSignal(for: $0) } : nil
@@ -2193,9 +2216,11 @@ final class TapsoAppModel {
             guard !Task.isCancelled, var ride = activeRide, ride.live?.sessionID == sessionID else { return false }
             guard Self.matches(snapshot, ride: ride) else { throw TransitAPIFailure.unexpectedResponse }
             readScheduler.clearRetry()
+            consecutiveOfflineFailures = 0
             let evidenceAt = Self.evidenceAt(of: snapshot, receivedAt: receivedAt)
             let stamp = Self.stamp(for: snapshot, generation: generation, evidenceAt: evidenceAt)
             consecutiveReadFailures = 0
+        consecutiveOfflineFailures = 0
             guard RideEvidenceOrder.accepts(stamp, over: appliedEvidence) else {
                 // An answer older than what the ride shows never rolls it back.
                 trace("poll_out_of_order", snapshot: snapshot, detail: "gen=\(generation)")
@@ -2209,7 +2234,7 @@ final class TapsoAppModel {
             ride.isOffline = false
             if evidenceAt != nil { ride.lastObservedAt = appliedEvidence?.evidenceAt }
             // Retained evidence keeps its age: a re-read does not make an old row fresh.
-            let age = FreshnessPolicy.conservativeDefault.classify(observedAt: ride.lastObservedAt, relativeTo: receivedAt)
+            let age = RideConnectionPolicy.freshness.classify(observedAt: ride.lastObservedAt, relativeTo: receivedAt)
             ride.freshnessOverride = age == .fresh ? nil : age
             activeRide = ride
             liveFailure = nil
@@ -2232,8 +2257,14 @@ final class TapsoAppModel {
                 ride.live?.endedByServer = true
             } else {
                 // Keep the last confirmed progress; silence ages it and never makes it fresher.
-                if failure == .offline { ride.isOffline = true }
-                ride.freshnessOverride = FreshnessPolicy.conservativeDefault.classify(
+                // One dropped request on a moving bus is not "연결 끊김": the phone says so itself,
+                // or a second read fails the same way, before the ride does.
+                consecutiveOfflineFailures = failure == .offline ? consecutiveOfflineFailures + 1 : 0
+                if RideConnectionPolicy.showsOffline(
+                    consecutiveOfflineFailures: consecutiveOfflineFailures,
+                    pathUnsatisfied: networkMonitor.context == .unsatisfied
+                ) { ride.isOffline = true }
+                ride.freshnessOverride = RideConnectionPolicy.freshness.classify(
                     observedAt: ride.lastObservedAt,
                     relativeTo: Date()
                 )
@@ -2489,7 +2520,8 @@ final class TapsoAppModel {
             destinationPassed: signal.destinationPassed,
             isOffline: signal.isOffline,
             isEstimated: signal.isEstimated ?? false,
-            trackingValidUntil: ride.hybridPosition?.validUntil
+            trackingValidUntil: ride.hybridPosition?.validUntil,
+            towardNextStop: ride.live?.betweenStops?.share
         )
     }
 }
@@ -2538,12 +2570,6 @@ enum TripArrival: Equatable {
     }
 
     var stops: Int? { approach?.stopsAway }
-
-    /// Variants with a bus coming first, nearest along its own route first (a stop
-    /// count is not comparable across routes); then the rest by ride length.
-    static func nearestFirst(_ trips: [TripOption], arrivals: [String: TripArrival]) -> [TripOption] {
-        TripApproach.nearestFirst(trips, approaches: arrivals.compactMapValues(\.approach))
-    }
 }
 
 struct LiveRouteStops: Equatable {

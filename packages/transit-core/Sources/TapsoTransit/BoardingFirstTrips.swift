@@ -83,12 +83,15 @@ extension DestinationSearchIndex {
         let needle = StopNameMatcher.normalized(query)
         guard !needle.isEmpty else { return [] }
         let initialsOnly = needle.unicodeScalars.allSatisfy { (0x3131...0x314E).contains($0.value) }
+        let latin = needle.count >= 3 && needle.unicodeScalars.allSatisfy(\.isASCII)
         let ranked: [(Int, BoardingPlace)] = places.compactMap { place in
             let key = StopNameMatcher.normalized(place.name)
             if key == needle { return (0, place) }
             if key.hasPrefix(needle) { return (1, place) }
             if key.contains(needle) { return (2, place) }
             if initialsOnly, needle.count >= 2, initials(of: place.name).contains(needle) { return (3, place) }
+            // Latin letters: the romanised name, as in `latinSearch` (search only).
+            if latin, romanKeys(place.name).contains(where: { $0.contains(needle) }) { return (4, place) }
             return nil
         }
         return ranked

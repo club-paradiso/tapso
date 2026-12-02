@@ -539,6 +539,44 @@ test("a transient provider failure keeps a fresh confirmed ride tracking without
   assert.equal(resumed.sourceFreshness?.["TAGO-A"]?.state, "fresh");
 });
 
+test("a confirmed bus missing from one snapshot keeps the ride on its last step inside the grace window", async () => {
+  const provider = new FlakyProvider();
+  let now = new Date("2026-12-02T08:00:00Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 2, 33.5010)];
+  const sessions = new JourneySessionCoordinator(provider, { now: () => now, idFactory: () => "missing-once" });
+  const created = await sessions.create(sessionInput());
+  await sessions.confirm(created.id, { vehicleId: "TAGO-A" });
+  now = new Date("2026-12-02T08:00:10Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 3, 33.5020)];
+  const tracking = await sessions.refresh(created.id);
+  assert.equal(tracking.state, "tracking");
+
+  // The feed answers, without the rider's bus, 10 s after it was last seen.
+  now = new Date("2026-12-02T08:00:20Z");
+  provider.vehiclesValue = [tagoRow("TAGO-B", now, 1, 33.5000)];
+  const blip = await sessions.refresh(created.id);
+  assert.equal(blip.state, "tracking");
+  assert.equal(blip.reliability?.trust, "live");
+  assert.equal(blip.selectedVehicleId, "TAGO-A", "a missing bus is never replaced");
+  assert.equal(blip.progress?.currentStopSequence, 3);
+  assert.equal(blip.progress?.evidenceAt, tracking.progress?.evidenceAt, "a missing row refreshes no evidence");
+  assert.match(blip.explanation, /missing from this snapshot/);
+
+  // Still missing once the last evidence is older than the grace window: the ride says so.
+  now = new Date("2026-12-02T08:00:45Z");
+  const degraded = await sessions.refresh(created.id);
+  assert.equal(degraded.state, "degraded");
+  assert.equal(degraded.reliability?.trust, "rechecking");
+  assert.equal(degraded.progress?.source, "retained_last_known");
+
+  // And it comes back as the same bus.
+  now = new Date("2026-12-02T08:00:55Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 4, 33.5030)];
+  const back = await sessions.refresh(created.id);
+  assert.equal(back.state, "tracking");
+  assert.equal(back.progress?.currentStopSequence, 4);
+});
+
 test("a persistent provider failure is reported, not absorbed forever", async () => {
   const provider = new FlakyProvider();
   const now = new Date("2026-09-22T09:00:00Z");
@@ -2177,4 +2215,40 @@ test("a token registration and a refresh racing for one session both land", asyn
     new JourneySessionCoordinator(provider, { ...options, store: alwaysLosing }).registerLiveActivityToken("push-race", { pushToken: PUSH_TOKEN }),
     SessionWriteConflictError,
   );
+});
+
+test("a confirmed ride places the bus between two stops from its GPS point, without changing the count", async () => {
+  const provider = new MutableProvider();
+  const start = Date.parse("2026-12-02T05:00:00Z");
+  let now = new Date(start);
+  const coordinator = new JourneySessionCoordinator(provider, { now: () => now, idFactory: () => "between" });
+  const at = (seconds: number, stopSequence: number, latitude: number) => {
+    now = new Date(start + seconds * 1_000);
+    provider.vehiclesValue = [tagoRow("BUS-A", now, stopSequence, latitude)];
+  };
+  at(0, 1, 33.5000);
+  await coordinator.create(sessionInput());
+  // Stops are 0.001 degrees of latitude apart (about 111 m).
+  at(10, 2, 33.5010);
+  const atStop = await coordinator.confirm("between", { vehicleId: "BUS-A" });
+  assert.equal(atStop.progress?.currentStopSequence, 2);
+  assert.equal(atStop.progress?.remainingStops, 3);
+  assert.equal(atStop.progress?.towardNextStop, 0, "at the stop");
+
+  at(25, 2, 33.50146);
+  const between = await coordinator.refresh("between");
+  assert.equal(between.progress?.remainingStops, 3, "the count is the provider's stop order, unchanged");
+  assert.equal(between.progress?.towardNextStop, 0.4);
+
+  // The feed still says stop 2 while the point is already beyond stop 3: nothing is claimed.
+  at(40, 2, 33.5022);
+  const beyond = await coordinator.refresh("between");
+  assert.equal(beyond.progress?.remainingStops, 3);
+  assert.equal(beyond.progress?.towardNextStop, undefined);
+
+  // At the destination there is no next stop to move toward.
+  at(55, 5, 33.5040);
+  const arrived = await coordinator.refresh("between");
+  assert.equal(arrived.progress?.remainingStops, 0);
+  assert.equal(arrived.progress?.towardNextStop, undefined);
 });

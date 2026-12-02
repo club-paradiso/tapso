@@ -16,6 +16,9 @@ public struct TapsoActivityAttributes: ActivityAttributes, Sendable {
         public let isOffline: Bool?
         public let isEstimated: Bool?
         public let trackingValidUntil: Date?
+        /// 0…0.9 of the way to the next stop (`RideBetweenStops`), for the marker only.
+        /// Optional so older payloads and server pushes without it still decode.
+        public let towardNextStop: Double?
 
         public init(
             phase: JourneyState,
@@ -27,7 +30,8 @@ public struct TapsoActivityAttributes: ActivityAttributes, Sendable {
             destinationPassed: Bool = false,
             isOffline: Bool = false,
             isEstimated: Bool = false,
-            trackingValidUntil: Date? = nil
+            trackingValidUntil: Date? = nil,
+            towardNextStop: Double? = nil
         ) {
             self.phase = phase
             self.currentStopName = currentStopName
@@ -39,6 +43,7 @@ public struct TapsoActivityAttributes: ActivityAttributes, Sendable {
             self.isOffline = isOffline
             self.isEstimated = isEstimated
             self.trackingValidUntil = trackingValidUntil
+            self.towardNextStop = towardNextStop
         }
 
         /// The same facts every other surface reads.
