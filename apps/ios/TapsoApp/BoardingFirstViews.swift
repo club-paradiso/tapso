@@ -190,6 +190,34 @@ struct CatalogTripsView: View {
     var body: some View {
         let trips = model.trips(fromBoardingNamed: boardingName, toPlaceNamed: placeName)
         ScrollView {
+            if model.isHome(placeName) {
+                // The destination is home: what the timetable says about the last bus there.
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    let rows = model.homeLastBusRows(for: trips, now: context.date)
+                    let lastChance = HomeReturn.lastChance(rows)
+                    HomeLastBusCard(
+                        rows: rows,
+                        loading: model.homeLastBusLoading(for: trips),
+                        warning: model.homeWarning,
+                        warningDenied: model.homeWarningDenied,
+                        countdownPinned: lastChance.map { model.pinnedReturn?.routeID == "home:" + $0.routeNo } ?? false,
+                        countdownAvailable: lastChance.map { model.homeCountdown(for: $0, boardingName: boardingName, now: context.date) != nil } ?? false,
+                        now: context.date,
+                        onWarn: { row in Task { await model.scheduleHomeWarning(row) } },
+                        onCancelWarning: { Task { await model.cancelHomeWarning() } },
+                        onCountdown: { row in Task { await model.pinHomeCountdown(row, boardingName: boardingName) } }
+                    )
+                }
+                .padding(.horizontal, TapsoSpace.gutter)
+                .padding(.top, TapsoSpace.lg)
+                .task(id: boardingName + "→" + placeName) {
+                    // Re-read each minute: the answer changes with the clock (`TransitAPINightGuard.refreshDate`).
+                    while !Task.isCancelled {
+                        await model.loadHomeLastBus(for: trips)
+                        try? await Task.sleep(nanoseconds: UInt64(TransitAPINightGuard.refreshFallbackSeconds) * 1_000_000_000)
+                    }
+                }
+            }
             CatalogTripsContent(
                 boardingName: boardingName,
                 placeName: placeName,

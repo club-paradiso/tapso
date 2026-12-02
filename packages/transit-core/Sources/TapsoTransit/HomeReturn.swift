@@ -36,6 +36,13 @@ public struct HomeLastBus: Hashable, Sendable, Identifiable {
         /// The stop the time is measured at (the trip's start, or a named timepoint).
         public let at: String
         public let date: Date
+
+        public init(direction: String, table: String, at: String, date: Date) {
+            self.direction = direction
+            self.table = table
+            self.at = at
+            self.date = date
+        }
     }
 
     public enum Advice: Hashable, Sendable {
@@ -58,6 +65,13 @@ public struct HomeLastBus: Hashable, Sendable, Identifiable {
     public let directionAmbiguous: Bool
     /// The official files' download date, for the "기준일" line.
     public let asOf: String?
+
+    public init(routeNo: String, advice: Advice, directionAmbiguous: Bool, asOf: String?) {
+        self.routeNo = routeNo
+        self.advice = advice
+        self.directionAmbiguous = directionAmbiguous
+        self.asOf = asOf
+    }
 }
 
 public enum HomeReturn {

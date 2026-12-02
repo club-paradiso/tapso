@@ -12,6 +12,8 @@ TAPSO's default architecture tracks a public transit vehicle, not continuous pas
 - On entry, the only network read is the route's vehicle snapshot (`/v1/vehicles?routeId=&cityCode=`), the same read a ride makes.
 - Turning the alert off removes the circle. Every other feature works without location permission.
 
+**Home** (owner request, 2026-12-02; `exec-plans/TAPSO_USEFULNESS_V5.md` strand G): the rider may save one stop place as home. It is a stop name the rider typed, stored in the app's `UserDefaults` on the phone, never a coordinate or an address and never sent to the server; removing it deletes it. Going home reads the same public timetable (`/v1/night-guard?routeNo=`) any ride's end screen reads, by route number only. The last-bus warning is a local notification scheduled on the phone; it uses no location and no push.
+
 - Government and APNs keys remain server-side and are excluded by `.gitignore`.
 - `apps/ios/Resources/PrivacyInfo.xcprivacy` (app, Live Activity extension and share extension): no tracking, no collected data types, and `UserDefaults` for the app's own state (reason `CA92.1`) and for the App Group hand-off inbox the share extension writes and the app reads (`HandoffInbox`, reason `1C8F.1`). Reason texts checked against Apple's `NSPrivacyAccessedAPITypeReasons` documentation on 2026-10-01. Whether live-ride session data counts as "collected" for App Store Connect's privacy label is the owner's call at submission; this repository's reading is that it serves only the ride in progress and is deleted at its end.
 - The iOS demo collects no user data and makes no network request. Live rides

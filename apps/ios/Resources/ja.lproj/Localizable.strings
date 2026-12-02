@@ -592,3 +592,29 @@
 "feedback.sent.title" = "送信しました";
 "feedback.sent.receipt" = "受付番号 %@";
 "feedback.sent.detail" = "お問い合わせの際は受付番号をお知らせください。";
+
+/* Home and the last bus home (HomeReturn) */
+"home.place.add.title" = "自宅を登録";
+"home.place.add.body" = "自宅近くの停留所を一度決めておくと、帰りの最終バスを時刻表でお知らせします。";
+"home.place.go.title" = "自宅へ帰る";
+"home.place.go.body" = "%@ · 最終バスの時刻表も表示します";
+"home.place.change" = "自宅を変更";
+"home.place.setup.title" = "自宅近くの停留所";
+"home.place.setup.question" = "自宅に近い停留所はどこですか？";
+"home.place.setup.note" = "この停留所はスマートフォンにだけ保存します。TAPSOのサーバーには送りません。";
+"home.place.remove" = "自宅の登録を削除";
+"home.lastBus.title" = "自宅への最終バス";
+"home.lastBus.scheduled" = "%1$@番 · 時刻表上の最終バス %2$@ 始点発";
+"home.lastBus.origin" = "%@を出発する時刻です。お近くの停留所を通る時刻は時刻表にないため、この時刻より早めに停留所でお待ちください。";
+"home.lastBus.ambiguous" = "方面を区別できないため、早いほうの時刻でご案内します。";
+"home.lastBus.passed" = "%1$@番は時刻表上の最終バスの出発時刻（%2$@）を過ぎました。遅れている、またはまだ向かっている可能性があるので、下のバス位置をご確認ください。";
+"home.lastBus.unknown" = "今日の時刻表では最終バスの時刻を確定できません。";
+"home.lastBus.asOf" = "時刻表基準日 %@ · リアルタイム情報ではありません";
+"home.lastBus.warn" = "最終バスの%ld分前に知らせる";
+"home.lastBus.warn.on" = "%@にお知らせします";
+"home.lastBus.warn.cancel" = "通知をオフ";
+"home.lastBus.warn.denied" = "通知がオフになっています。設定でTAPSOの通知をオンにしてください。";
+"home.lastBus.countdown" = "ロック画面に残り時間を表示";
+"home.lastBus.loading" = "最終バスの時刻表を確認中";
+"home.lastBus.notify.title" = "自宅への最終バスまで%ld分";
+"home.lastBus.notify.body" = "%1$@番の時刻表上の最終バスは%2$@に始点を出発します。停留所へ向かってください。";
