@@ -506,6 +506,9 @@
 "boardFirst.nearby.retry" = "Try again";
 "boardFirst.nearby.title" = "Near me";
 "boardFirst.trips.soonest" = "Nearest now";
+"boardFirst.trips.shortest" = "Fewest stops";
+"boardFirst.trips.order.nearest" = "Ordered by which bus is nearest now, not by arrival time.";
+"boardFirst.trips.order.shortest" = "Bus positions aren’t known yet, so this is ordered by fewest stops to ride.";
 "boardFirst.trips.rideLength" = "%d stops to your stop";
 "boardFirst.trips.note" = "Bus positions are as TAPSO last read them, re-read every minute while you look. Buses are ordered by the distance left to your stop, which isn't the same as arrival time. After choosing, you confirm the bus once more.";
 "boardFirst.arrival.loading" = "Finding the bus";

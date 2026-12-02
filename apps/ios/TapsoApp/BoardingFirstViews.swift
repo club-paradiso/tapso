@@ -230,7 +230,7 @@ struct CatalogTripsContent: View {
     var body: some View {
         // The age decides how positions are drawn; redrawn every 10 s so it never lies.
         TimelineView(.periodic(from: .now, by: 10)) { context in
-            content(stale: isStale(at: context.date), age: age(at: context.date))
+            content(ranked: ranked(at: context.date), stale: isStale(at: context.date), age: age(at: context.date))
         }
     }
 
@@ -239,12 +239,18 @@ struct CatalogTripsContent: View {
         TripPositionFreshness.ageSeconds(readAt: readAt, now: now)
     }
 
+    /// Order, "nearest now" and "fewest stops" all come from the core (`TripRanking`):
+    /// positions older than the freshness bound stop counting, and the order is the shortest ride.
+    private func ranked(at now: Date) -> [RankedTrip] {
+        TripRanking.rank(trips, approaches: arrivals.compactMapValues(\.approach), readAt: readAt, now: now)
+    }
+
     private func isStale(at now: Date) -> Bool {
         TripPositionFreshness.isStale(readAt: readAt, now: now)
     }
 
     @ViewBuilder
-    private func content(stale: Bool, age: Int?) -> some View {
+    private func content(ranked: [RankedTrip], stale: Bool, age: Int?) -> some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
             TapsoCard {
                 StopPair(boarding: boardingName, destination: placeName)
@@ -259,14 +265,23 @@ struct CatalogTripsContent: View {
                 .foregroundStyle(stale ? TapsoColor.textPrimary : TapsoColor.textSecondary)
                 .accessibilityIdentifier("trips-age")
             }
+            // Why the list is in this order, in one line: by observed buses, or by ride length.
+            Label(
+                LocalizedStringKey(ranked.contains(where: \.isBest) ? "boardFirst.trips.order.nearest" : "boardFirst.trips.order.shortest"),
+                systemImage: "arrow.up.arrow.down"
+            )
+            .font(.tapso(.footnote, .semibold))
+            .foregroundStyle(TapsoColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("trips-order")
             VStack(spacing: TapsoSpace.sm) {
-                ForEach(Array(trips.enumerated()), id: \.element.id) { offset, trip in
-                    Button { onChoose(trip) } label: {
-                        // A stale position never earns the "nearest now" highlight.
-                        card(trip, soonest: !stale && offset == 0 && arrivals[trip.id]?.approach != nil, stale: stale)
+                ForEach(ranked) { item in
+                    Button { onChoose(item.trip) } label: {
+                        // A stale position never earns the "nearest now" highlight (`TripRanking`).
+                        card(item.trip, soonest: item.isBest, shortest: item.isShortest, stale: stale)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("trip-\(trip.id)")
+                    .accessibilityIdentifier("trip-\(item.trip.id)")
                 }
             }
             Label("boardFirst.trips.note", systemImage: "info.circle")
@@ -279,7 +294,7 @@ struct CatalogTripsContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func card(_ trip: TripOption, soonest: Bool, stale: Bool) -> some View {
+    private func card(_ trip: TripOption, soonest: Bool, shortest: Bool, stale: Bool) -> some View {
         HStack(alignment: .center, spacing: TapsoSpace.sm) {
             VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                 HStack(spacing: TapsoSpace.xs) {
@@ -292,6 +307,15 @@ struct CatalogTripsContent: View {
                             .padding(.vertical, 2)
                             // Mint like the card's outline: tangerine belongs to the destination.
                             .background(TapsoColor.journeyActive, in: Capsule())
+                    }
+                    if shortest {
+                        // A fact of the stop list, not an observation: never mint.
+                        Text("boardFirst.trips.shortest")
+                            .font(.tapso(.caption2, .bold))
+                            .foregroundStyle(TapsoColor.textSecondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .overlay { Capsule().stroke(TapsoColor.textTertiary, lineWidth: 1) }
                     }
                 }
                 Text(String(format: RideText.string("route.headsign"), trip.terminus))

@@ -507,6 +507,9 @@
 "boardFirst.nearby.retry" = "重试";
 "boardFirst.nearby.title" = "我附近";
 "boardFirst.trips.soonest" = "目前最近";
+"boardFirst.trips.shortest" = "站数最少";
+"boardFirst.trips.order.nearest" = "按目前公交车离您车站的远近排序，并非到达时间顺序。";
+"boardFirst.trips.order.shortest" = "尚不清楚公交车位置，因此按乘坐站数从少到多排序。";
 "boardFirst.trips.rideLength" = "距下车站%d站";
 "boardFirst.trips.note" = "公交车位置以 TAPSO 读取时为准，查看期间每分钟重新读取一次。公交车按到您车站的剩余距离排序，这与到达时间不同。选择后，您还需再确认一次公交车。";
 "boardFirst.arrival.loading" = "正在查找公交车";
