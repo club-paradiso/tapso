@@ -207,7 +207,7 @@ public struct RideGuidance: Hashable, Sendable {
     /// (or the count is unknown). No surface adds "~" or dims on its own: an
     /// estimate that one surface marks and another does not reads as two answers
     /// (UX audit U-03).
-    public func countPresentation(remaining: Int) -> RideCountDisplay? {
+    public func countDisplay(remaining: Int) -> RideCountDisplay? {
         guard count != .hidden, remaining >= 0 else { return nil }
         let kind: RideCountDisplay.Kind = count == .lastKnown ? .lastKnown : (isEstimated ? .estimated : .live)
         return RideCountDisplay(value: displayedCount(remaining: remaining), kind: kind, isWaiting: isWaiting)

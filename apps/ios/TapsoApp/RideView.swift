@@ -501,7 +501,7 @@ struct RideHeroCard: View {
 
     private var numeral: some View {
         // The same count the Lock Screen and the island draw: "~N" and dimmed for an estimate.
-        let presentation = guidance.countPresentation(remaining: snapshot.remainingStops)
+        let presentation = guidance.countDisplay(remaining: snapshot.remainingStops)
         return Text(verbatim: presentation?.text ?? String(shownCount))
             .font(TapsoType.numeral(min(numeralSize, TapsoType.heroNumeralMax)))
             .monospacedDigit()
