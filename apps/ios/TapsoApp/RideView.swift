@@ -500,11 +500,13 @@ struct RideHeroCard: View {
     private var shownCount: Int { guidance.displayedCount(remaining: snapshot.remainingStops) }
 
     private var numeral: some View {
-        Text(shownCount, format: .number)
+        // The same count the Lock Screen and the island draw: "~N" and dimmed for an estimate.
+        let presentation = guidance.countPresentation(remaining: snapshot.remainingStops)
+        return Text(verbatim: presentation?.text ?? String(shownCount))
             .font(TapsoType.numeral(min(numeralSize, TapsoType.heroNumeralMax)))
             .monospacedDigit()
             .foregroundStyle(TapsoColor.textPrimary)
-            .opacity(guidance.count == .lastKnown ? Self.lastKnownOpacity : 1)
+            .opacity(presentation?.isMuted ?? (guidance.count == .lastKnown) ? Self.lastKnownOpacity : 1)
             .countTransition()
     }
 
