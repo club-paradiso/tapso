@@ -536,7 +536,7 @@
 "search.place.empty" = "済州でその場所や住所が見つかりませんでした。別の名前か住所で探してください。";
 "search.place.failed" = "場所を検索できませんでした。接続を確認してもう一度お試しください。";
 "search.place.nearby" = "%@付近の停留所";
-"search.place.stopDetail" = "徒歩約%ld分 · 約%ldm";
+"search.place.stopDetail" = "徒歩約%ld分 · 直線距離で約%ldm";
 "search.place.noStops" = "2km以内にバス停留所がありません。バスの番号で乗ってみてください。";
 "search.place.far" = "徒歩圏内（800m）に停留所がないため、少し遠くまで探しました。";
 "search.place.source" = "場所はApple マップで検索しています。距離は直線での目安です。";
