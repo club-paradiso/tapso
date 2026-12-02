@@ -105,7 +105,7 @@ struct LockScreenRideView: View {
 
             if showsRail {
                 JourneyRail(
-                    progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops),
+                    progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops, towardNext: RideBetweenStops.drawable(state.towardNextStop, guidance: guidance, remaining: state.remainingStops)),
                     role: guidance.colorRole,
                     stopsBeforeBoarding: guidance.stopsBeforeBoarding,
                     totalStops: attributes.totalStops,
@@ -465,7 +465,7 @@ struct IslandExpandedBottom: View {
             }
             if [.riding, .prepare, .nextStop].contains(guidance.moment) {
                 JourneyRail(
-                    progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops),
+                    progress: JourneyRail.progress(remaining: state.remainingStops, total: attributes.totalStops, towardNext: RideBetweenStops.drawable(state.towardNextStop, guidance: guidance, remaining: state.remainingStops)),
                     role: guidance.colorRole,
                     stopsBeforeBoarding: guidance.stopsBeforeBoarding,
                     totalStops: attributes.totalStops,

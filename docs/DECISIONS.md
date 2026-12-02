@@ -230,7 +230,7 @@ This is option 2 of issue #80 (the approach of the closed #77), applied on the s
 
 **Context:** on a device, the destination-first route screen ("어떤 버스를 탈까요?") listed every variant reaching the destination by terminus and origin ("신사동 방면 · 한라병원 출발 · 1곳에서 탈 수 있어요"), before the rider had said where they board. The owner found it very hard to use.
 
-**Decision:** setup goes destination → **어디서 타요?** (only stops from which a variant reaches the destination later on its list: search, 최근 탄 곳, an optional one-shot "내 근처") → **the buses from there to there** (`DestinationSearchIndex.trips(from:to:)`: one option per variant, the shortest ride on a loop). Each bus shows its ride length and where its nearest bus is now (`/v1/vehicles`, `StopNudge.nearestStopsAway`). The list is sorted soonest first, and the first is marked 가장 빨리 와요. Choosing one loads the server's current stop list and, when it confirms both ends at the same sequences, goes straight to the vehicle check.
+**Decision:** setup goes destination → **어디서 타요?** (only stops from which a variant reaches the destination later on its list: search, 최근 탄 곳, an optional one-shot "내 근처") → **the buses from there to there** (`DestinationSearchIndex.trips(from:to:)`: one option per variant, the shortest ride on a loop). Each bus shows its ride length and where its nearest bus is now (`/v1/vehicles`, `StopNudge.nearestStopsAway`). The list is sorted nearest bus first (along-route distance, never a time), and the first is marked 가장 가까이 있어요; the wording was "가장 빨리 와요" until the order was understood to be distance, not arrival (corrected 2026-12-01). Choosing one loads the server's current stop list and, when it confirms both ends at the same sequences, goes straight to the vehicle check.
 
 Twins (the decision above) stay separate and are labelled "같은 길을 도는 별도 운행 n/m". The live column usually shows which of the two has a bus.
 
@@ -238,3 +238,27 @@ Twins (the decision above) stay separate and are labelled "같은 길을 도는 
 - keeping the variant list and adding live data to it (the rider still has to read origins and termini);
 - ordering boarding stops by location by default (location stays optional: "내 근처" is a button, and one sample is never kept or sent).
 
+## 2026-12-02: A confirmed bus missing from one snapshot keeps its step for 30 s
+
+**Context:** on a device the ride "kept losing signal". The server answered `degraded` the first time a rider-confirmed bus was missing from a provider read, and the app draws that as "위치가 늦어요". Measured on every retained passive window (`validation/FEED_ABSENCE_2026-12-02.md`, `OBSERVED`): a tracked bus is missing from 1.5 % of direct-TAGO snapshots, 97.6 % of those absences last exactly one snapshot, and none lasted 60 s. At a 15 s cadence that is about one false "late" per twenty-minute ride.
+
+**Decision:** for an explicitly confirmed ride whose last accepted evidence is at most `providerFailureGraceMs` (30 s) old, a read that answers without the bus keeps the ride on its last step with trust `live`, exactly as a failed read already does (`absorbProviderFailure`). The evidence time is not refreshed, so the client still ages the count (fresh 45 s, stale 120 s); nothing advances; the bus is never replaced. Past 30 s the answer is `degraded` as before, and `lost` after 75 s as before.
+
+*Rejected:* a client-side grace that ignores the server's `degraded` (the client would be overruling the authority on the ride's state); lengthening `missingGraceMs` (it bounds when a ride reads as lost, a different question). The test that stated the old rule (`confirmedRideProgression.test.ts`, "a vehicle identity change is never followed") keeps every assertion it had, now at 35 s instead of 15 s, and gains the assertions for the first 30 s.
+
+## 2026-12-02: The marker moves between two stops only from the bus's own GPS point
+
+A rider watching the rail saw 돌이 stand still for a whole stop and then jump. The bus's GPS
+point is already in every provider read; measured on 93 running buses it lies at the reported
+stop or ahead of it toward the next one for 85
+(`docs/validation/BETWEEN_STOPS_POSITION_2026-12-02.md`). The server now publishes the share of
+that straight line covered (`progress.towardNextStop`: tenths, at most 0.9, absent when the
+point is off the line), and the app places the marker by it.
+
+- It is an observation at the server's receipt time, never dead reckoning: nothing moves the
+  marker between two answers, and no clock is involved.
+- It changes no count, moment, alert or word. Those stay with the provider's stop order.
+- It is drawn only beside a live count of the rider's own ride (`RideBetweenStops.drawable`),
+  and within one stop it never goes back.
+- Rejected: advancing the marker by elapsed time (an invented position), and using the share
+  to say "arriving" before the provider reports the stop (the point's age is unknown).

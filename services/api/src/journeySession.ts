@@ -27,6 +27,7 @@ import type { LiveActivityDelivery } from "./liveActivityContent.ts";
 import { readinessRank, type ReadinessLevel } from "./matcherSafetyGate.ts";
 import { DEMONSTRATED_MATCHING_READINESS } from "./matchingReadiness.ts";
 import type { TransitProvider } from "./provider.ts";
+import { shareTowardNextStop } from "./segmentPosition.ts";
 import {
   JOURNEY_SESSION_SCHEMA_VERSION,
   MemoryJourneySessionStore,
@@ -110,6 +111,14 @@ export interface JourneyProgressView {
   /** The instant TAPSO ordered this evidence by. See `evidenceAtIs`. */
   evidenceAt?: string;
   evidenceAtIs?: EvidenceTimeKind;
+  /**
+   * Share (0…0.9, tenths) of the way from the current stop to the next that the
+   * confirmed bus's GPS point had covered when TAPSO received it. Present only on a
+   * confirmed ride, from the provider's stop order, when the point sits on the line
+   * between the two stops (`segmentPosition.ts`). It places the marker between two
+   * counts and never changes `remainingStops`.
+   */
+  towardNextStop?: number;
 }
 
 /**
@@ -1334,6 +1343,13 @@ export class JourneySessionCoordinator {
           evidenceAt: new Date(evidenceAtMs).toISOString(),
           evidenceAtIs: "tapso_server_receipt",
         };
+        // Between two counts: only from the provider's own stop order (a stop snapped from
+        // GPS says nothing about which side of it the bus is on), and only short of the destination.
+        if (verdict.source === "provider_stop_sequence" && delta > 0) {
+          const next = record.stops.find((stop) => stop.sequence === verdict.stop.sequence + 1);
+          const share = shareTowardNextStop(verdict.stop, next, observation);
+          if (share !== undefined) progress.towardNextStop = share;
+        }
         record.lastProgress = progress;
         return this.view(record, {
           ...evidence,
@@ -1390,6 +1406,36 @@ export class JourneySessionCoordinator {
       return this.view(record, { state: "degraded", reliability: missing("rechecking"), explanation: "Selected vehicle is absent from the current route snapshot." });
     }
     const lastSeen = evidenceTimeMs(record.lastObservation);
+    // A bus the rider confirmed and TAPSO placed moments ago is still where it was placed when one
+    // snapshot leaves its row out. Measured on the retained passive windows (2026-12-02, 209 streams,
+    // 47 routes): a tracked bus is absent from 1.5 % of direct-TAGO snapshots and 2.9 % through the
+    // cached path, and 489 of 501 direct absences last exactly one snapshot, none as long as 60 s
+    // (`docs/validation/FEED_ABSENCE_2026-12-02.md`). Answering each of those "degraded" flipped a
+    // ride to "위치가 늦어요" about once every fifty reads. The bound is the one a failed read has
+    // (`absorbProviderFailure`): the ride keeps its last accepted step, its evidence time is not
+    // refreshed so the client still ages it, and nothing is advanced or rematched.
+    const lastEvidenceMs = record.lastProgress ? Date.parse(record.lastProgress.evidenceAt ?? "") : Number.NaN;
+    if (
+      record.selectionMode === "explicit"
+      && record.lastProgress
+      && Number.isFinite(lastEvidenceMs)
+      && now.getTime() - lastEvidenceMs <= this.providerFailureGraceMs
+    ) {
+      return this.view(record, {
+        state: stateFromProgress(record.lastProgress),
+        progress: record.lastProgress,
+        reliability: {
+          provider: "responding",
+          observation: "unknown_timestamp",
+          position: "official",
+          vehicle: "confirmed",
+          trust: "live",
+        },
+        explanation:
+          "The confirmed bus is missing from this snapshot, but its last accepted evidence is within the "
+          + "grace window; the ride keeps its last step and nothing is advanced or inferred.",
+      });
+    }
     if (lastSeen !== undefined && Number.isFinite(lastSeen) && now.getTime() - lastSeen <= this.missingGraceMs) {
       return this.view(record, {
         state: "degraded",

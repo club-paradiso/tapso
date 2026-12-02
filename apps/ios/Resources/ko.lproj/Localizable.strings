@@ -537,7 +537,7 @@
 "search.place.empty" = "제주에서 이 이름의 장소나 주소를 찾지 못했어요. 다른 이름이나 도로명 주소로 찾아보세요.";
 "search.place.failed" = "장소를 찾지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
 "search.place.nearby" = "%@ 근처 정류장";
-"search.place.stopDetail" = "걸어서 약 %ld분 · 약 %ldm";
+"search.place.stopDetail" = "걸어서 약 %ld분 · 직선거리 약 %ldm";
 "search.place.noStops" = "2km 안에 버스 정류장이 없어요. 버스 번호로 타 보세요.";
 "search.place.far" = "걸어갈 만한 거리(800m) 안에는 정류장이 없어 조금 멀리까지 찾았어요.";
 "search.place.source" = "장소 검색은 Apple 지도로 해요. 거리는 직선거리로 어림한 값이에요.";

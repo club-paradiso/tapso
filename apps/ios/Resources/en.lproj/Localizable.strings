@@ -537,7 +537,7 @@
 "search.place.empty" = "Couldn't find that place or address in Jeju. Try another name or a street address.";
 "search.place.failed" = "Couldn't look up places. Check your connection and try again.";
 "search.place.nearby" = "Stops near %@";
-"search.place.stopDetail" = "About %ld min walk · about %ld m";
+"search.place.stopDetail" = "About %ld min walk · about %ld m in a straight line";
 "search.place.noStops" = "No bus stops within 2 km. Try riding by bus number.";
 "search.place.far" = "No stop within walking distance (800 m), so we looked a little farther.";
 "search.place.source" = "Places are looked up with Apple Maps. Distances are straight-line estimates.";

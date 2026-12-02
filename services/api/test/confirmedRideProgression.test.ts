@@ -191,7 +191,15 @@ test("a direction mismatch is rejected", async () => {
 
 test("a vehicle identity change is never followed: the confirmed bus missing is rechecking, then lost", async () => {
   const { provider, sessions, id, advance } = await confirmedRide();
+  // 15 s after it was last seen (inside the 30 s grace, 2026-12-02): the ride keeps its step and
+  // its bus. Another bus on the route is never taken for it.
   provider.rows = [row("BUS-OTHER", advance(15), 3)];
+  const justMissing = await sessions.refresh(id);
+  assert.equal(justMissing.state, "tracking");
+  assert.equal(justMissing.selectedVehicleId, "BUS-3913");
+  assert.equal(justMissing.reliability?.trust, "live");
+  // Still missing past the grace: rechecking, as before.
+  provider.rows = [row("BUS-OTHER", advance(20), 3)];
   const missing = await sessions.refresh(id);
   assert.equal(missing.state, "degraded");
   assert.equal(missing.selectedVehicleId, "BUS-3913");
