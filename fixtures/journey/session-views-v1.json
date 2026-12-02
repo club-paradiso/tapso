@@ -1028,7 +1028,7 @@
     },
     {
       "id": "degraded-missing",
-      "why": "the bus dropped out of the feed inside the grace window",
+      "why": "the bus dropped out of the feed, past the confirmed-ride grace and inside the missing grace",
       "view": {
         "id": "syn-session-lost",
         "routeId": "SYN-ROUTE-202",
@@ -1073,7 +1073,7 @@
           "trust": "rechecking"
         },
         "createdAt": "2026-10-01T08:00:00.000Z",
-        "updatedAt": "2026-10-01T08:00:50.000Z",
+        "updatedAt": "2026-10-01T08:01:10.000Z",
         "expiresAt": "2026-10-01T12:00:00.000Z"
       }
     },
@@ -1124,7 +1124,7 @@
           "trust": "unavailable"
         },
         "createdAt": "2026-10-01T08:00:00.000Z",
-        "updatedAt": "2026-10-01T08:02:50.000Z",
+        "updatedAt": "2026-10-01T08:03:10.000Z",
         "expiresAt": "2026-10-01T12:00:00.000Z"
       }
     },

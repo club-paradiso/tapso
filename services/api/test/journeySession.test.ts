@@ -539,6 +539,44 @@ test("a transient provider failure keeps a fresh confirmed ride tracking without
   assert.equal(resumed.sourceFreshness?.["TAGO-A"]?.state, "fresh");
 });
 
+test("a confirmed bus missing from one snapshot keeps the ride on its last step inside the grace window", async () => {
+  const provider = new FlakyProvider();
+  let now = new Date("2026-12-02T08:00:00Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 2, 33.5010)];
+  const sessions = new JourneySessionCoordinator(provider, { now: () => now, idFactory: () => "missing-once" });
+  const created = await sessions.create(sessionInput());
+  await sessions.confirm(created.id, { vehicleId: "TAGO-A" });
+  now = new Date("2026-12-02T08:00:10Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 3, 33.5020)];
+  const tracking = await sessions.refresh(created.id);
+  assert.equal(tracking.state, "tracking");
+
+  // The feed answers, without the rider's bus, 10 s after it was last seen.
+  now = new Date("2026-12-02T08:00:20Z");
+  provider.vehiclesValue = [tagoRow("TAGO-B", now, 1, 33.5000)];
+  const blip = await sessions.refresh(created.id);
+  assert.equal(blip.state, "tracking");
+  assert.equal(blip.reliability?.trust, "live");
+  assert.equal(blip.selectedVehicleId, "TAGO-A", "a missing bus is never replaced");
+  assert.equal(blip.progress?.currentStopSequence, 3);
+  assert.equal(blip.progress?.evidenceAt, tracking.progress?.evidenceAt, "a missing row refreshes no evidence");
+  assert.match(blip.explanation, /missing from this snapshot/);
+
+  // Still missing once the last evidence is older than the grace window: the ride says so.
+  now = new Date("2026-12-02T08:00:45Z");
+  const degraded = await sessions.refresh(created.id);
+  assert.equal(degraded.state, "degraded");
+  assert.equal(degraded.reliability?.trust, "rechecking");
+  assert.equal(degraded.progress?.source, "retained_last_known");
+
+  // And it comes back as the same bus.
+  now = new Date("2026-12-02T08:00:55Z");
+  provider.vehiclesValue = [tagoRow("TAGO-A", now, 4, 33.5030)];
+  const back = await sessions.refresh(created.id);
+  assert.equal(back.state, "tracking");
+  assert.equal(back.progress?.currentStopSequence, 4);
+});
+
 test("a persistent provider failure is reported, not absorbed forever", async () => {
   const provider = new FlakyProvider();
   const now = new Date("2026-09-22T09:00:00Z");

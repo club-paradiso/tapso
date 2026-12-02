@@ -1390,6 +1390,36 @@ export class JourneySessionCoordinator {
       return this.view(record, { state: "degraded", reliability: missing("rechecking"), explanation: "Selected vehicle is absent from the current route snapshot." });
     }
     const lastSeen = evidenceTimeMs(record.lastObservation);
+    // A bus the rider confirmed and TAPSO placed moments ago is still where it was placed when one
+    // snapshot leaves its row out. Measured on the retained passive windows (2026-12-02, 209 streams,
+    // 47 routes): a tracked bus is absent from 1.5 % of direct-TAGO snapshots and 2.9 % through the
+    // cached path, and 489 of 501 direct absences last exactly one snapshot, none as long as 60 s
+    // (`docs/validation/FEED_ABSENCE_2026-12-02.md`). Answering each of those "degraded" flipped a
+    // ride to "위치가 늦어요" about once every fifty reads. The bound is the one a failed read has
+    // (`absorbProviderFailure`): the ride keeps its last accepted step, its evidence time is not
+    // refreshed so the client still ages it, and nothing is advanced or rematched.
+    const lastEvidenceMs = record.lastProgress ? Date.parse(record.lastProgress.evidenceAt ?? "") : Number.NaN;
+    if (
+      record.selectionMode === "explicit"
+      && record.lastProgress
+      && Number.isFinite(lastEvidenceMs)
+      && now.getTime() - lastEvidenceMs <= this.providerFailureGraceMs
+    ) {
+      return this.view(record, {
+        state: stateFromProgress(record.lastProgress),
+        progress: record.lastProgress,
+        reliability: {
+          provider: "responding",
+          observation: "unknown_timestamp",
+          position: "official",
+          vehicle: "confirmed",
+          trust: "live",
+        },
+        explanation:
+          "The confirmed bus is missing from this snapshot, but its last accepted evidence is within the "
+          + "grace window; the ride keeps its last step and nothing is advanced or inferred.",
+      });
+    }
     if (lastSeen !== undefined && Number.isFinite(lastSeen) && now.getTime() - lastSeen <= this.missingGraceMs) {
       return this.view(record, {
         state: "degraded",
