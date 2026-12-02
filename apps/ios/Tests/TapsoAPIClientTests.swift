@@ -825,7 +825,7 @@ final class StubURLProtocol: URLProtocol {
 /// goes from 합성 정류장 2 to 합성 환승도착 without a change at 합성 정류장 6.
 @MainActor
 final class TransferFlowTests: XCTestCase {
-    private static let catalog: Data = {
+    nonisolated private static let catalog: Data = {
         var stops = (1...12).map { index in
             #"{"id":"SYN-STOP-\#(index)","name":"합성 정류장 \#(index)","lat":\#(33.45 + Double(index) * 0.002),"lng":\#(126.3 + Double(index) * 0.002)}"#
         }
@@ -837,7 +837,7 @@ final class TransferFlowTests: XCTestCase {
         return Data(#"{"schemaVersion":"tapso-jeju-catalog-v1","label":"OFFICIAL_DERIVED","catalogVersion":"0123456789abcdef","generatedAt":"2026-12-02T00:00:00.000Z","stops":[\#(stops.joined(separator: ","))],"routes":[\#(routes.joined(separator: ","))],"unavailable":[]}"#.utf8)
     }()
 
-    private static let stops: Data = {
+    nonisolated private static let stops: Data = {
         let items = (1...12).map { index in
             #"{"stopId":"SYN-STOP-\#(index)","name":"합성 정류장 \#(index)","sequence":\#(index),"latitude":\#(33.45 + Double(index) * 0.002),"longitude":\#(126.3 + Double(index) * 0.002)}"#
         }
