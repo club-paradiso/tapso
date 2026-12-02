@@ -24,6 +24,7 @@ import type { TransitProvider } from "./provider.ts";
 import type { TagoCity, TagoRoute, TagoRouteServiceHours, TagoTransitProvider } from "./tagoProvider.ts";
 import { validateSessionInput, type JourneySessionCoordinator } from "./journeySession.ts";
 import type { TransitApiConfig } from "./apiConfig.ts";
+import type { ArrivalPrediction } from "./tagoArrival.ts";
 import type { BurstLimiter } from "./rateLimit.ts";
 import { SessionCreateBudgetError, type SessionCreateBudget } from "./sessionCreateBudget.ts";
 import { parseFeedback, type FeedbackStore } from "./feedbackStore.ts";
@@ -137,7 +138,7 @@ export interface TransitApiDependencies {
    * published service day answers `NOT_FOUND`, never an invented one.
    */
   discovery: Pick<TagoTransitProvider, "cities" | "routes">
-    & Partial<Pick<TagoTransitProvider, "allRoutes" | "routeServiceHours">>;
+    & Partial<Pick<TagoTransitProvider, "allRoutes" | "routeServiceHours" | "stopArrivals">>;
   provider: CachedTransitProvider;
   /**
    * The uncached upstream, used only by the operator ride-capture path. Task B
@@ -201,6 +202,7 @@ type Route =
   | "route_info"
   | "stops"
   | "vehicles"
+  | "arrivals"
   | "matches"
   | "catalog"
   | "timetables"
@@ -228,6 +230,8 @@ export function createTransitApiHandler(dependencies: TransitApiDependencies): T
   const routeCache = new TtlCache<TagoRoute[]>({ ttlMs: config.cachePolicy.discoveryTtlMs });
   // A route's published service day changes rarely; one read per route per discovery window.
   const routeInfoCache = new TtlCache<TagoRouteServiceHours | null>({ ttlMs: config.cachePolicy.discoveryTtlMs });
+  // Arrival estimates age as fast as positions: the same short window, one read per stop.
+  const arrivalCache = new TtlCache<{ rows: ArrivalPrediction[]; receivedAt: string }>({ ttlMs: config.cachePolicy.vehicleTtlMs });
 
   return async function handle(request: Request, context: RequestContext = {}): Promise<Response> {
     const startedAt = Date.now();
@@ -255,7 +259,7 @@ export function createTransitApiHandler(dependencies: TransitApiDependencies): T
       if (resolved.route === "feedback_submit") enforceFeedbackLimit(dependencies, clientAddress(request, context));
       if (isOperatorRoute(resolved.route)) requireOperator(dependencies, request);
 
-      const result = await dispatch(dependencies, { cityCache, routeCache, routeInfoCache, now }, resolved, request, url);
+      const result = await dispatch(dependencies, { cityCache, routeCache, routeInfoCache, arrivalCache, now }, resolved, request, url);
       cache = result.cache ?? "none";
       response = withHeaders(result.response, cors);
     } catch (error) {
@@ -310,6 +314,7 @@ function resolvePath(path: string): Resolved | undefined {
   if (path === "/v1/route-info") return { route: "route_info", methods: ["GET"] };
   if (path === "/v1/stops") return { route: "stops", methods: ["GET"] };
   if (path === "/v1/vehicles") return { route: "vehicles", methods: ["GET"] };
+  if (path === "/v1/arrivals") return { route: "arrivals", methods: ["GET"] };
   if (path === "/v1/matches") return { route: "matches", methods: ["POST"] };
   if (path === "/v1/catalog") return { route: "catalog", methods: ["GET"] };
   if (path === "/v1/timetables") return { route: "timetables", methods: ["GET"] };
@@ -360,6 +365,7 @@ type Support = {
   cityCache: TtlCache<TagoCity[]>;
   routeCache: TtlCache<TagoRoute[]>;
   routeInfoCache: TtlCache<TagoRouteServiceHours | null>;
+  arrivalCache: TtlCache<{ rows: ArrivalPrediction[]; receivedAt: string }>;
   now: () => Date;
 };
 
@@ -651,6 +657,47 @@ async function dispatch(
              */
             receivedAt: latestReceivedAt(result.value),
             freshness: freshnessPosture(config),
+            snapshotCacheTtlSeconds: Math.round(config.cachePolicy.vehicleTtlMs / 1_000),
+          },
+        },
+        200,
+        sharedCacheControl(config.cachePolicy.vehicleTtlMs),
+      ),
+    };
+  }
+
+  if (resolved.route === "arrivals") {
+    const cityCode = requiredParam(url, "cityCode", CITY_CODE_PATTERN);
+    const stopId = requiredParam(url, "stopId", ROUTE_ID_PATTERN);
+    const read = discovery.stopArrivals;
+    if (!read) throw apiError("NOT_FOUND", "this provider publishes no arrival estimates");
+    const result = await support.arrivalCache.readThrough(`${cityCode}:${stopId}`, async () => ({
+      rows: await read.call(discovery, cityCode, stopId),
+      receivedAt: support.now().toISOString(),
+    }));
+    return {
+      cache: result.cache,
+      response: json(
+        {
+          // Only what a rider's screen may use; the stop is the request's.
+          items: result.value.rows.map((row) => ({
+            routeId: row.routeId,
+            routeNo: row.routeNo,
+            stopsAway: row.stopsAway,
+            providerEstimateSeconds: row.providerEstimateSeconds,
+            label: row.label,
+          })),
+          meta: {
+            provider: config.transitProvider,
+            cityCode,
+            stopId,
+            count: result.value.rows.length,
+            label: "PROVIDER_ESTIMATE",
+            /** When TAPSO read the estimates. The provider does not say when it computed them. */
+            receivedAt: result.value.receivedAt,
+            computedAt: null,
+            /** The provider names no vehicle: an estimate is never the bus a rider confirmed. */
+            vehicle: null,
             snapshotCacheTtlSeconds: Math.round(config.cachePolicy.vehicleTtlMs / 1_000),
           },
         },

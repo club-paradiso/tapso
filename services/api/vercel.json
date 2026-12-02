@@ -40,6 +40,10 @@
       "destination": "/api/v1/vehicles"
     },
     {
+      "source": "/v1/arrivals",
+      "destination": "/api/v1/arrivals"
+    },
+    {
       "source": "/v1/timetables",
       "destination": "/api/v1/timetables"
     },
