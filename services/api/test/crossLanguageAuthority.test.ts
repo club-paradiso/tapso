@@ -83,6 +83,8 @@ test("the network client talks only to TAPSO's own API, through documented endpo
     // The saved-stop nudge and boarding-first trips read a route's buses
     // (`AUTO_START.md` M3, `DECISIONS.md` 2026-10-06); documented in PRODUCTION_TRANSIT_API.md.
     "/v1/vehicles",
+    // The provider's arrival estimates for the boarding stop, labelled as estimates (tagoArrival.ts).
+    "/v1/arrivals",
     "/v1/catalog",
     "/v1/timetables",
     // Tonight's reading of the same tables, schedule only (PRODUCTION_TRANSIT_API.md, nightGuard.ts).

@@ -170,9 +170,11 @@ async function lostRide(): Promise<void> {
     if (sequence === 3) await sessions.confirm("syn-session-lost", { vehicleId: "SYN70가0555" });
     else await sessions.refresh("syn-session-lost");
   }
-  now = new Date(now.getTime() + 20_000);
+  // 40 s after it was last placed: past the 30 s in which a confirmed bus missing from a snapshot
+  // keeps its step (2026-12-02), inside the 75 s before it reads as lost.
+  now = new Date(now.getTime() + 40_000);
   provider.rows = [];
-  record("degraded-missing", "the bus dropped out of the feed inside the grace window", await sessions.refresh("syn-session-lost"));
+  record("degraded-missing", "the bus dropped out of the feed, past the confirmed-ride grace and inside the missing grace", await sessions.refresh("syn-session-lost"));
   now = new Date(now.getTime() + 120_000);
   record("lost", "the bus has been missing beyond the grace window", await sessions.refresh("syn-session-lost"));
 }

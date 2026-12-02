@@ -292,3 +292,27 @@ shows TAGO's own estimate for the boarding stop (`GET /v1/arrivals`, dataset 150
 - Rejected: TAPSO's own prediction from distance and speed (no measured basis), and sorting by
   the estimate (it would put an unverified number above an observation).
 
+## 2026-12-02: A confirmed bus missing from one snapshot keeps its step for 30 s
+
+**Context:** on a device the ride "kept losing signal". The server answered `degraded` the first time a rider-confirmed bus was missing from a provider read, and the app draws that as "위치가 늦어요". Measured on every retained passive window (`validation/FEED_ABSENCE_2026-12-02.md`, `OBSERVED`): a tracked bus is missing from 1.5 % of direct-TAGO snapshots, 97.6 % of those absences last exactly one snapshot, and none lasted 60 s. At a 15 s cadence that is about one false "late" per twenty-minute ride.
+
+**Decision:** for an explicitly confirmed ride whose last accepted evidence is at most `providerFailureGraceMs` (30 s) old, a read that answers without the bus keeps the ride on its last step with trust `live`, exactly as a failed read already does (`absorbProviderFailure`). The evidence time is not refreshed, so the client still ages the count (fresh 45 s, stale 120 s); nothing advances; the bus is never replaced. Past 30 s the answer is `degraded` as before, and `lost` after 75 s as before.
+
+*Rejected:* a client-side grace that ignores the server's `degraded` (the client would be overruling the authority on the ride's state); lengthening `missingGraceMs` (it bounds when a ride reads as lost, a different question). The test that stated the old rule (`confirmedRideProgression.test.ts`, "a vehicle identity change is never followed") keeps every assertion it had, now at 35 s instead of 15 s, and gains the assertions for the first 30 s.
+
+## 2026-12-02: The marker moves between two stops only from the bus's own GPS point
+
+A rider watching the rail saw 돌이 stand still for a whole stop and then jump. The bus's GPS
+point is already in every provider read; measured on 93 running buses it lies at the reported
+stop or ahead of it toward the next one for 85
+(`docs/validation/BETWEEN_STOPS_POSITION_2026-12-02.md`). The server now publishes the share of
+that straight line covered (`progress.towardNextStop`: tenths, at most 0.9, absent when the
+point is off the line), and the app places the marker by it.
+
+- It is an observation at the server's receipt time, never dead reckoning: nothing moves the
+  marker between two answers, and no clock is involved.
+- It changes no count, moment, alert or word. Those stay with the provider's stop order.
+- It is drawn only beside a live count of the rider's own ride (`RideBetweenStops.drawable`),
+  and within one stop it never goes back.
+- Rejected: advancing the marker by elapsed time (an invented position), and using the share
+  to say "arriving" before the provider reports the stop (the point's age is unknown).

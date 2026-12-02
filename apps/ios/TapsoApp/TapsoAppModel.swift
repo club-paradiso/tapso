@@ -168,6 +168,8 @@ struct LiveRideState: Codable, Hashable {
     /// The server's reading, translated by `LiveSessionInterpreter`.
     var signal: RideSignal
     var currentStopSequence: Int?
+    /// Where the bus was last observed between two stops. Optional so rides saved before it decode.
+    var betweenStops: RideBetweenStops?
     /// Set when the server ended or lost the session; the ride stops polling.
     var endedByServer: Bool
     /// The server's hybrid rollout switch as read when this ride started, so a relaunch keeps the
@@ -529,6 +531,8 @@ final class TapsoAppModel {
     var guidance: RideGuidance? { activeRide?.guidance }
     var remainingStops: Int { max(0, activeRide?.signal.remainingStops ?? 0) }
     var totalStops: Int { activeRide?.draft.totalStops ?? 1 }
+    /// The live ride's observed share toward the next stop; surfaces decide whether to draw it.
+    var towardNextStop: Double? { activeRide?.live?.betweenStops?.share }
     var routeNumber: String { activeRide?.draft.route?.number ?? draft?.route?.number ?? "" }
     var destinationName: String { (activeRide?.draft ?? draft)?.destination?.name ?? "" }
     var vehiclePlate: String? { activeRide?.plate }
@@ -2252,6 +2256,8 @@ final class TapsoAppModel {
         }
         if let snapshot {
             current.live?.signal = LiveSessionInterpreter.rideSignal(for: snapshot)
+            let placedBefore = current.live?.betweenStops
+            current.live?.betweenStops = RideBetweenStops.after(snapshot.progress, previous: placedBefore)
             if let sequence = snapshot.progress?.currentStopSequence { current.live?.currentStopSequence = sequence }
         }
         let usableOfficial = snapshot?.progress?.source != "retained_last_known" ? snapshot.map { LiveSessionInterpreter.rideSignal(for: $0) } : nil
@@ -2633,7 +2639,8 @@ final class TapsoAppModel {
             destinationPassed: signal.destinationPassed,
             isOffline: signal.isOffline,
             isEstimated: signal.isEstimated ?? false,
-            trackingValidUntil: ride.hybridPosition?.validUntil
+            trackingValidUntil: ride.hybridPosition?.validUntil,
+            towardNextStop: ride.live?.betweenStops?.share
         )
     }
 }

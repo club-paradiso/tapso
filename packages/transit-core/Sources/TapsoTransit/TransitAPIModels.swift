@@ -170,6 +170,9 @@ public struct JourneySessionSnapshot: Codable, Hashable, Sendable {
         public let source: String
         public let evidenceAt: String?
         public let evidenceAtIs: String?
+        /// 0…0.9 of the way from the current stop to the next, read by the server off the
+        /// bus's GPS point; absent when it could not be read. See `RideBetweenStops`.
+        public let towardNextStop: Double?
     }
 
     public struct Candidate: Codable, Hashable, Sendable {
