@@ -138,6 +138,7 @@ final class SnapshotEvidenceTests: XCTestCase {
                 onChoose: { _ in }
             ))),
             ("40b-catalog-trips", catalogTrips()),
+            ("40c-transfer-trips", transferTrips()),
             // Home: the entry row before and after registering, and the last-bus card in each state. SYNTHETIC.
             ("47-home-entry", AnyView(VStack(spacing: 16) {
                 HomeEntryRow(home: nil, onGo: {}, onSetup: {})
@@ -347,6 +348,17 @@ final class SnapshotEvidenceTests: XCTestCase {
             rideMeters: Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } }),
             walkMeters: 240,
             onChoose: { _ in }
+        ))
+    }
+
+    /// 합성마을 → 합성시청: no single bus, one change at 합성대학교 (202-1 then 202).
+    private func transferTrips() -> AnyView {
+        let index = catalogIndex
+        let destination = index.places.first { $0.name == "합성시청" }!
+        let origin = index.originPlaces().first { $0.name == "합성마을" }!
+        return AnyView(TransferTripsContent(
+            boardingName: origin.name, placeName: destination.name,
+            search: .found(index.transferTrips(from: origin, to: destination)), onChoose: { _ in }
         ))
     }
 

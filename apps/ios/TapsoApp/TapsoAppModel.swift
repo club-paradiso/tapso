@@ -35,10 +35,34 @@ enum SetupStep: Hashable {
     case catalogBoarding(placeName: String)
     /// The buses from a boarding place to the destination, soonest first.
     case catalogTrips(placeName: String, boardingName: String)
+    /// Rides with one change from a boarding place no single bus leaves for the destination.
+    case catalogTransfers(placeName: String, boardingName: String)
     /// "자동으로 시작하기": Shortcuts automation recipes (`AUTO_START.md`, M2).
     case autoStart
     /// "집 근처 정류장": register or change the rider's home stop place.
     case homeSetup
+}
+
+/// The second half of a journey with one change: where the rider gets off the first bus,
+/// and where they are going. Stop names only; nothing about the rider.
+struct PendingTransfer: Codable, Equatable {
+    let transferName: String
+    let destinationName: String
+    /// The bus the plan proposed for the second ride. A suggestion: at the transfer stop the
+    /// rider sees every bus that goes on from there.
+    let secondRouteNumber: String
+    let createdAt: Date
+
+    /// A plan older than this is about another day's journey.
+    static let lifetime: TimeInterval = 6 * 60 * 60
+
+    func isCurrent(now: Date = Date()) -> Bool { now.timeIntervalSince(createdAt) < Self.lifetime }
+}
+
+/// The transfer screen's search, which reads the whole catalog and runs off the main actor.
+enum TransferSearch: Equatable {
+    case searching
+    case found([TransferTrip])
 }
 
 /// A destination chosen from the canonical catalog. The live stop list opens with it fixed,
@@ -335,6 +359,12 @@ final class TapsoAppModel {
     private(set) var catalogBoarding: CatalogDestination?
     /// "내 근처" on the boarding screen.
     private(set) var nearbyBoarding: NearbyBoarding = .idle
+    /// Rides with one change for the transfer screen now open.
+    private(set) var transferSearch: TransferSearch = .searching
+    /// The second ride still to come after the one under way.
+    private(set) var pendingTransfer: PendingTransfer?
+    /// Every place a bus leaves from, for the catalog version it was built from.
+    @ObservationIgnored private var originPlacesCache: (version: String, places: [BoardingPlace])?
     /// Straight-line metres from the last "내 근처" fix to each listed boarding place, by
     /// name. In memory only, for this screen and the trip list after it; the fix itself is
     /// not kept. Cleared with `nearbyBoarding`.
@@ -483,6 +513,7 @@ final class TapsoAppModel {
             source: catalog
         )
         library = store.loadLibrary()
+        pendingTransfer = store.loadPendingTransfer().flatMap { $0.isCurrent() ? $0 : nil }
         keepAliveEnabled = rideKeepAlive.isEnabled
         let restored = store.loadActiveRide()
         let now = Date()
@@ -907,6 +938,8 @@ final class TapsoAppModel {
     /// A destination from the catalog: next, where the rider boards.
     func chooseCatalogPlace(_ place: DestinationPlace) {
         guard let index = catalogIndex, !index.boardingPlaces(toward: place).isEmpty else { return }
+        // A new journey from search replaces a transfer that was planned and not finished.
+        setPendingTransfer(nil)
         nearbyBoarding = .idle
         nearbyWalkMeters = [:]
         path.append(.catalogBoarding(placeName: place.name))
@@ -925,6 +958,75 @@ final class TapsoAppModel {
     }
 
     /// The boarding places toward a destination, for the screen.
+    // MARK: One change
+
+    /// Every place a bus leaves from (`originPlaces`), built once per catalog.
+    private func originPlaces() -> [BoardingPlace] {
+        guard let index = catalogIndex else { return [] }
+        if let cached = originPlacesCache, cached.version == index.catalog.catalogVersion { return cached.places }
+        let places = index.originPlaces()
+        originPlacesCache = (index.catalog.catalogVersion, places)
+        return places
+    }
+
+    /// Places matching `query` that no single bus leaves for the destination: where a
+    /// ride with one change can start. Empty for an empty query.
+    func transferOrigins(towardPlaceNamed name: String, query: String, limit: Int = 5) -> [BoardingPlace] {
+        guard let destination = catalogPlace(named: name) else { return [] }
+        let direct = Set(boardingPlaces(towardPlaceNamed: name).map(\.name))
+        return DestinationSearchIndex.filter(originPlaces(), query: query, limit: limit + direct.count + 1)
+            .filter { !direct.contains($0.name) && $0.name != destination.name }
+            .prefix(limit)
+            .map { $0 }
+    }
+
+    /// A boarding place with no direct bus: search rides with one change and show them.
+    func chooseTransferOrigin(_ boarding: BoardingPlace, destinationName: String) {
+        guard let index = catalogIndex, let destination = catalogPlace(named: destinationName) else { return }
+        transferSearch = .searching
+        path.append(.catalogTransfers(placeName: destinationName, boardingName: boarding.name))
+        Task {
+            // The search walks every variant (about 0.2 s on the Jeju catalog): not on the main actor.
+            let found = await Task.detached(priority: .userInitiated) { index.transferTrips(from: boarding, to: destination) }.value
+            transferSearch = .found(found)
+        }
+    }
+
+    /// Start the first ride of a journey with one change; the second waits in `pendingTransfer`.
+    func chooseTransfer(_ trip: TransferTrip, placeName: String, now: Date = Date()) async {
+        setPendingTransfer(PendingTransfer(
+            transferName: trip.transferName, destinationName: placeName,
+            secondRouteNumber: trip.second.route.routeNo, createdAt: now
+        ))
+        await chooseTrip(trip.first, placeName: trip.transferName)
+    }
+
+    /// The change still to make after a ride that ended at `stopName`, if that is where the plan changes.
+    func transferToContinue(afterArrivingAt stopName: String, now: Date = Date()) -> PendingTransfer? {
+        guard let pending = pendingTransfer, pending.isCurrent(now: now),
+              DestinationSearchIndex.placeName(stopName) == pending.transferName else { return nil }
+        return pending
+    }
+
+    /// Off the first bus: the buses from the transfer stop to the destination, read live like any trip list.
+    func continueTransfer(_ pending: PendingTransfer) {
+        guard let index = catalogIndex, let destination = catalogPlace(named: pending.destinationName),
+              let boarding = index.boardingPlaces(toward: destination).first(where: { $0.name == pending.transferName }) else { return }
+        setPendingTransfer(nil)
+        dismissOutcome()
+        let trips = index.trips(from: boarding, to: destination)
+        guard !trips.isEmpty else { return }
+        path = [.catalogTrips(placeName: pending.destinationName, boardingName: boarding.name)]
+        tripArrivals = [:]
+        tripArrivalsReadAt = nil
+        Task { await loadTripArrivals(trips) }
+    }
+
+    private func setPendingTransfer(_ transfer: PendingTransfer?) {
+        pendingTransfer = transfer
+        store.savePendingTransfer(transfer)
+    }
+
     func boardingPlaces(towardPlaceNamed name: String) -> [BoardingPlace] {
         guard let index = catalogIndex, let place = catalogPlace(named: name) else { return [] }
         return index.boardingPlaces(toward: place)

@@ -9,6 +9,7 @@ struct JourneyStore {
     private static let stopNudgesKey = "tapso.stopNudges.v1"
     private static let homeKey = "tapso.home.v1"
     private static let homeWarningKey = "tapso.homeWarning.v1"
+    private static let pendingTransferKey = "tapso.pendingTransfer.v1"
 
     private let defaults: UserDefaults
 
@@ -65,6 +66,19 @@ struct JourneyStore {
             return
         }
         defaults.set(data, forKey: Self.homeWarningKey)
+    }
+
+    /// The second ride of a journey with one change, kept across a relaunch on the first bus.
+    func loadPendingTransfer() -> PendingTransfer? {
+        defaults.data(forKey: Self.pendingTransferKey).flatMap { try? JSONDecoder().decode(PendingTransfer.self, from: $0) }
+    }
+
+    func savePendingTransfer(_ transfer: PendingTransfer?) {
+        guard let transfer, let data = try? JSONEncoder().encode(transfer) else {
+            defaults.removeObject(forKey: Self.pendingTransferKey)
+            return
+        }
+        defaults.set(data, forKey: Self.pendingTransferKey)
     }
 
     func loadActiveRide() -> ActiveRide? {

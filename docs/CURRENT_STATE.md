@@ -22,7 +22,7 @@ TAPSO (탑서) is an iPhone app for Jeju buses. The rider says where they get of
 
 Build configurations (`TapsoBuild.swift`): **Debug** has the synthetic sample ride; **Beta** adds field tools (ride record, stop mark, feedback); **Release** is real Jeju data only.
 
-What the app deliberately does not do: automatic bus selection (the rider confirms; the server switch is off), arrival-time predictions (no authorised source), multi-ride journeys or transfers, continuous passenger GPS by default.
+What the app deliberately does not do: automatic bus selection (the rider confirms; the server switch is off), arrival-time predictions (no authorised source), journeys with more than one change or a timed transfer plan (one change is offered from the catalog: `DECISIONS.md`, 2026-12-02), continuous passenger GPS by default.
 
 ## 2. Code map
 
