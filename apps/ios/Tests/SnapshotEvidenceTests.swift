@@ -130,6 +130,7 @@ final class SnapshotEvidenceTests: XCTestCase {
                 onChoose: { _ in }
             ))),
             ("40b-catalog-trips", catalogTrips()),
+            ("40c-transfer-trips", transferTrips()),
             ("41-stop-picker-fixed-destination", stopPickerWithFixedDestination()),
             ("42-timetable-today", AnyView(TimetableCard(routeNumber: "202", load: .loaded(timetable(Self.timetableToday)), onLoad: {}, onShowAll: { _ in }).padding())),
             ("43-timetable-unavailable", AnyView(TimetableCard(routeNumber: "999", load: .loaded(timetable(Self.timetableNone)), onLoad: {}, onShowAll: { _ in }).padding())),
@@ -291,6 +292,17 @@ final class SnapshotEvidenceTests: XCTestCase {
             rideMeters: Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } }),
             walkMeters: 240,
             onChoose: { _ in }
+        ))
+    }
+
+    /// 합성마을 → 합성시청: no single bus, one change at 합성대학교 (202-1 then 202).
+    private func transferTrips() -> AnyView {
+        let index = catalogIndex
+        let destination = index.places.first { $0.name == "합성시청" }!
+        let origin = index.originPlaces().first { $0.name == "합성마을" }!
+        return AnyView(TransferTripsContent(
+            boardingName: origin.name, placeName: destination.name,
+            search: .found(index.transferTrips(from: origin, to: destination)), onChoose: { _ in }
         ))
     }
 
