@@ -21,24 +21,24 @@ enum ReturnSurfacePalette {
 
 enum ReturnText {
     static func direction(_ attributes: TapsoReturnAttributes) -> String {
-        String(format: RideText.string("returnTrip.direction"), attributes.startStopName, attributes.endStopName)
+        String(format: RideText.string("returnTrip.direction", language: attributes.language), attributes.startStopName, attributes.endStopName)
     }
 
     static func headline(_ attributes: TapsoReturnAttributes, isLate: Bool) -> String {
         isLate
-            ? RideText.string("returnTrip.activity.late.title")
-            : String(format: RideText.string("returnTrip.level.leaveBy"), attributes.beAtStopByText)
+            ? RideText.string("returnTrip.activity.late.title", language: attributes.language)
+            : String(format: RideText.string("returnTrip.level.leaveBy", language: attributes.language), attributes.beAtStopByText)
     }
 
     static func detail(_ attributes: TapsoReturnAttributes, isLate: Bool) -> String {
         isLate
-            ? String(format: RideText.string("returnTrip.activity.late.body"), RideText.clock(attributes.lastDeparture))
-            : String(format: RideText.string("returnTrip.last"), RideText.clock(attributes.lastDeparture))
+            ? String(format: RideText.string("returnTrip.activity.late.body", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language))
+            : String(format: RideText.string("returnTrip.last", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language))
     }
 
     static func accessibility(_ attributes: TapsoReturnAttributes, isLate: Bool) -> String {
         [
-            String(format: RideText.string("a11y.route"), attributes.routeNumber),
+            String(format: RideText.string("a11y.route", language: attributes.language), attributes.routeNumber),
             direction(attributes),
             headline(attributes, isLate: isLate),
             detail(attributes, isLate: isLate),
@@ -141,7 +141,7 @@ struct ReturnIslandCompactLeading: View {
         }
         .foregroundStyle(ReturnSurfacePalette.accent(isLate: isStale))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(String(format: RideText.string("a11y.route"), attributes.routeNumber)))
+        .accessibilityLabel(Text(String(format: RideText.string("a11y.route", language: attributes.language), attributes.routeNumber)))
     }
 }
 
@@ -205,5 +205,18 @@ struct ReturnIslandExpandedBottom: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ReturnText.accessibility(attributes, isLate: isStale)))
+    }
+}
+
+extension View {
+    /// Renders the countdown's localized text in the language it was started in
+    /// (`TapsoReturnAttributes.language`), like `journeyLocale` for a ride.
+    @ViewBuilder
+    func returnLocale(_ attributes: TapsoReturnAttributes) -> some View {
+        if let locale = attributes.language.flatMap(JourneyLanguage.init(rawValue:))?.locale {
+            environment(\.locale, locale)
+        } else {
+            self
+        }
     }
 }

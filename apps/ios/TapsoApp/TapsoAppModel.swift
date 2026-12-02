@@ -1443,7 +1443,8 @@ final class TapsoAppModel {
             startStopName: row.route.startStopName ?? "—",
             endStopName: row.route.endStopName ?? "—",
             beAtStopByText: text,
-            lastDeparture: last
+            lastDeparture: last,
+            language: JourneyLanguage.current.rawValue
         )
         return (attributes, TapsoReturnAttributes.ContentState(startedAt: now, beAtStopBy: date))
     }
