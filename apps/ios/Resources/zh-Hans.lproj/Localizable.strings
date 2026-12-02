@@ -11,6 +11,7 @@
 "home.rideAgain" = "再次乘坐";
 "home.rideAgain.hint" = "开始为此行程查找您的公交车";
 "home.rideAgain.latest" = "上次乘车";
+"home.rideAgain.opening" = "正在打开公交车";
 "home.mapImport.title" = "从地图 App 导入";
 "home.mapImport.body" = "从截图或地图 App 分享的地点开始";
 "home.sample.title" = "第一次使用 TAPSO？";
@@ -60,7 +61,7 @@
 "check.similarBuses.headline" = "附近有相似的公交车";
 "check.similarBuses.detail" = "请选择您要乘坐的公交车";
 "check.choose.headline" = "请选择您要乘坐的公交车";
-"check.choose.detail" = "点按车牌一致的那辆";
+"check.choose.detail" = "请点选正在驶来的公交车，可用车牌尾号确认。";
 "check.notFoundYet.headline" = "暂时还没看到公交车";
 "check.notFoundYet.detail" = "%@路公交车一出现就会显示";
 "check.liveUnobserved.title" = "尚未确认此线路的实时位置";
@@ -77,6 +78,7 @@
 "check.position.away" = "还有%ld站";
 "check.position.away.one" = "还有%ld站";
 "check.position.unknown" = "定位中";
+"check.position.justPassed" = "刚刚驶过车站";
 "check.why" = "TAPSO 从不猜测您的公交车。确认一次，之后交给 TAPSO。";
 "ride.riding.eyebrow" = "乘车中";
 "ride.riding.headline" = "该下车时会提醒您";

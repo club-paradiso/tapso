@@ -11,11 +11,29 @@ public struct VehicleProposal: Codable, Hashable, Identifiable, Sendable {
     public let maskedPlate: String
     /// Stops between the bus and the boarding stop. `0` means at the stop.
     public let stopsAway: Int?
+    /// Stops the bus has gone past the boarding stop (the server lists a bus
+    /// one stop past it: it may still be standing there). `nil` when it has not.
+    public let stopsPast: Int?
 
-    public init(vehicleID: VehicleIdentifier, plate: String?, stopsAway: Int?) {
+    public init(vehicleID: VehicleIdentifier, plate: String?, stopsAway: Int?, stopsPast: Int? = nil) {
         self.vehicleID = vehicleID
         self.maskedPlate = VehiclePlate.masked(plate ?? vehicleID.rawValue)
         self.stopsAway = stopsAway
+        self.stopsPast = stopsAway == nil ? stopsPast : nil
+    }
+
+    /// Where the bus is, as the rider would say it. What a card leads with.
+    public enum Position: Hashable, Sendable {
+        case away(Int)
+        case atStop
+        case justPassed
+        case unknown
+    }
+
+    public var position: Position {
+        if let stopsAway { return stopsAway == 0 ? .atStop : .away(stopsAway) }
+        if let stopsPast, stopsPast > 0 { return .justPassed }
+        return .unknown
     }
 }
 
@@ -76,6 +94,27 @@ public struct VehicleCheck: Hashable, Sendable {
             let ordered = proposals.sorted { ($0.stopsAway ?? .max) < ($1.stopsAway ?? .max) }
             return VehicleCheck(stage: .similarBuses, proposals: ordered)
         }
+    }
+
+    /// The same check with its cards kept where the rider last saw them: buses
+    /// still listed keep their place (with their new position), new buses go to
+    /// the end, gone ones leave. A list that re-sorts every read moves a card
+    /// from under the rider's finger (UX audit U-12). Only where the rider picks
+    /// from a list; a confirmed or single proposed bus is returned as it is.
+    public func keepingOrder(of previous: VehicleCheck) -> VehicleCheck {
+        guard stage == .choose || stage == .similarBuses,
+              previous.stage == .choose || previous.stage == .similarBuses
+        else { return self }
+        let byID = Dictionary(proposals.map { ($0.vehicleID, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = previous.proposals.compactMap { byID[$0.vehicleID] }
+        let keptIDs = Set(kept.map(\.vehicleID))
+        return VehicleCheck(stage: stage, proposals: kept + proposals.filter { !keptIDs.contains($0.vehicleID) })
+    }
+
+    /// Whether the plate is what tells this bus from another on the list: two
+    /// cards with the same position. Otherwise the position alone identifies it.
+    public func plateDistinguishes(_ proposal: VehicleProposal) -> Bool {
+        proposals.contains { $0.vehicleID != proposal.vehicleID && $0.position == proposal.position }
     }
 
     public var headlineKey: String { "check.\(stage.rawValue).headline" }

@@ -26,7 +26,8 @@ struct HomeView: View {
                 onHomeSetup: { model.openHomeSetup() },
                 onDemoSettings: { model.isDemoPanelPresented = true },
                 onFeedback: TapsoBuild.showsFieldTools ? { model.isFeedbackPresented = true } : nil,
-                pendingPlaceName: model.sharedPlace.flatMap { $0.name ?? $0.address }
+                pendingPlaceName: model.sharedPlace.flatMap { $0.name ?? $0.address },
+                openingJourneyID: model.openingRideAgainID
             )
         }
         .sheet(isPresented: $model.isFeedbackPresented) { FeedbackView(model: model) }
@@ -55,6 +56,8 @@ struct HomeContent: View {
     var onFeedback: (() -> Void)? = nil
     /// A place shared from a map app that is waiting for a ride.
     var pendingPlaceName: String? = nil
+    /// The saved journey being opened for "다시 타기".
+    var openingJourneyID: String? = nil
     /// The sample ride and its "체험판" chip exist only in a demo build (`TapsoBuild`).
     var showsDemo = TapsoBuild.showsDemo
 
@@ -131,6 +134,7 @@ struct HomeContent: View {
                     RideAgainRow(
                         journey: journey,
                         isLatest: journey.id == library.recents.first?.id,
+                        isOpening: journey.id == openingJourneyID,
                         onRide: { onRideAgain(journey) },
                         onToggleFavorite: { onToggleFavorite(journey) }
                     )
