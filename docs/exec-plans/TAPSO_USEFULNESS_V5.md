@@ -219,4 +219,10 @@ Docs (this plan, the `DECISIONS.md` wording) → B1 → F1 → B2 → G1 → G2 
   - **C2.** Issue #74. Needs the private raw streams through the `matcher-evidence` workflow; nothing was run.
   - The compact pill for a delayed ride still withholds the count while the Lock Screen and the minimal show it dimmed.
 
-Exact next action: the owner rides once with the combined build and reports which line appears when the signal drops; then D2.
+- 2026-12-02 (evening): D2, C2 and the server half of F.
+  - **#241 (D2)**, on top of #239: the Lock Screen measured 185 pt at the default text size with two-line copy and 367 pt at AX5 against the system's 160 pt ("The system may truncate a Live Activity if its height exceeds 160 points", Apple, read 2026-12-02). It now drops the detail's second line, then the rail, then the detail, and text follows the rider's size up to `accessibility2`. `LiveActivityHeightTests`: nine moments, four languages, twelve sizes. iOS 146 in ko and in en; 15 new Lock Screen snapshots per language. The expanded island's height was not measured; the Figma board was not compared.
+  - **#242 (C2)**, documents only: issue #74 is not fixed. On the real base that failed, s-1 gives 49 wrong commits and s-3 gives 2 beside the known 23 of s-2; a 3-stop window leaves 24, a 2-stop window none at −31.2 % of correct commits and still fitted. The feed's real absence rate is now measured (`docs/validation/FEED_ABSENCE_2026-12-02.md`). What remains is a decision on what CA-5 must hold against, which is the owner's.
+  - **#243 (F2)**: with that absence rate (1.5 % of direct snapshots, 97.6 % for exactly one), the server grace rejected earlier in this plan is justified and built: a confirmed bus missing from one snapshot keeps its step for 30 s. API 1079, core 383, web 260. It changes production behaviour on merge.
+  - Device: the Beta build installed on 2026-12-02 holds #234 to #240. It does not hold #241 or #243 (#243 is server-side).
+
+Exact next action: the owner rides once with the combined build and reports which line appears when the signal drops; the owner decides on #243 (server behaviour) and on CA-5's criterion (#242).
