@@ -148,6 +148,8 @@ struct RideAgainRow: View {
     let journey: SavedJourney
     /// The most recent ride, tagged as such.
     var isLatest = false
+    /// Its stop list is being read: say so instead of looking as if the tap did nothing.
+    var isOpening = false
     let onRide: () -> Void
     var onToggleFavorite: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -179,7 +181,10 @@ struct RideAgainRow: View {
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     // At accessibility sizes the names need the width; the whole row is still the button.
-                    if !typeSize.isAccessibilitySize {
+                    if isOpening {
+                        ProgressView()
+                            .accessibilityLabel(Text("home.rideAgain.opening"))
+                    } else if !typeSize.isAccessibilitySize {
                         Image(systemName: "arrow.forward.circle.fill")
                             .font(.tapso(.title2))
                             .foregroundStyle(TapsoColor.journeyActive)
