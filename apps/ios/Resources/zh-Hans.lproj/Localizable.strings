@@ -567,7 +567,7 @@
 "search.place.empty" = "在济州找不到这个地点或地址。请尝试其他名称或街道地址。";
 "search.place.failed" = "无法查询地点。请检查网络连接后重试。";
 "search.place.nearby" = "%@附近的车站";
-"search.place.stopDetail" = "步行约%ld分钟 · 约%ld米";
+"search.place.stopDetail" = "步行约%ld分钟 · 直线距离约%ld米";
 "search.place.noStops" = "2公里内没有公交车站。请尝试按公交车号码乘车。";
 "search.place.far" = "步行距离（800米）内没有车站，因此扩大了搜索范围。";
 "search.place.source" = "地点通过 Apple 地图查询。距离为直线估算。";

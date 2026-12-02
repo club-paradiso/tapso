@@ -14,7 +14,12 @@ import Vision
 struct VisionScreenshotTextRecognizer: ScreenshotTextRecognizer {
     /// Longest side after downscaling. A full-screen iPhone screenshot is about 2,800 px; more only costs time.
     static let defaultMaxPixelDimension = 3_000
-    static let preferredLanguages = ["ko-KR", "en-US"]
+    /// Korean and English, plus the rider's language when it is Chinese or Japanese
+    /// (`JourneyLanguage.screenshotRecognitionLanguages`).
+    static var preferredLanguages: [String] {
+        // Resolved here, not through `JourneyLanguage.current`: the share extension compiles this file too.
+        JourneyLanguage.resolve(Bundle.main.preferredLocalizations).screenshotRecognitionLanguages
+    }
 
     /// The share extension lowers this: an extension has far less memory than the app.
     var maxPixelDimension = VisionScreenshotTextRecognizer.defaultMaxPixelDimension
