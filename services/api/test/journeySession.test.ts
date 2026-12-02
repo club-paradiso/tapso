@@ -2216,3 +2216,39 @@ test("a token registration and a refresh racing for one session both land", asyn
     SessionWriteConflictError,
   );
 });
+
+test("a confirmed ride places the bus between two stops from its GPS point, without changing the count", async () => {
+  const provider = new MutableProvider();
+  const start = Date.parse("2026-12-02T05:00:00Z");
+  let now = new Date(start);
+  const coordinator = new JourneySessionCoordinator(provider, { now: () => now, idFactory: () => "between" });
+  const at = (seconds: number, stopSequence: number, latitude: number) => {
+    now = new Date(start + seconds * 1_000);
+    provider.vehiclesValue = [tagoRow("BUS-A", now, stopSequence, latitude)];
+  };
+  at(0, 1, 33.5000);
+  await coordinator.create(sessionInput());
+  // Stops are 0.001 degrees of latitude apart (about 111 m).
+  at(10, 2, 33.5010);
+  const atStop = await coordinator.confirm("between", { vehicleId: "BUS-A" });
+  assert.equal(atStop.progress?.currentStopSequence, 2);
+  assert.equal(atStop.progress?.remainingStops, 3);
+  assert.equal(atStop.progress?.towardNextStop, 0, "at the stop");
+
+  at(25, 2, 33.50146);
+  const between = await coordinator.refresh("between");
+  assert.equal(between.progress?.remainingStops, 3, "the count is the provider's stop order, unchanged");
+  assert.equal(between.progress?.towardNextStop, 0.4);
+
+  // The feed still says stop 2 while the point is already beyond stop 3: nothing is claimed.
+  at(40, 2, 33.5022);
+  const beyond = await coordinator.refresh("between");
+  assert.equal(beyond.progress?.remainingStops, 3);
+  assert.equal(beyond.progress?.towardNextStop, undefined);
+
+  // At the destination there is no next stop to move toward.
+  at(55, 5, 33.5040);
+  const arrived = await coordinator.refresh("between");
+  assert.equal(arrived.progress?.remainingStops, 0);
+  assert.equal(arrived.progress?.towardNextStop, undefined);
+});
