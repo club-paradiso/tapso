@@ -16,9 +16,12 @@
  *   unknown instant, so its age cannot be bounded;
  * - no stated method or accuracy.
  *
- * Whether Jeju (city 39) is served is `UNKNOWN`: no authorised call has been
- * made (`scripts/data-sources/arrival-probe.ts` is the check). Nothing here is
- * wired into a passenger-facing path.
+ * Jeju (city 39) is served (`OBSERVED` 2026-11-09, docs/DATA_SOURCES.md).
+ *
+ * Passenger use (owner decision, 2026-12-02): `GET /v1/arrivals` serves these
+ * rows for one stop, each labelled `PROVIDER_ESTIMATE` with `vehicle: null`
+ * and `computedAt: null`, so no client can draw one as an observed bus or as
+ * the bus a rider confirmed.
  */
 
 export const ARRIVAL_ENDPOINT = "https://apis.data.go.kr/1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList";
@@ -59,6 +62,11 @@ export function parseArrivalResponse(raw: unknown): ArrivalParse {
   // data.go.kr JSON sends "" for an empty list and an object for a single row.
   const itemsNode = body.items === "" || body.items === undefined ? undefined : record(body.items);
   const items = itemsNode?.item === undefined ? [] : Array.isArray(itemsNode.item) ? itemsNode.item : [itemsNode.item];
+  return { ok: true, totalCount, ...parseArrivalRows(items) };
+}
+
+/** The rows of an arrival answer: one it cannot read is rejected, not repaired. */
+export function parseArrivalRows(items: unknown[]): { rows: ArrivalPrediction[]; rejected: { index: number; reason: string }[] } {
   const rows: ArrivalPrediction[] = [];
   const rejected: { index: number; reason: string }[] = [];
   items.forEach((value, index) => {
@@ -86,7 +94,7 @@ export function parseArrivalResponse(raw: unknown): ArrivalParse {
     });
     return undefined;
   });
-  return { ok: true, totalCount, rows, rejected };
+  return { rows, rejected };
 }
 
 /**

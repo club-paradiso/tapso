@@ -44,3 +44,21 @@ public enum JourneyLanguage: String, CaseIterable, Codable, Sendable {
     /// The locale a surface renders this language's strings with.
     public var locale: Locale { Locale(identifier: rawValue) }
 }
+
+extension JourneyLanguage {
+    /// Vision recognition languages for a map-app screenshot, most important first.
+    /// Korean always leads: stop names on every map app are Korean, and they are
+    /// what the import matches. Chinese or Japanese is added only for a rider
+    /// using that language, whose map app may label the rest of the screen in it;
+    /// an extra recogniser for everyone could cost Korean accuracy (`ASSUMED`,
+    /// no real screenshot has been read). Identifiers are Vision's; the caller
+    /// keeps only those the device supports.
+    public var screenshotRecognitionLanguages: [String] {
+        switch self {
+        case .ko, .en: ["ko-KR", "en-US"]
+        case .zhHans: ["ko-KR", "zh-Hans", "en-US"]
+        case .ja: ["ko-KR", "ja-JP", "en-US"]
+        }
+    }
+}
+

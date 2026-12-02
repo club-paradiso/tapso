@@ -507,6 +507,9 @@
 "boardFirst.nearby.retry" = "再試行";
 "boardFirst.nearby.title" = "現在地の近く";
 "boardFirst.trips.soonest" = "今いちばん近い";
+"boardFirst.trips.shortest" = "停留所数が最少";
+"boardFirst.trips.order.nearest" = "いまバスが近い順です。到着時刻の順ではありません。";
+"boardFirst.trips.order.shortest" = "バスの位置がまだ分からないため、乗る停留所数が少ない順です。";
 "boardFirst.trips.rideLength" = "降りる停留所まで%d停留所";
 "boardFirst.trips.note" = "バスの位置はTAPSOが読み取った時点のもので、表示中は1分ごとに読み直します。バスは停留所までの残り距離順に並んでおり、到着時刻の順とは限りません。選んだ後、もう一度バスを確認します。";
 "boardFirst.arrival.loading" = "バスを探しています";
@@ -536,7 +539,7 @@
 "search.place.empty" = "済州でその場所や住所が見つかりませんでした。別の名前か住所で探してください。";
 "search.place.failed" = "場所を検索できませんでした。接続を確認してもう一度お試しください。";
 "search.place.nearby" = "%@付近の停留所";
-"search.place.stopDetail" = "徒歩約%ld分 · 約%ldm";
+"search.place.stopDetail" = "徒歩約%ld分 · 直線距離で約%ldm";
 "search.place.noStops" = "2km以内にバス停留所がありません。バスの番号で乗ってみてください。";
 "search.place.far" = "徒歩圏内（800m）に停留所がないため、少し遠くまで探しました。";
 "search.place.source" = "場所はApple マップで検索しています。距離は直線での目安です。";

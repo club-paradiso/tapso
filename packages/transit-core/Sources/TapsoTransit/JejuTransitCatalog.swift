@@ -168,6 +168,8 @@ public struct DestinationSearchIndex: Sendable {
     public let catalog: JejuTransitCatalog
     public let places: [DestinationPlace]
     private let keys: [(normalized: String, initials: String)]
+    /// Romanised spellings per place, for `latinSearch` (`StopNameRomanization.swift`). Search only.
+    let latinKeys: [[String]]
 
     private let numbersByStopList: [[Int]: Set<String>]
 
@@ -199,6 +201,7 @@ public struct DestinationSearchIndex: Sendable {
             .sorted { $0.name < $1.name }
         self.places = places
         keys = places.map { (StopNameMatcher.normalized($0.name), Self.initials(of: $0.name)) }
+        latinKeys = places.map { Self.romanKeys($0.name) }
     }
 
     /// The name a rider searches: the provider's, without a trailing compass

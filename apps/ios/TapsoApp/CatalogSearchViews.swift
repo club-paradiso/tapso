@@ -23,11 +23,16 @@ struct CatalogDestinationSearchContent: View {
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Stop names first; then the curated tourist spots a foreign-language query names
     /// ("Seongsan", "城山日出峰"), each as its official Korean stop.
+    /// Then stops found by Latin letters (`DestinationSearchIndex.latinSearch`).
     private var results: [DestinationPlace] {
         guard !trimmed.isEmpty else { return [] }
         let stops = index.search(trimmed)
-        let known = Set(stops.map(\.id))
-        return stops + index.touristSearch(trimmed).filter { !known.contains($0.id) }
+        var known = Set(stops.map(\.id))
+        let curated = index.touristSearch(trimmed).filter { known.insert($0.id).inserted }
+        // Latin letters: a romanised stop name or a facility word ("sicheong", "airport").
+        // Search only; every row still shows the official Korean name.
+        let latin = index.latinSearch(trimmed).filter { known.insert($0.id).inserted }
+        return stops + curated + latin
     }
     private var language: JourneyLanguage { .current }
     private var recents: [DestinationPlace] {
