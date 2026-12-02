@@ -1289,3 +1289,64 @@ test("session events name the credential scheme, so legacy use can be counted be
   assert.deepEqual(read, ["legacy_url_id", "bearer"]);
   for (const line of lines) assert.ok(!JSON.stringify(line).includes("cd".repeat(32)), "no credential in a log line");
 });
+
+function arrivalsHandler(read?: (cityCode: string, stopId: string) => Promise<unknown[]>) {
+  const config = readTransitApiConfig({ TAGO_SERVICE_KEY: "synthetic-key" }, { nodeVersion: "v22.0.0" });
+  const provider = new CachedTransitProvider(new StubProvider(), {
+    stopTtlMs: config.cachePolicy.stopTtlMs,
+    vehicleTtlMs: config.cachePolicy.vehicleTtlMs,
+  });
+  return createTransitApiHandler({
+    config,
+    provider,
+    log: () => {},
+    now: () => new Date("2026-12-02T08:00:00.000Z"),
+    discovery: {
+      async cities() { return []; },
+      async routes() { return []; },
+      ...(read ? { stopArrivals: read as never } : {}),
+    },
+  });
+}
+
+test("arrivals: the provider's estimates for one stop, labelled as estimates, read once per snapshot window", async () => {
+  let calls = 0;
+  const handler = arrivalsHandler(async (_cityCode, stopId) => {
+    calls += 1;
+    // SYNTHETIC rows in the parsed shape (`tagoArrival.ts`).
+    return [
+      { stopId, stopName: "Synthetic stop", routeId: ROUTE, routeNo: "365", stopsAway: 3, providerEstimateSeconds: 240, label: "PROVIDER_ESTIMATE", vehicle: null, computedAt: null },
+      { stopId, stopName: "Synthetic stop", routeId: "JEB405000002", routeNo: "281", stopsAway: 1, providerEstimateSeconds: 55, label: "PROVIDER_ESTIMATE", vehicle: null, computedAt: null },
+    ];
+  });
+  const response = await get(handler, `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000153`);
+  assert.equal(response.status, 200);
+  const body = await response.json() as { items: Array<Record<string, unknown>>; meta: Record<string, unknown> };
+  assert.deepEqual(body.items, [
+    { routeId: ROUTE, routeNo: "365", stopsAway: 3, providerEstimateSeconds: 240, label: "PROVIDER_ESTIMATE" },
+    { routeId: "JEB405000002", routeNo: "281", stopsAway: 1, providerEstimateSeconds: 55, label: "PROVIDER_ESTIMATE" },
+  ]);
+  assert.equal(body.meta.label, "PROVIDER_ESTIMATE");
+  assert.equal(body.meta.computedAt, null, "the provider does not say when it computed an estimate");
+  assert.equal(body.meta.vehicle, null, "an estimate names no bus");
+  assert.equal(body.meta.receivedAt, "2026-12-02T08:00:00.000Z");
+  assert.equal(body.meta.count, 2);
+  assert.equal(body.meta.stopId, "JEB405000153");
+  assert.match(response.headers.get("cache-control") ?? "", /max-age=/);
+
+  await get(handler, `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000153`);
+  assert.equal(calls, 1, "a second read inside the window is served from the snapshot");
+  await get(handler, `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000154`);
+  assert.equal(calls, 2, "another stop is another read");
+});
+
+test("arrivals: bad input is refused, and a provider without estimates invents none", async () => {
+  const handler = arrivalsHandler(async () => []);
+  for (const path of [`/v1/arrivals?cityCode=${CITY}`, `/v1/arrivals?stopId=JEB405000153`, `/v1/arrivals?cityCode=${CITY}&stopId=../x`]) {
+    assert.equal((await get(handler, path)).status, 400, path);
+  }
+  assert.equal((await get(handler, `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000153`, { method: "POST" })).status, 405);
+  const empty = await get(handler, `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000153`);
+  assert.deepEqual((await empty.json() as { items: unknown[] }).items, [], "no estimate is an empty list, not an error");
+  assert.equal((await get(arrivalsHandler(), `/v1/arrivals?cityCode=${CITY}&stopId=JEB405000153`)).status, 404);
+});

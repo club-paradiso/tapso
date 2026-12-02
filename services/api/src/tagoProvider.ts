@@ -10,6 +10,7 @@ import {
 } from "./provider.ts";
 import { logProviderRequest, type ProviderOutcome, type ProviderRequestRecord } from "./providerHealth.ts";
 import { CANONICAL_SERVICE_KEY_ENV, resolveTagoServiceKey } from "./serviceKey.ts";
+import { ARRIVAL_ENDPOINT, parseArrivalRows, type ArrivalPrediction } from "./tagoArrival.ts";
 
 type FetchLike = typeof fetch;
 type UnknownRecord = Record<string, unknown>;
@@ -109,6 +110,10 @@ export interface TagoRouteServiceHours {
 }
 
 /** Official Ministry of Land, Infrastructure and Transport TAGO adapter. */
+// `ARRIVAL_ENDPOINT` split at its last segment, the shape `request` takes.
+const ARRIVAL_SERVICE_BASE = ARRIVAL_ENDPOINT.slice(0, ARRIVAL_ENDPOINT.lastIndexOf("/"));
+const ARRIVAL_OPERATION = ARRIVAL_ENDPOINT.slice(ARRIVAL_ENDPOINT.lastIndexOf("/"));
+
 export class TagoTransitProvider implements TransitProvider {
   private readonly serviceKey: string;
   private readonly routeBaseURL: string;
@@ -231,6 +236,16 @@ export class TagoTransitProvider implements TransitProvider {
       latitude: numberField(item, "gpslati", "gpsLati"),
       longitude: numberField(item, "gpslong", "gpsLong"),
     })).sort((a, b) => a.sequence - b.sequence);
+  }
+
+  /**
+   * The provider's arrival estimates for one stop (data.go.kr 15098530,
+   * `tagoArrival.ts`). Rows the parser cannot read are dropped, never repaired.
+   * No vehicle number and no computation time come with them.
+   */
+  async stopArrivals(cityCode: string, stopId: string): Promise<ArrivalPrediction[]> {
+    const items = await this.request(ARRIVAL_SERVICE_BASE, ARRIVAL_OPERATION, { cityCode, nodeId: stopId });
+    return parseArrivalRows(items).rows;
   }
 
   async vehicles(request: RouteRequest): Promise<VehicleObservation[]> {
