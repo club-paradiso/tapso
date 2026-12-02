@@ -60,7 +60,7 @@ public struct RankedTrip: Hashable, Sendable, Identifiable {
     public let reasons: [TripReason]
 }
 
-extension DestinationSearchIndex {
+public enum TripRanking {
     /// Trips in the order a rider should read them.
     ///
     /// With a current read (`readAt` set and not stale): trips with an
@@ -75,7 +75,7 @@ extension DestinationSearchIndex {
     ///     when the rider gave a location. Stated as a reason, never ranked on:
     ///     every trip here leaves from the same stop.
     ///   - scheduleNotes: by route number.
-    public func rankedTrips(
+    public static func rank(
         _ trips: [TripOption],
         approaches: [String: TripApproach],
         readAt: Date?,
@@ -83,7 +83,7 @@ extension DestinationSearchIndex {
         walkStraightLineMeters: Double? = nil,
         scheduleNotes: [String: TripScheduleNote] = [:]
     ) -> [RankedTrip] {
-        let shortestFirst = trips.sorted(by: Self.shorterRideFirst)
+        let shortestFirst = trips.sorted(by: shorterRideFirst)
         let age = TripPositionFreshness.ageSeconds(readAt: readAt, now: now)
         let current = readAt != nil && !TripPositionFreshness.isStale(readAt: readAt, now: now)
         let live = current ? approaches : [:]
@@ -111,7 +111,7 @@ extension DestinationSearchIndex {
     /// Fewest stops, then route number, then route ID and positions: total.
     static func shorterRideFirst(_ left: TripOption, _ right: TripOption) -> Bool {
         if left.stopCount != right.stopCount { return left.stopCount < right.stopCount }
-        if left.route.routeNo != right.route.routeNo { return routeNumberOrder(left.route.routeNo, right.route.routeNo) }
+        if left.route.routeNo != right.route.routeNo { return DestinationSearchIndex.routeNumberOrder(left.route.routeNo, right.route.routeNo) }
         return left.id < right.id
     }
 }

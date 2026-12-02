@@ -902,7 +902,8 @@ final class TapsoAppModel {
         guard let index = catalogIndex, let destination = catalogPlace(named: placeName),
               let boarding = index.boardingPlaces(toward: destination).first(where: { $0.name == boardingName })
         else { return [] }
-        return TripArrival.nearestFirst(index.trips(from: boarding, to: destination), arrivals: tripArrivals)
+        // Catalog order; the screen ranks it against the positions' age (`TripRanking`).
+        return index.trips(from: boarding, to: destination)
     }
 
     /// What tells same-number trips apart on the trips screen, by trip id.
@@ -2537,12 +2538,6 @@ enum TripArrival: Equatable {
     }
 
     var stops: Int? { approach?.stopsAway }
-
-    /// Variants with a bus coming first, nearest along its own route first (a stop
-    /// count is not comparable across routes); then the rest by ride length.
-    static func nearestFirst(_ trips: [TripOption], arrivals: [String: TripArrival]) -> [TripOption] {
-        TripApproach.nearestFirst(trips, approaches: arrivals.compactMapValues(\.approach))
-    }
 }
 
 struct LiveRouteStops: Equatable {

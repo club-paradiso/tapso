@@ -37,7 +37,7 @@ final class TripRankingTests: XCTestCase {
 
     func testWithoutBusPositionsTheOrderIsShortestRideAndNothingIsBest() throws {
         let index = index()
-        let ranked = index.rankedTrips(try trips(index), approaches: [:], readAt: nil, now: now)
+        let ranked = TripRanking.rank(try trips(index), approaches: [:], readAt: nil, now: now)
         XCTAssertEqual(ids(ranked), ["SYN300", "SYN300B", "SYN200"], "fewest stops, then route number, then route ID")
         XCTAssertFalse(ranked.contains { $0.isBest })
         XCTAssertEqual(ranked.map(\.isShortest), [true, true, false])
@@ -49,7 +49,7 @@ final class TripRankingTests: XCTestCase {
         let all = try trips(index)
         let long = try XCTUnwrap(all.first { $0.route.routeId == "SYN200" })
         let approach = try XCTUnwrap(index.approach(of: long, vehicleSequences: [4]))
-        let ranked = index.rankedTrips(all, approaches: [long.id: approach], readAt: now.addingTimeInterval(-20), now: now)
+        let ranked = TripRanking.rank(all, approaches: [long.id: approach], readAt: now.addingTimeInterval(-20), now: now)
         XCTAssertEqual(ids(ranked), ["SYN200", "SYN300", "SYN300B"])
         XCTAssertEqual(ranked.map(\.isBest), [true, false, false])
         XCTAssertEqual(ranked.map(\.isShortest), [false, true, true], "best and shortest are separate claims")
@@ -65,12 +65,12 @@ final class TripRankingTests: XCTestCase {
         let twin = try XCTUnwrap(all.first { $0.route.routeId == "SYN300B" })
         let near = try XCTUnwrap(index.approach(of: long, vehicleSequences: [5]))
         let far = try XCTUnwrap(index.approach(of: short, vehicleSequences: [2]))
-        var ranked = index.rankedTrips(all, approaches: [long.id: near, short.id: far], readAt: now, now: now)
+        var ranked = TripRanking.rank(all, approaches: [long.id: near, short.id: far], readAt: now, now: now)
         XCTAssertEqual(ids(ranked), ["SYN200", "SYN300", "SYN300B"])
         XCTAssertEqual(ranked.filter(\.isBest).count, 1)
 
         let same = try XCTUnwrap(index.approach(of: twin, vehicleSequences: [5]))
-        ranked = index.rankedTrips(all, approaches: [long.id: near, twin.id: same], readAt: now, now: now)
+        ranked = TripRanking.rank(all, approaches: [long.id: near, twin.id: same], readAt: now, now: now)
         XCTAssertEqual(ids(ranked), ["SYN300B", "SYN200", "SYN300"], "equally near buses: the shorter ride first")
     }
 
@@ -80,7 +80,7 @@ final class TripRankingTests: XCTestCase {
         let long = try XCTUnwrap(all.first { $0.route.routeId == "SYN200" })
         let approach = try XCTUnwrap(index.approach(of: long, vehicleSequences: [4]))
         let readAt = now.addingTimeInterval(-(TripPositionFreshness.staleAfterSeconds + 1))
-        let ranked = index.rankedTrips(all, approaches: [long.id: approach], readAt: readAt, now: now)
+        let ranked = TripRanking.rank(all, approaches: [long.id: approach], readAt: readAt, now: now)
         XCTAssertEqual(ids(ranked), ["SYN300", "SYN300B", "SYN200"])
         XCTAssertFalse(ranked.contains { $0.isBest })
         XCTAssertFalse(ranked.flatMap(\.reasons).contains { $0.kind == .observed })
@@ -92,10 +92,10 @@ final class TripRankingTests: XCTestCase {
         let long = try XCTUnwrap(all.first { $0.route.routeId == "SYN200" })
         let approach = try XCTUnwrap(index.approach(of: long, vehicleSequences: [4]))
         for approaches in [[:], [long.id: approach]] as [[String: TripApproach]] {
-            let expected = ids(index.rankedTrips(all, approaches: approaches, readAt: now, now: now))
+            let expected = ids(TripRanking.rank(all, approaches: approaches, readAt: now, now: now))
             for permutation in [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
                 let shuffled = permutation.map { all[$0] }
-                XCTAssertEqual(ids(index.rankedTrips(shuffled, approaches: approaches, readAt: now, now: now)), expected)
+                XCTAssertEqual(ids(TripRanking.rank(shuffled, approaches: approaches, readAt: now, now: now)), expected)
             }
         }
     }
@@ -103,15 +103,15 @@ final class TripRankingTests: XCTestCase {
     func testShortestIsNotClaimedWhenEveryTripIsAsShort() throws {
         let index = index()
         let twins = try trips(index).filter { $0.route.routeNo == "300" }
-        XCTAssertFalse(index.rankedTrips(twins, approaches: [:], readAt: nil, now: now).contains { $0.isShortest })
-        XCTAssertFalse(index.rankedTrips([twins[0]], approaches: [:], readAt: nil, now: now)[0].isShortest)
+        XCTAssertFalse(TripRanking.rank(twins, approaches: [:], readAt: nil, now: now).contains { $0.isShortest })
+        XCTAssertFalse(TripRanking.rank([twins[0]], approaches: [:], readAt: nil, now: now)[0].isShortest)
     }
 
     func testAWalkIsAnEstimateAndAScheduleNoteIsScheduledAndNeitherChangesTheOrder() throws {
         let index = index()
         let all = try trips(index)
-        let plain = index.rankedTrips(all, approaches: [:], readAt: nil, now: now)
-        let ranked = index.rankedTrips(
+        let plain = TripRanking.rank(all, approaches: [:], readAt: nil, now: now)
+        let ranked = TripRanking.rank(
             all, approaches: [:], readAt: nil, now: now, walkStraightLineMeters: 300,
             scheduleNotes: ["300": .lastScheduledDeparturePassed]
         )

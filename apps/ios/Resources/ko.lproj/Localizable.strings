@@ -506,6 +506,9 @@
 "boardFirst.nearby.retry" = "다시 찾기";
 "boardFirst.nearby.title" = "내 근처";
 "boardFirst.trips.soonest" = "가장 가까이 있어요";
+"boardFirst.trips.shortest" = "정거장 수 가장 적음";
+"boardFirst.trips.order.nearest" = "지금 버스가 가까이 있는 순서예요. 도착 시간순은 아니에요.";
+"boardFirst.trips.order.shortest" = "버스 위치를 아직 몰라서, 타고 가는 정거장 수가 적은 순서예요.";
 "boardFirst.trips.rideLength" = "내릴 곳까지 %d정거장";
 "boardFirst.trips.note" = "버스 위치는 탑서가 읽은 시각 기준이며, 화면을 보는 동안 1분마다 다시 읽어요. 순서는 버스가 내 정류장까지 남은 거리 기준이라 도착 시간과는 다를 수 있어요. 고른 다음 탈 버스를 한 번 더 확인해요.";
 "boardFirst.arrival.loading" = "버스 위치 확인 중";

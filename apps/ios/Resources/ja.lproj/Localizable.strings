@@ -507,6 +507,9 @@
 "boardFirst.nearby.retry" = "再試行";
 "boardFirst.nearby.title" = "現在地の近く";
 "boardFirst.trips.soonest" = "今いちばん近い";
+"boardFirst.trips.shortest" = "停留所数が最少";
+"boardFirst.trips.order.nearest" = "いまバスが近い順です。到着時刻の順ではありません。";
+"boardFirst.trips.order.shortest" = "バスの位置がまだ分からないため、乗る停留所数が少ない順です。";
 "boardFirst.trips.rideLength" = "降りる停留所まで%d停留所";
 "boardFirst.trips.note" = "バスの位置はTAPSOが読み取った時点のもので、表示中は1分ごとに読み直します。バスは停留所までの残り距離順に並んでおり、到着時刻の順とは限りません。選んだ後、もう一度バスを確認します。";
 "boardFirst.arrival.loading" = "バスを探しています";
