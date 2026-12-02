@@ -48,6 +48,14 @@ final class SnapshotEvidenceTests: XCTestCase {
             ("09-check-searching", check(.evaluate(proposals: [], hasSearched: false))),
             ("10-check-proposed", check(.evaluate(proposals: DemoCatalog.proposals(for: .smooth, route: DemoCatalog.outbound), hasSearched: true))),
             ("11-check-similar-buses", check(.evaluate(proposals: DemoCatalog.proposals(for: .similarBuses, route: DemoCatalog.outbound), hasSearched: true))),
+            // The rider picks from where the buses are (issue #80): position leads, and the plate is
+            // drawn large only where two buses share a position. Plates are SYNTHETIC.
+            ("11b-check-choose", check(.evaluate(proposals: [
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자1111"), plate: "합성70자1111", stopsAway: nil, stopsPast: 1),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자2222"), plate: "합성70자2222", stopsAway: 2),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자3333"), plate: "합성70자3333", stopsAway: 2),
+                VehicleProposal(vehicleID: VehicleIdentifier(rawValue: "합성70자4444"), plate: "합성70자4444", stopsAway: 5),
+            ], hasSearched: true, suggestionsAllowed: false))),
             ("12-check-not-found", check(.evaluate(proposals: [], hasSearched: true))),
             // A route number never seen with a bus (route 900 on 2026-11-10): the bus may not show up here.
             ("12b-check-not-found-live-unobserved", check(.evaluate(proposals: [], hasSearched: true), liveNeverObserved: true)),

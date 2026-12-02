@@ -42,7 +42,7 @@ public enum LiveSessionInterpreter {
                 return choice.vehicles.compactMap { vehicle in
                     let vehicleID = VehicleIdentifier(rawValue: vehicle.vehicleId)
                     guard !rejected.contains(vehicleID) else { return nil }
-                    return VehicleProposal(vehicleID: vehicleID, plate: vehicle.vehicleId, stopsAway: vehicle.stopsAway)
+                    return VehicleProposal(vehicleID: vehicleID, plate: vehicle.vehicleId, stopsAway: vehicle.stopsAway, stopsPast: vehicle.stopsPast)
                 }
             }
             // A server from before `vehicleChoice`: its confirmation list, shown

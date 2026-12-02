@@ -10,6 +10,7 @@
 "home.rideAgain" = "다시 타기";
 "home.rideAgain.hint" = "이 여정으로 버스 확인을 시작해요";
 "home.rideAgain.latest" = "최근";
+"home.rideAgain.opening" = "버스 여는 중";
 "home.mapImport.title" = "지도 앱에서 가져오기";
 "home.mapImport.body" = "스크린샷이나 공유한 장소로 시작";
 "home.sample.title" = "처음이라면";
@@ -59,7 +60,7 @@
 "check.similarBuses.headline" = "비슷한 버스가 있어요";
 "check.similarBuses.detail" = "타는 버스를 골라 주세요";
 "check.choose.headline" = "타는 버스를 골라 주세요";
-"check.choose.detail" = "번호판 끝자리가 같은 버스를 눌러 주세요";
+"check.choose.detail" = "지금 오는 버스를 눌러 주세요. 번호판 끝자리로 확인할 수 있어요.";
 "check.notFoundYet.headline" = "아직 오는 버스가 안 보여요";
 "check.notFoundYet.detail" = "%@번 버스가 보이면 바로 알려 드릴게요";
 "check.liveUnobserved.title" = "이 노선은 실시간 위치가 확인되지 않았어요";
@@ -76,6 +77,7 @@
 "check.position.away" = "%ld정거장 전";
 "check.position.away.one" = "%ld정거장 전";
 "check.position.unknown" = "위치 확인 중";
+"check.position.justPassed" = "방금 정류장을 지났어요";
 "check.why" = "탑서는 확실하지 않으면 버스를 대신 고르지 않아요. 한 번만 확인해주시면 그다음은 탑서가 지켜볼게요.";
 "ride.riding.eyebrow" = "타고 가는 중";
 "ride.riding.headline" = "내릴 때 알려드릴게요";

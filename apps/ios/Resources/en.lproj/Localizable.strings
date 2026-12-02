@@ -10,6 +10,7 @@
 "home.rideAgain" = "Ride again";
 "home.rideAgain.hint" = "Starts finding your bus for this ride";
 "home.rideAgain.latest" = "Last ride";
+"home.rideAgain.opening" = "Opening your bus";
 "home.mapImport.title" = "Import from a map app";
 "home.mapImport.body" = "Start from a screenshot or a place shared from a map app";
 "home.sample.title" = "New to TAPSO?";
@@ -59,7 +60,7 @@
 "check.similarBuses.headline" = "Similar buses nearby";
 "check.similarBuses.detail" = "Pick the bus you're taking";
 "check.choose.headline" = "Pick the bus you're boarding";
-"check.choose.detail" = "Tap the one whose plate matches";
+"check.choose.detail" = "Tap the bus that is coming. The last digits of its plate confirm it.";
 "check.notFoundYet.headline" = "No bus in sight yet";
 "check.notFoundYet.detail" = "We'll show route %@ as soon as one appears";
 "check.liveUnobserved.title" = "No live position for this route yet";
@@ -76,6 +77,7 @@
 "check.position.away" = "%ld stops away";
 "check.position.away.one" = "%ld stop away";
 "check.position.unknown" = "Locating";
+"check.position.justPassed" = "Just passed the stop";
 "check.why" = "TAPSO never guesses your bus. Confirm it once and TAPSO takes it from there.";
 "ride.riding.eyebrow" = "On board";
 "ride.riding.headline" = "We'll tell you when to get off";
