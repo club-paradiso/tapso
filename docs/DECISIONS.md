@@ -238,6 +238,60 @@ Twins (the decision above) stay separate and are labelled "같은 길을 도는 
 - keeping the variant list and adding live data to it (the rider still has to read origins and termini);
 - ordering boarding stops by location by default (location stays optional: "내 근처" is a button, and one sample is never kept or sent).
 
+## 2026-12-02: "Shortest" is the least road, not the fewest stops
+
+The trip list called the trip with the fewest stops shortest. Stops do not compare across
+routes (an express's 5 stops can be 20 km), so the claim could point at the longer ride. When
+every trip on a list has a road length (stop to stop along its own route, from the catalog's
+coordinates) shortest is the least of those, trips within 100 m count as the same length, and
+the row says both: "내릴 곳까지 12정거장 · 약 5.4km". If any trip has an unlocated stop the whole
+list falls back to stops and says so. The bus's distance from the boarding stop, which the
+order was already by, is now printed under "N정거장 전". After "내 근처" the walk to the stop is
+stated as a straight-line estimate. None of these is a time, and the screen says the lengths
+are a little under the road's.
+
+## 2026-12-02: One change between two buses is in scope; a timed plan is not
+
+Owner decision (2026-12-02): TAPSO may propose a ride with one change. Until now a boarding
+place with no direct bus to the destination was simply not listed, and the rider had to plan
+elsewhere.
+
+- The search (`TransferSearch.swift`) is the catalog on the phone: two variants that share a
+  place, the first from the boarding place, the second on to the destination. The change is at
+  one place (the same stop, or the pole of the same name within 300 m); a walk between two
+  differently named stops is not searched.
+- Itineraries are ordered by the road they ride, one per pair of route numbers. No timetable,
+  no waiting time and no arrival time goes into the order or onto the screen, and the screen
+  says so.
+- The journey is two ordinary rides. The first is a normal ride to the transfer stop, with
+  every alert a ride has. When it ends there, the end screen opens the normal trip list from
+  the transfer stop, read live, with every bus that goes on, not only the one the plan named.
+- The plan between the two rides is two stop names and a route number, kept on the phone for
+  six hours.
+- Rejected: more than one change (the list grows without a way to rank it honestly), and
+  holding the second bus's position during the first ride (it says nothing about a bus that
+  will pass an hour later).
+
+This replaces "multi-ride journeys or transfers" in the list of things the app deliberately
+does not do (`docs/CURRENT_STATE.md`).
+
+## 2026-12-02: The provider's arrival estimate is shown, as the provider's
+
+Owner decision (2026-12-02): show arrival times. TAPSO still computes none. The trip list now
+shows TAGO's own estimate for the boarding stop (`GET /v1/arrivals`, dataset 15098530) as
+"예상 약 N분", under the observed position.
+
+- It is drawn in its own grey line with the word 예상, never in the mint of an observed bus,
+  and a note says whose number it is and what it does not tell (which bus, when computed).
+- It belongs to a trip only by the trip's own variant (`routeId`). A route number is not enough.
+- It never orders the list, never marks a trip best, and never reaches the ride screen, the
+  Live Activity or an alert: the provider names no vehicle, so it cannot be about the bus a
+  rider confirmed.
+- It is dropped when the server's read is older than a stale position (90 s), above 90
+  minutes, or under any label other than `PROVIDER_ESTIMATE`.
+- Rejected: TAPSO's own prediction from distance and speed (no measured basis), and sorting by
+  the estimate (it would put an unverified number above an observation).
+
 ## 2026-12-02: A confirmed bus missing from one snapshot keeps its step for 30 s
 
 **Context:** on a device the ride "kept losing signal". The server answered `degraded` the first time a rider-confirmed bus was missing from a provider read, and the app draws that as "위치가 늦어요". Measured on every retained passive window (`validation/FEED_ABSENCE_2026-12-02.md`, `OBSERVED`): a tracked bus is missing from 1.5 % of direct-TAGO snapshots, 97.6 % of those absences last exactly one snapshot, and none lasted 60 s. At a 15 s cadence that is about one false "late" per twenty-minute ride.

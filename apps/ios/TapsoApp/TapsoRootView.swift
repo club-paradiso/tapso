@@ -67,6 +67,8 @@ struct TapsoRootView: View {
             CatalogBoardingView(model: model, placeName: placeName)
         case let .catalogTrips(placeName, boardingName):
             CatalogTripsView(model: model, placeName: placeName, boardingName: boardingName)
+        case let .catalogTransfers(placeName, boardingName):
+            TransferTripsView(model: model, placeName: placeName, boardingName: boardingName)
         }
     }
 }

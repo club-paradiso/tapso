@@ -129,7 +129,16 @@ final class SnapshotEvidenceTests: XCTestCase {
                 recentNames: ["합성터미널"],
                 onChoose: { _ in }
             ))),
+            ("40a-catalog-boarding-nearby", AnyView(CatalogBoardingContent(
+                placeName: "합성대학교",
+                places: catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!),
+                query: "",
+                nearby: .found(Array(catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!).prefix(2))),
+                walkMeters: Dictionary(uniqueKeysWithValues: zip(catalogIndex.boardingPlaces(toward: catalogIndex.places.first { $0.name == "합성대학교" }!).prefix(2).map(\.name), [180, 460])),
+                onChoose: { _ in }
+            ))),
             ("40b-catalog-trips", catalogTrips()),
+            ("40c-transfer-trips", transferTrips()),
             ("41-stop-picker-fixed-destination", stopPickerWithFixedDestination()),
             ("42-timetable-today", AnyView(TimetableCard(routeNumber: "202", load: .loaded(timetable(Self.timetableToday)), onLoad: {}, onShowAll: { _ in }).padding())),
             ("43-timetable-unavailable", AnyView(TimetableCard(routeNumber: "999", load: .loaded(timetable(Self.timetableNone)), onLoad: {}, onShowAll: { _ in }).padding())),
@@ -309,7 +318,27 @@ final class SnapshotEvidenceTests: XCTestCase {
         }
         return AnyView(CatalogTripsContent(
             boardingName: boarding.name, placeName: destination.name,
-            trips: trips, arrivals: arrivals, readAt: Date(), onChoose: { _ in }
+            trips: trips, arrivals: arrivals, readAt: Date(),
+            // As after "내 근처": the road each trip rides, and the walk to the stop.
+            rideMeters: Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } }),
+            walkMeters: 240,
+            // The provider's estimate for the first two variants: beside the position, in its own grey line.
+            estimateRows: trips.prefix(2).enumerated().map { offset, trip in
+                TransitAPIArrival(routeId: trip.route.routeId, routeNo: trip.route.routeNo, stopsAway: 3 + offset * 9, providerEstimateSeconds: offset == 0 ? 250 : 1_480)
+            },
+            estimatesReceivedAt: Date(),
+            onChoose: { _ in }
+        ))
+    }
+
+    /// 합성마을 → 합성시청: no single bus, one change at 합성대학교 (202-1 then 202).
+    private func transferTrips() -> AnyView {
+        let index = catalogIndex
+        let destination = index.places.first { $0.name == "합성시청" }!
+        let origin = index.originPlaces().first { $0.name == "합성마을" }!
+        return AnyView(TransferTripsContent(
+            boardingName: origin.name, placeName: destination.name,
+            search: .found(index.transferTrips(from: origin, to: destination)), onChoose: { _ in }
         ))
     }
 
