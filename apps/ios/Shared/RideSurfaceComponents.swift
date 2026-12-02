@@ -212,7 +212,8 @@ struct DolBuddy: View {
     /// A small mouth under the eyes: a smile on the calm moments, a round "oh" when
     /// the stop is next, a wide smile on arrival, a flat line over data that is not
     /// current. Checking has none: 돌이 is looking, not reacting. Under 26 pt the
-    /// drawing is the plainer `mini` set, and the flat line (under a point) is left out.
+    /// drawing is the plainer `mini` set; the flat line (under a point) and the arrival
+    /// mouth (which merges with the smiling eyes) are left out.
     @ViewBuilder
     private var mouth: some View {
         let small = size < 26
@@ -223,7 +224,10 @@ struct DolBuddy: View {
         case .ride(.nextStop), .ride(.passedDestination):
             DolShape(kind: .circles([small ? DolFace.miniGasp : DolFace.gasp])).fill(.white)
         case .ride(.arrived), .ride(.ended):
-            DolShape(kind: .arcs([small ? DolFace.miniSmile : DolFace.cheer])).stroke(.white, style: stroke)
+            // Under 26 pt the smiling eyes and a mouth run into one squiggle: the eyes alone smile.
+            if !small {
+                DolShape(kind: .arcs([DolFace.cheer])).stroke(.white, style: stroke)
+            }
         case .ride(.delayed), .ride(.vehicleLost), .ride(.offline):
             if !small {
                 DolShape(kind: .bars([DolFace.flat])).fill(.white.opacity(0.9))
