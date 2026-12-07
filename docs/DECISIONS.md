@@ -238,6 +238,17 @@ Twins (the decision above) stay separate and are labelled "같은 길을 도는 
 - keeping the variant list and adding live data to it (the rider still has to read origins and termini);
 - ordering boarding stops by location by default (location stays optional: "내 근처" is a button, and one sample is never kept or sent).
 
+## 2026-12-02: Home is a saved stop, and the last bus home is the timetable's origin departure
+
+**Context:** after using the Beta build on a device, the owner asked that a registered home give a last-bus warning and a countdown. The only last-bus time for Jeju is the official timetable's last departure from a route's starting stop, per route number and direction; no table gives a time at the rider's stop, TAGO publishes no Jeju service day, and no table joins to a catalog variant.
+
+**Decision:** home is one catalog stop place by name, kept on the phone (`SavedHome`, `tapso.home.v1`). "집으로 가기" makes it the destination of the ordinary boarding-first flow, and the trips screen then shows `HomeLastBusCard`: of the routes on screen whose table claims today with a departure still ahead, the latest (`HomeReturn.lastChance`), worded "시간표상 막차 HH:MM 기점 출발" with the stop it is measured at. A direction is taken only when exactly one ends at the trip's terminus by name; otherwise the earliest last departure among the candidates is used and the card says so. A table that does not claim today (no day type, uncertain, conditional) shows no time as tonight's and schedules nothing. The warning is a local notification a rider-chosen lead before that departure (default 30 minutes, `ASSUMED`); the countdown is the existing return Live Activity, to the departure less the safe-return margin, inside its 5-minute to 8-hour window.
+
+*Rejected:*
+- a geofence on home to notice the rider is out (background location for a convenience; the rider says where they are by choosing the boarding stop);
+- a time at the rider's stop from stop counts or distance (an invented time);
+- treating an undated table as today's (85 % of tables state no day type; a warning from one would be a guess).
+
 ## 2026-12-02: A confirmed bus missing from one snapshot keeps its step for 30 s
 
 **Context:** on a device the ride "kept losing signal". The server answered `degraded` the first time a rider-confirmed bus was missing from a provider read, and the app draws that as "위치가 늦어요". Measured on every retained passive window (`validation/FEED_ABSENCE_2026-12-02.md`, `OBSERVED`): a tracked bus is missing from 1.5 % of direct-TAGO snapshots, 97.6 % of those absences last exactly one snapshot, and none lasted 60 s. At a 15 s cadence that is about one false "late" per twenty-minute ride.

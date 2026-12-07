@@ -7,6 +7,8 @@ struct JourneyStore {
     private static let libraryKey = "tapso.journeyLibrary.v1"
     private static let activeRideKey = "tapso.activeRide.v1"
     private static let stopNudgesKey = "tapso.stopNudges.v1"
+    private static let homeKey = "tapso.home.v1"
+    private static let homeWarningKey = "tapso.homeWarning.v1"
 
     private let defaults: UserDefaults
 
@@ -38,6 +40,31 @@ struct JourneyStore {
     func saveStopNudges(_ settings: StopNudgeSettings) {
         guard let data = try? JSONEncoder().encode(settings) else { return }
         defaults.set(data, forKey: Self.stopNudgesKey)
+    }
+
+    /// The rider's home stop place. On the phone only; never sent anywhere.
+    func loadHome() -> SavedHome? {
+        defaults.data(forKey: Self.homeKey).flatMap { try? JSONDecoder().decode(SavedHome.self, from: $0) }
+    }
+
+    func saveHome(_ home: SavedHome?) {
+        guard let home, let data = try? JSONEncoder().encode(home) else {
+            defaults.removeObject(forKey: Self.homeKey)
+            return
+        }
+        defaults.set(data, forKey: Self.homeKey)
+    }
+
+    func loadHomeWarning() -> HomeWarning? {
+        defaults.data(forKey: Self.homeWarningKey).flatMap { try? JSONDecoder().decode(HomeWarning.self, from: $0) }
+    }
+
+    func saveHomeWarning(_ warning: HomeWarning?) {
+        guard let warning, let data = try? JSONEncoder().encode(warning) else {
+            defaults.removeObject(forKey: Self.homeWarningKey)
+            return
+        }
+        defaults.set(data, forKey: Self.homeWarningKey)
     }
 
     func loadActiveRide() -> ActiveRide? {

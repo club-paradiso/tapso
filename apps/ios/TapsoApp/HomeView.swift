@@ -21,6 +21,9 @@ struct HomeView: View {
                 onLive: { model.openLiveSearch() },
                 onSample: { model.startDemo() },
                 onAutoStart: { model.openAutoStartGuide() },
+                home: model.home,
+                onHome: { model.goHome() },
+                onHomeSetup: { model.openHomeSetup() },
                 onDemoSettings: { model.isDemoPanelPresented = true },
                 onFeedback: TapsoBuild.showsFieldTools ? { model.isFeedbackPresented = true } : nil,
                 pendingPlaceName: model.sharedPlace.flatMap { $0.name ?? $0.address },
@@ -44,6 +47,10 @@ struct HomeContent: View {
     var onLive: () -> Void = {}
     let onSample: () -> Void
     var onAutoStart: () -> Void = {}
+    /// The rider's home stop place, kept on the phone (`HomeReturn`).
+    var home: SavedHome? = nil
+    var onHome: () -> Void = {}
+    var onHomeSetup: () -> Void = {}
     var onDemoSettings: () -> Void = {}
     /// Debug and Beta builds: the tester's way to report a problem (`FeedbackView`).
     var onFeedback: (() -> Void)? = nil
@@ -85,6 +92,8 @@ struct HomeContent: View {
             }
         case .rideAgain:
             rideAgain
+        case .home:
+            HomeEntryRow(home: home, onGo: onHome, onSetup: onHomeSetup)
         case .autoStart:
             AutoStartEntryRow(action: onAutoStart)
         case .otherWays:
@@ -365,6 +374,8 @@ enum HomeSection: Hashable, CaseIterable {
     case destination
     /// The last ride and favourites, one tap each.
     case rideAgain
+    /// Home: register it, then "집으로 가기" with the last bus on the timetable.
+    case home
     /// The automatic-start guide entry.
     case autoStart
     /// Bus number and map import.
@@ -380,6 +391,8 @@ enum HomeLayout {
         let returning = !library.recents.isEmpty
         var sections: [HomeSection] = returning ? [.destination] : [.intro]
         if !rideAgainJourneys(in: library).isEmpty { sections.append(.rideAgain) }
+        // Below the search and the last ride: a shortcut, never ahead of the question.
+        sections.append(.home)
         if returning { sections.append(.autoStart) }
         sections.append(.otherWays)
         if showsDemo, !returning { sections.append(.sample) }

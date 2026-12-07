@@ -597,3 +597,29 @@
 "feedback.sent.title" = "已发送";
 "feedback.sent.receipt" = "受理编号 %@";
 "feedback.sent.detail" = "联系我们时提供受理编号，便于查找。";
+
+/* Home and the last bus home (HomeReturn) */
+"home.place.add.title" = "登记住处";
+"home.place.add.body" = "只需选定一次住处附近的车站，TAPSO 就会按时刻表告知回家的末班车。";
+"home.place.go.title" = "回家";
+"home.place.go.body" = "%@ · 同时显示末班车时刻表";
+"home.place.change" = "更改住处";
+"home.place.setup.title" = "住处附近的车站";
+"home.place.setup.question" = "离住处最近的车站是哪一站？";
+"home.place.setup.note" = "该车站只保存在手机上，不会发送到 TAPSO 服务器。";
+"home.place.remove" = "删除住处";
+"home.lastBus.title" = "回家的末班车";
+"home.lastBus.scheduled" = "%1$@路 · 时刻表末班车 %2$@ 从起点站发车";
+"home.lastBus.origin" = "这是从%@发车的时间。时刻表没有您所在车站的经过时间，请早于此时间到站等候。";
+"home.lastBus.ambiguous" = "无法区分方向，因此按较早的时间提示。";
+"home.lastBus.passed" = "%1$@路的时刻表末班车发车时间（%2$@）已过。车辆可能晚点或仍在途中，请查看下方的车辆位置。";
+"home.lastBus.unknown" = "无法根据今天的时刻表确定末班车时间。";
+"home.lastBus.asOf" = "时刻表基准日 %@ · 非实时信息";
+"home.lastBus.warn" = "末班车前 %ld 分钟提醒我";
+"home.lastBus.warn.on" = "将在 %@ 提醒您";
+"home.lastBus.warn.cancel" = "关闭提醒";
+"home.lastBus.warn.denied" = "通知已关闭。请在设置中开启 TAPSO 通知。";
+"home.lastBus.countdown" = "在锁定屏幕显示剩余时间";
+"home.lastBus.loading" = "正在确认末班车时刻表";
+"home.lastBus.notify.title" = "回家的末班车还有 %ld 分钟";
+"home.lastBus.notify.body" = "%1$@路时刻表末班车将于 %2$@ 从起点站发车。请前往车站。";

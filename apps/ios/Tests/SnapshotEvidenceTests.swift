@@ -130,6 +130,17 @@ final class SnapshotEvidenceTests: XCTestCase {
                 onChoose: { _ in }
             ))),
             ("40b-catalog-trips", catalogTrips()),
+            // Home: the entry row before and after registering, and the last-bus card in each state. SYNTHETIC.
+            ("47-home-entry", AnyView(VStack(spacing: 16) {
+                HomeEntryRow(home: nil, onGo: {}, onSetup: {})
+                HomeEntryRow(home: SavedHome(placeName: "합성집", savedAt: Self.homeNow), onGo: {}, onSetup: {})
+            }.padding())),
+            ("48-home-last-bus", AnyView(VStack(spacing: 16) {
+                homeLastBus(.scheduled(Self.homeDeparture(70)), countdown: true)
+                homeLastBus(.scheduled(Self.homeDeparture(70)), ambiguous: true, warning: HomeWarning(routeNo: "999", table: "23:40", fireAt: Self.homeNow.addingTimeInterval(40 * 60), leadMinutes: 30))
+                homeLastBus(.departureTimePassed(Self.homeDeparture(-30)))
+                homeLastBus(.tableOnly)
+            }.padding())),
             ("41-stop-picker-fixed-destination", stopPickerWithFixedDestination()),
             ("42-timetable-today", AnyView(TimetableCard(routeNumber: "202", load: .loaded(timetable(Self.timetableToday)), onLoad: {}, onShowAll: { _ in }).padding())),
             ("43-timetable-unavailable", AnyView(TimetableCard(routeNumber: "999", load: .loaded(timetable(Self.timetableNone)), onLoad: {}, onShowAll: { _ in }).padding())),
@@ -295,6 +306,20 @@ final class SnapshotEvidenceTests: XCTestCase {
                 .init(routeId: "SYN510B", routeNo: "510", start: "합성공항", end: "합성대학교", stops: [4, 3]),
             ]
         ))
+    }
+
+    private static let homeNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private static func homeDeparture(_ minutes: Int) -> HomeLastBus.Departure {
+        .init(direction: "합성시내→합성집", table: minutes > 0 ? "23:40" : "22:00", at: "합성기점", date: homeNow.addingTimeInterval(TimeInterval(minutes) * 60))
+    }
+
+    private func homeLastBus(_ advice: HomeLastBus.Advice, ambiguous: Bool = false, warning: HomeWarning? = nil, countdown: Bool = false) -> some View {
+        HomeLastBusCard(
+            rows: [HomeLastBus(routeNo: "999", advice: advice, directionAmbiguous: ambiguous, asOf: "2026-11-01")],
+            loading: false, warning: warning, countdownAvailable: countdown, now: Self.homeNow,
+            onWarn: { _ in }, onCancelWarning: {}, onCountdown: { _ in }
+        )
     }
 
     /// Boarding-first trips with live arrivals of every kind.
