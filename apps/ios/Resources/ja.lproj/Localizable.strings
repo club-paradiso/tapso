@@ -513,6 +513,9 @@
 "boardFirst.trips.order.nearest" = "いまバスが近い順です。到着時刻の順ではありません。";
 "boardFirst.trips.order.shortest" = "バスの位置がまだ分からないため、乗る停留所数が少ない順です。";
 "boardFirst.trips.rideLength" = "降りる停留所まで%d停留所";
+"boardFirst.estimate.minutes" = "予想 約%ld分";
+"boardFirst.estimate.soon" = "予想 まもなく到着";
+"boardFirst.estimate.note" = "「予想」はバス情報の提供元（韓国国土交通部 TAGO）が計算した到着時間です。どのバスのものか、いつ計算したかは示されないため、実際と異なることがあります。並び順は予想時間ではなくバスの位置によります。";
 "boardFirst.transfer.title" = "乗り換えて行く停留所";
 "boardFirst.transfer.rowDetail" = "直通のバスはありません · 乗り換え1回";
 "transfer.title" = "乗り換え方法";

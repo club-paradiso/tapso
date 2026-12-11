@@ -347,6 +347,11 @@ final class SnapshotEvidenceTests: XCTestCase {
             // As after "내 근처": the road each trip rides, and the walk to the stop.
             rideMeters: Dictionary(uniqueKeysWithValues: trips.compactMap { trip in index.rideMeters(of: trip).map { (trip.id, $0) } }),
             walkMeters: 240,
+            // The provider's estimate for the first two variants: beside the position, in its own grey line.
+            estimateRows: trips.prefix(2).enumerated().map { offset, trip in
+                TransitAPIArrival(routeId: trip.route.routeId, routeNo: trip.route.routeNo, stopsAway: 3 + offset * 9, providerEstimateSeconds: offset == 0 ? 250 : 1_480)
+            },
+            estimatesReceivedAt: Date(),
             onChoose: { _ in }
         ))
     }
