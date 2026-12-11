@@ -513,6 +513,9 @@
 "boardFirst.trips.order.nearest" = "按目前公交车离您车站的远近排序，并非到达时间顺序。";
 "boardFirst.trips.order.shortest" = "尚不清楚公交车位置，因此按乘坐站数从少到多排序。";
 "boardFirst.trips.rideLength" = "距下车站%d站";
+"boardFirst.estimate.minutes" = "预计约%ld分钟";
+"boardFirst.estimate.soon" = "预计即将到站";
+"boardFirst.estimate.note" = "“预计”是公交信息提供方（韩国国土交通部 TAGO）计算的到站时间。它不说明是哪辆车、何时计算的，因此可能与实际不同。排序依据的是公交车位置，而不是预计时间。";
 "boardFirst.transfer.title" = "需要换乘的车站";
 "boardFirst.transfer.rowDetail" = "没有直达公交车 · 换乘一次";
 "transfer.title" = "换乘方式";

@@ -512,6 +512,9 @@
 "boardFirst.trips.order.nearest" = "Ordered by which bus is nearest now, not by arrival time.";
 "boardFirst.trips.order.shortest" = "Bus positions aren’t known yet, so this is ordered by fewest stops to ride.";
 "boardFirst.trips.rideLength" = "%d stops to your stop";
+"boardFirst.estimate.minutes" = "est. about %ld min";
+"boardFirst.estimate.soon" = "est. arriving soon";
+"boardFirst.estimate.note" = "“est.” is an arrival time computed by the data provider (TAGO, Ministry of Land, Infrastructure and Transport). It doesn’t say which bus it is for or when it was computed, so it can differ from what happens. The order is by bus position, not by this estimate.";
 "boardFirst.transfer.title" = "Stops that need one change";
 "boardFirst.transfer.rowDetail" = "No single bus goes there · one change";
 "transfer.title" = "Ways to change";
