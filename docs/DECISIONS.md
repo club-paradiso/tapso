@@ -286,4 +286,28 @@ order was already by, is now printed under "N정거장 전". After "내 근처" 
 stated as a straight-line estimate. None of these is a time, and the screen says the lengths
 are a little under the road's.
 
+## 2026-12-02: One change between two buses is in scope; a timed plan is not
+
+Owner decision (2026-12-02): TAPSO may propose a ride with one change. Until now a boarding
+place with no direct bus to the destination was simply not listed, and the rider had to plan
+elsewhere.
+
+- The search (`TransferSearch.swift`) is the catalog on the phone: two variants that share a
+  place, the first from the boarding place, the second on to the destination. The change is at
+  one place (the same stop, or the pole of the same name within 300 m); a walk between two
+  differently named stops is not searched.
+- Itineraries are ordered by the road they ride, one per pair of route numbers. No timetable,
+  no waiting time and no arrival time goes into the order or onto the screen, and the screen
+  says so.
+- The journey is two ordinary rides. The first is a normal ride to the transfer stop, with
+  every alert a ride has. When it ends there, the end screen opens the normal trip list from
+  the transfer stop, read live, with every bus that goes on, not only the one the plan named.
+- The plan between the two rides is two stop names and a route number, kept on the phone for
+  six hours.
+- Rejected: more than one change (the list grows without a way to rank it honestly), and
+  holding the second bus's position during the first ride (it says nothing about a bus that
+  will pass an hour later).
+
+This replaces "multi-ride journeys or transfers" in the list of things the app deliberately
+does not do (`docs/CURRENT_STATE.md`).
 
