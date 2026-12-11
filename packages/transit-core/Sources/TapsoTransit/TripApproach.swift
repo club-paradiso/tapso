@@ -41,6 +41,19 @@ extension DestinationSearchIndex {
         return total
     }
 
+    /// Metres the trip rides along its route, boarding stop to destination; `nil`
+    /// when a stop on the way has no coordinate. A sum of straight lines between
+    /// stops, so a little under the road's real length; never a time.
+    public func rideMeters(of trip: TripOption) -> Int? {
+        metersAlong(trip.route, from: trip.boardingPosition, to: trip.destinationPosition).map { Int($0.rounded()) }
+    }
+
+    /// Straight-line metres from a point to a boarding place; `nil` when the place has no coordinate.
+    public static func straightLineMeters(to place: BoardingPlace, latitude: Double, longitude: Double) -> Double? {
+        guard let lat = place.latitude, let lng = place.longitude else { return nil }
+        return NearbyStops.distanceMeters(latitude, longitude, lat, lng)
+    }
+
     /// The nearest bus still coming to the trip's boarding stop, from the
     /// provider stop sequences its buses report. A bus past the stop, beyond
     /// `horizonStops`, or on a sequence the variant does not list is ignored.

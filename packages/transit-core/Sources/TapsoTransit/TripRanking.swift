@@ -4,7 +4,11 @@ import Foundation
 // boarding place and one destination.
 //
 // Two separate claims, never merged into a score:
-//   shortest  the fewest stops to ride. A property of the trip alone.
+//   shortest  the least road to ride: metres along the route, summed stop to
+//             stop from the catalog's coordinates, when every trip on the list
+//             has them; otherwise the fewest stops. A property of the trip
+//             alone. Stops are the fallback because they do not compare across
+//             routes (`TripApproach`): an express's 5 stops can be 20 km.
 //   best      the trip whose bus is observed nearest the boarding stop right
 //             now. It needs a current position read; without one nothing is
 //             best and the order is the shortest ride.
@@ -49,11 +53,23 @@ public enum TripReason: Hashable, Sendable {
     }
 }
 
+/// What "shortest" was measured in for one list.
+public enum TripShortestBasis: Hashable, Sendable {
+    /// Metres along the route: every trip on the list had them.
+    case distance
+    /// Stops: some trip had a stop without a coordinate.
+    case stops
+}
+
 public struct RankedTrip: Hashable, Sendable, Identifiable {
     public var id: String { trip.id }
     public let trip: TripOption
-    /// Fewest stops to ride, when some other trip on the list is longer.
-    public let isShortest: Bool
+    /// The least road (or fewest stops) to ride, when some other trip on the list is longer.
+    public var isShortest: Bool { shortestBy != nil }
+    /// Set on the shortest trips only: what they are shortest in.
+    public let shortestBy: TripShortestBasis?
+    /// Metres along the route from the boarding stop to the destination, when known.
+    public let rideMeters: Int?
     /// First on the list because its bus is observed nearest now.
     public let isBest: Bool
     /// Observed first, then fixed, estimate, scheduled.
@@ -75,22 +91,40 @@ public enum TripRanking {
     ///     when the rider gave a location. Stated as a reason, never ranked on:
     ///     every trip here leaves from the same stop.
     ///   - scheduleNotes: by route number.
+    ///   - rideMeters: by trip ID, `DestinationSearchIndex.rideMeters(of:)`. When
+    ///     every trip has one, "shortest" and the fallback order are by distance.
     public static func rank(
         _ trips: [TripOption],
         approaches: [String: TripApproach],
         readAt: Date?,
         now: Date,
         walkStraightLineMeters: Double? = nil,
-        scheduleNotes: [String: TripScheduleNote] = [:]
+        scheduleNotes: [String: TripScheduleNote] = [:],
+        rideMeters: [String: Int] = [:]
     ) -> [RankedTrip] {
-        let shortestFirst = trips.sorted(by: shorterRideFirst)
+        let byDistance = !trips.isEmpty && trips.allSatisfy { rideMeters[$0.id] != nil }
+        let shortestFirst = trips.sorted { left, right in
+            if byDistance, let l = rideMeters[left.id], let r = rideMeters[right.id], abs(l - r) >= sameRoadMeters {
+                return l < r
+            }
+            return shorterRideFirst(left, right)
+        }
         let age = TripPositionFreshness.ageSeconds(readAt: readAt, now: now)
         let current = readAt != nil && !TripPositionFreshness.isStale(readAt: readAt, now: now)
         let live = current ? approaches : [:]
         // `nearestFirst` keeps ties and bus-less trips in the given order.
         let ordered = TripApproach.nearestFirst(shortestFirst, approaches: live)
         let fewest = trips.map(\.stopCount).min()
-        let someLonger = trips.contains { $0.stopCount != fewest }
+        let least = byDistance ? trips.compactMap { rideMeters[$0.id] }.min() : nil
+        func shortest(_ trip: TripOption) -> TripShortestBasis? {
+            if let least {
+                // Named only when it saves real road: some trip is at least `sameRoadMeters` longer.
+                guard trips.contains(where: { rideMeters[$0.id]! - least >= sameRoadMeters }) else { return nil }
+                return rideMeters[trip.id]! - least < sameRoadMeters ? .distance : nil
+            }
+            guard trips.contains(where: { $0.stopCount != fewest }) else { return nil }
+            return trip.stopCount == fewest ? .stops : nil
+        }
         return ordered.enumerated().map { offset, trip in
             var reasons: [TripReason] = []
             if let approach = live[trip.id], let age { reasons.append(.busApproaching(approach, ageSeconds: age)) }
@@ -101,12 +135,17 @@ public enum TripRanking {
             if let note = scheduleNotes[trip.route.routeNo] { reasons.append(.schedule(note)) }
             return RankedTrip(
                 trip: trip,
-                isShortest: someLonger && trip.stopCount == fewest,
+                shortestBy: shortest(trip),
+                rideMeters: rideMeters[trip.id],
                 isBest: offset == 0 && live[trip.id] != nil,
                 reasons: reasons
             )
         }
     }
+
+    /// Two rides within this many metres are the same length: the sum of straight
+    /// lines between stops is not exact to the metre, and nobody chooses a bus for 100 m.
+    public static let sameRoadMeters = 100
 
     /// Fewest stops, then route number, then route ID and positions: total.
     static func shorterRideFirst(_ left: TripOption, _ right: TripOption) -> Bool {
