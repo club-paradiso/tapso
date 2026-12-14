@@ -101,7 +101,7 @@
  "live.route.empty.body": "济州没有%@路。请检查号码后重试。",
  "live.route.empty.title": "没有这个号码的公交车",
  "live.route.from": "从%@发车",
- "live.route.note": "输入号码即可实时加载该线路的各个方向。暂不支持按车站名称搜索。",
+ "live.route.note": "输入号码即可加载该线路的各个方向。要按车站名称查找，请在首页搜索下车地点。",
  "live.route.placeholder": "例如：202",
  "live.route.question": "您要乘坐几路公交车？",
  "live.route.search": "查找线路",
@@ -146,7 +146,7 @@
  "ride.closeApp.livePush": "即使关闭 TAPSO，锁定屏幕和灵动岛也会持续更新。",
  "ride.delayed.compact": "延迟",
  "ride.delayed.detail": "仍在跟踪。也请留意车内的站点显示",
- "ride.delayed.eyebrow": "更新延迟",
+ "ride.delayed.eyebrow": "延迟",
  "ride.delayed.headline": "实时信息有延迟",
  "ride.end": "结束行程",
  "ride.end.action": "结束行程",
@@ -241,7 +241,7 @@
  "search.catalog.asOf": "官方线路数据，截至%@",
  "search.catalog.asOfStale": "官方线路数据，截至%@ · 未能获取更新",
  "search.catalog.empty": "没有这个名称的济州公交车站。下面将按地点或地址查找附近的车站。",
- "search.catalog.hint": "在%ld个济州公交车站中搜索，输入部分名称也可以。不知道车站？请输入您要去的地点或地址。",
+ "search.catalog.hint": "可按车站名称，或按要去的地点、地址搜索。",
  "search.catalog.loading": "正在加载济州公交线路",
  "search.catalog.routes": "%ld条线路",
  "search.catalog.routes.one": "%ld条线路",
@@ -252,5 +252,5 @@
  "trust.qualifier.estimated": "估计 · 按站点推算",
  "trust.vehicle.confirmed": "已确认车辆",
  "trust.vehicle.lost": "正在查找公交车",
- "trust.vehicle.rechecking": "正在确认车辆"
+ "trust.vehicle.rechecking": "正在查找公交车"
 }

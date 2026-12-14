@@ -80,3 +80,20 @@ final class DesignSystemTests: XCTestCase {
 
     private func format(_ value: Double) -> String { String(format: "%.1f:1", value) }
 }
+
+/// Copy that names a number the guidance decides (`TAPSO_V6_CLARITY.md`, G9).
+final class CopyNumberTests: XCTestCase {
+    func testPrepareHeadlineNamesThePolicyStopCountInEveryLanguage() throws {
+        let number = String(RideGuidancePolicy.prepareStops)
+        for language in ["ko", "en", "ja", "zh-Hans"] {
+            let path = try XCTUnwrap(Bundle(for: Self.self).path(forResource: language, ofType: "lproj")
+                ?? Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            for key in ["ride.prepare.headline", "alert.prepare.title"] {
+                let value = bundle.localizedString(forKey: key, value: nil, table: nil)
+                XCTAssertNotEqual(value, key, "\(key) missing in \(language)")
+                XCTAssertEqual(value.filter(\.isNumber), number, "\(key) in \(language): \(value)")
+            }
+        }
+    }
+}
