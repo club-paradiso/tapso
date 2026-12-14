@@ -80,7 +80,7 @@ struct InfoButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("info.open"))
+        .accessibilityLabel(Text("common.moreInfo"))
         .sheet(isPresented: $presented) {
             InfoSheet(title: title, topics: topics)
                 .presentationDetents([.medium, .large])

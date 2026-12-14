@@ -41,6 +41,8 @@ enum SetupStep: Hashable {
     case autoStart
     /// "집 근처 정류장": register or change the rider's home stop place.
     case homeSetup
+    /// Settings and information: favourites, home, permissions, sources, version.
+    case settings
 }
 
 /// The second half of a journey with one change: where the rider gets off the first bus,

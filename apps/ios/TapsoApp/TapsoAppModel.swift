@@ -559,8 +559,13 @@ final class TapsoAppModel {
         }
     }
 
-    func openAutoStartGuide() {
-        path = [.autoStart]
+    /// From Settings the guide is pushed on top, so Back returns to Settings.
+    func openAutoStartGuide(fromSettings: Bool = false) {
+        if fromSettings { path.append(.autoStart) } else { path = [.autoStart] }
+    }
+
+    func openSettings() {
+        path.append(.settings)
     }
 
     func toggleFavorite(_ journey: SavedJourney) {
