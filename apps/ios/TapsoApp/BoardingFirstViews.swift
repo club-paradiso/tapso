@@ -242,12 +242,9 @@ struct CatalogTripsView: View {
                 }
                 .padding(.horizontal, TapsoSpace.gutter)
                 .padding(.top, TapsoSpace.lg)
-                .task(id: boardingName + "→" + placeName) {
-                    // Re-read each minute: the answer changes with the clock (`TransitAPINightGuard.refreshDate`).
-                    while !Task.isCancelled {
-                        await model.loadHomeLastBus(for: trips)
-                        try? await Task.sleep(nanoseconds: UInt64(TransitAPINightGuard.refreshFallbackSeconds) * 1_000_000_000)
-                    }
+                // Re-read each minute: the answer changes with the clock (`TransitAPINightGuard.refreshDate`).
+                .periodicTask(id: boardingName + "→" + placeName, every: TransitAPINightGuard.refreshFallbackSeconds, startsImmediately: true) {
+                    await model.loadHomeLastBus(for: trips)
                 }
             }
             CatalogTripsContent(
@@ -267,12 +264,8 @@ struct CatalogTripsView: View {
         .refreshable { await model.loadTripArrivals(trips) }
         // Positions age: re-read while this screen is visible, stop when it goes
         // (the task is cancelled with the view). The first read was started on entry.
-        .task(id: boardingName + "→" + placeName) {
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: TapsoAppModel.tripArrivalRefreshSeconds * 1_000_000_000)
-                guard !Task.isCancelled else { break }
-                await model.loadTripArrivals(model.trips(fromBoardingNamed: boardingName, toPlaceNamed: placeName))
-            }
+        .periodicTask(id: boardingName + "→" + placeName, every: TimeInterval(TapsoAppModel.tripArrivalRefreshSeconds)) {
+            await model.loadTripArrivals(model.trips(fromBoardingNamed: boardingName, toPlaceNamed: placeName))
         }
         .background(TapsoColor.backgroundPrimary)
         .navigationTitle(Text("setup.step.route"))

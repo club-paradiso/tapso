@@ -110,6 +110,7 @@
 		1E659A05907410795B70788D /* HomeReturnViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B872437D4762B7A9742361 /* HomeReturnViews.swift */; };
 		94C2744036B7DF3A59254844 /* HomeReturnFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028AE9F1FB9465F89A0ADAB2 /* HomeReturnFlowTests.swift */; };
 		50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4C5726092DB208AA0B4021 /* TransferViews.swift */; };
+		F6E2F7CE5B406A8DD3A93D2A /* TapsoAppModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -244,6 +245,7 @@
 		F5B872437D4762B7A9742361 /* HomeReturnViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeReturnViews.swift; sourceTree = "<group>"; };
 		028AE9F1FB9465F89A0ADAB2 /* HomeReturnFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeReturnFlowTests.swift; sourceTree = "<group>"; };
 		CB4C5726092DB208AA0B4021 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
+		A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapsoAppModelTypes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -404,6 +406,7 @@
 				DA0A54842582C43E01555CBD /* TapsoAPIClient.swift */,
 				BCE2DF2EA2CB13C5D00C238B /* TapsoApp.swift */,
 				83BA005BA10C083AB2853B37 /* TapsoAppModel.swift */,
+				A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */,
 				398037FB6C2D02FF122CE04E /* TapsoBuild.swift */,
 				836F8A50043BC87B45E4FA71 /* TapsoRootView.swift */,
 				DD95453C64419FF06C2AB668 /* TapsoShortcuts.swift */,
@@ -686,6 +689,7 @@
 				2664941987948A2833A62902 /* TapsoAPIClient.swift in Sources */,
 				F6C551D45E737E795E1AA04C /* TapsoApp.swift in Sources */,
 				56BD6AD4BCC45377E0CE741D /* TapsoAppModel.swift in Sources */,
+				F6E2F7CE5B406A8DD3A93D2A /* TapsoAppModelTypes.swift in Sources */,
 				307BDD2BAD0F9151AD868D47 /* TapsoBuild.swift in Sources */,
 				0680D4D7CF8A696EB6E160B8 /* TapsoLiveActivityPolicy.swift in Sources */,
 				A4BC18B0C6700F5DEE8A832F /* TapsoReturnAttributes.swift in Sources */,

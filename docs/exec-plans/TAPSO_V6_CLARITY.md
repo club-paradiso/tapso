@@ -1,0 +1,51 @@
+# TAPSO V6: clarity
+
+Living ExecPlan (`.agent/PLANS.md`). Base: `main` `7b5b328` (2026-12-14), every V5 strand merged.
+
+## 1. Outcome and non-goals
+
+The same product, said with fewer decisions, less text and a clearer hierarchy. A first-time rider knows what to do the moment the app opens; on the bus the phone can go in a pocket.
+
+Measured by, before and after: taps and screens per way in; visible Korean characters per screen; cards and buttons per screen; what fits above the fold on an iPhone at the default text size.
+
+Non-goals: new transit features, a place-to-place route planner (the map app's job, `DECISIONS.md`), automatic bus selection, any change to server behaviour, removing a trust or limitation notice (they may be folded behind an ⓘ, never dropped).
+
+## 2. Constraints (reality labels as in `docs/CURRENT_STATE.md`)
+
+- `VERIFIED` (code read of `7b5b328`): 12 `SetupStep` cases; Home shows up to eight blocks for a returning rider; the trips screen carries four explanation lines around its cards; `TapsoAppModel.swift` was 2,909 lines with 142 functions.
+- `VERIFIED` (2026-12-14): this Mac has only the `iPhone 16` simulator (iOS 26.x, Xcode 26.3); `AGENTS.md` names `iPhone 17`. Every iOS run in this plan uses `iPhone 16`.
+- `VERIFIED`: free disk is 3–5 GB; one iOS build and test pass uses about 1.5 GB of DerivedData, kept in a temporary folder and deleted.
+- `UNVERIFIED`: everything on a real iPhone, on a real bus. Japanese and Simplified Chinese strings have no native review.
+
+## 3. Milestones
+
+| # | Bundle | Items | Done when |
+|---|---|---|---|
+| 1 | Structure, no behaviour change | O1, O2, O3 | all checks pass; no string or layout change |
+| 2 | Tokens and components | M1, M2, M4, N4, L6 | component snapshots; contrast table |
+| 3 | Copy | L1–L4, K3, K4, G9 | kolint clean; four tables share keys; web drift test passes |
+| 4 | Home and settings | A3, B1–B6 | above-the-fold count before/after |
+| 5 | One setup flow | A1, A2, C1–C4, D1–D3, K1 | taps per way in, before/after |
+| 6 | Trips list | E1–E6, N1 | characters on screen before/after; VoiceOver sentence test |
+| 7 | Bus check and readiness | A4, F1–F5, G3 | snapshots per permission state |
+| 8 | Ride screen | G1, G2, G4–G8 | notice-priority function tested; snapshots per moment |
+| 9 | After the ride, last bus | H1–H3, J1–J3 | snapshots; map-app chooser tests |
+| 10 | Lock Screen and island | I1–I4, M6 | height tests; snapshot matrix |
+
+L5 (native review) and K2 (real screenshots) are listed, not claimed.
+
+## 4. Decisions
+
+- **O1, how far to split the model (2026-12-14).** The plan suggested four child models. Splitting the observable state moves 51 `private(set)` properties and every view binding at once, and Swift's `private` is per file, so method sections cannot move to extension files without opening the setters to the whole module. Bundle 1 therefore moves the value types (`TapsoAppModelTypes.swift`, 390 lines) out and leaves behaviour where its state is. The setup-flow state becomes its own model in bundle 5, where that flow is rebuilt anyway; a split there is a rewrite with tests, not a move.
+- **O2.** `boardingPlaces`, `trips`, `tripDistinctions` and `rideMeters` answer from a per-catalog cache (`CatalogAnswerCache`), cleared whenever a catalog is installed. They are pure functions of the catalog and the names.
+- **O3.** The two clock loops on the trips screen use one modifier, `periodicTask(id:every:startsImmediately:)`. The ride's own polling stays on `RideReadScheduler`; the NightGuard loop keeps its date-driven wait.
+
+## 5. Reproduction
+
+Commands are in `AGENTS.md`, with `name=iPhone 16` and `-derivedDataPath` in a temporary folder.
+
+## 6. Progress
+
+- 2026-12-14: plan written. Bundle 1 built and tested: iOS 158 tests, 3 skipped (the existing skips), 0 failures; localization, brand, colour-semantics and project-membership checks pass.
+
+Exact next action: bundle 2.
