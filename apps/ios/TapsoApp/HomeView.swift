@@ -252,7 +252,7 @@ struct HomeIntroCard: View {
         }
         .padding(TapsoSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
     }
 
     private static let stepKeys: [LocalizedStringKey] = ["home.intro.step1", "home.intro.step2", "home.intro.step3"]

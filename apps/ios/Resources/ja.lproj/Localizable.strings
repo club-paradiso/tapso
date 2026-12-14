@@ -651,3 +651,4 @@
 "home.lastBus.loading" = "最終バスの時刻表を確認中";
 "home.lastBus.notify.title" = "自宅への最終バスまで%ld分";
 "home.lastBus.notify.body" = "%1$@番の時刻表上の最終バスは%2$@に始点を出発します。停留所へ向かってください。";
+"info.open" = "詳しく見る";
