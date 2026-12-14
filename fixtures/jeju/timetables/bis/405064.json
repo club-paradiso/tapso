@@ -6,11 +6,11 @@
     "dataset": "data.go.kr 3043887",
     "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
     "file": "405064.xlsx",
-    "sha256": "4ff589fcf59bd92fb2f37195d80b32139c499f86147ff9209168362b1ef22f9c",
+    "sha256": "ffde1a17f99a175b9f5aba503ebfaf84d9f140ce2839c1504bae6ba517795a02",
     "scheduleId": "405064",
     "listedName": "475"
   },
-  "retrievedOn": "2026-11-05",
+  "retrievedOn": "2026-12-14",
   "parser": {
     "name": "jeju-bis-xlsx",
     "version": "3"
