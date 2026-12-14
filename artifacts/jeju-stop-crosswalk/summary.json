@@ -1,7 +1,7 @@
 {
   "schemaVersion": "tapso-jeju-stop-crosswalk-audit-v1",
   "label": "OFFICIAL_DERIVED",
-  "catalogVersion": "c9eacac26d848f6a",
+  "catalogVersion": "dcecf91b2ea165c9",
   "evidence": {
     "collected": 4338,
     "source": "bus.jeju.go.kr passenger station pages (ko-KR), collected by scripts/crosswalk/collect-bis-station-evidence.ts",
@@ -16,22 +16,23 @@
     "CONFLICT": "different place name, opposite direction marker, or more than 100 m apart",
     "UNCHECKED": "no evidence collected (or the read failed)"
   },
-  "runtimeEntries": 4296,
+  "runtimeEntries": 4293,
   "summary": {
     "stops": 4338,
     "byStatus": {
-      "VERIFIED_EXACT": 4296,
+      "VERIFIED_EXACT": 4293,
       "VERIFIED_BY_NAME_COORDINATE": 0,
-      "AMBIGUOUS": 35,
+      "AMBIGUOUS": 36,
       "MISSING": 7,
-      "CONFLICT": 0,
+      "CONFLICT": 2,
       "UNCHECKED": 0
     },
     "byReason": {
-      "exact_name_and_direction": 4296,
+      "exact_name_and_direction": 4293,
+      "direction_mismatch": 3,
+      "name_mismatch": 2,
       "no_coordinates_to_compare": 33,
-      "no_official_station_page": 7,
-      "direction_mismatch": 2
+      "no_official_station_page": 7
     },
     "structure": {
       "validTagoIdForm": 4338,
@@ -91,7 +92,7 @@
     {
       "tagoStopId": "JEB405000011",
       "name": "노형우체국[남]",
-      "routeCount": 14,
+      "routeCount": 15,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -115,7 +116,7 @@
     {
       "tagoStopId": "JEB405000017",
       "name": "관전동[북]",
-      "routeCount": 32,
+      "routeCount": 33,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -127,7 +128,7 @@
     {
       "tagoStopId": "JEB405000019",
       "name": "연대마을 서쪽입구[동]",
-      "routeCount": 32,
+      "routeCount": 33,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -163,13 +164,13 @@
     {
       "tagoStopId": "JEB405000027",
       "name": "하귀초등학교[남]",
-      "routeCount": 50,
+      "routeCount": 51,
       "status": "VERIFIED_EXACT"
     },
     {
       "tagoStopId": "JEB405000028",
       "name": "외도초등학교[남]",
-      "routeCount": 53,
+      "routeCount": 54,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -229,7 +230,7 @@
     {
       "tagoStopId": "JEB405000038",
       "name": "하귀초등학교[북]",
-      "routeCount": 54,
+      "routeCount": 55,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -241,13 +242,13 @@
     {
       "tagoStopId": "JEB405000040",
       "name": "하귀우체국[북]",
-      "routeCount": 42,
+      "routeCount": 43,
       "status": "VERIFIED_EXACT"
     },
     {
       "tagoStopId": "JEB405000041",
       "name": "안남동[서]",
-      "routeCount": 41,
+      "routeCount": 42,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -265,7 +266,7 @@
     {
       "tagoStopId": "JEB405000044",
       "name": "남주동[북]",
-      "routeCount": 41,
+      "routeCount": 42,
       "status": "VERIFIED_EXACT"
     },
     {
@@ -277,7 +278,7 @@
     {
       "tagoStopId": "JEB405000046",
       "name": "하귀환승정류장(하귀하나로마트)[북]",
-      "routeCount": 29,
+      "routeCount": 30,
       "status": "VERIFIED_EXACT"
     },
     {
