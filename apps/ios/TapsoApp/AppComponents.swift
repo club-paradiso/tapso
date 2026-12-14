@@ -31,7 +31,7 @@ struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.tapso(.headline))
             .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity, minHeight: TapsoSize.primaryButtonHeight - 8)
+            .frame(maxWidth: .infinity, minHeight: TapsoSize.secondaryButtonHeight)
             .padding(.horizontal, TapsoSpace.md)
             .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
             .overlay {

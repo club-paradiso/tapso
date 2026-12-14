@@ -487,7 +487,7 @@ struct RideHeroCard: View {
         }
         .padding(TapsoSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
         .overlay(alignment: .topTrailing) {
             // While the signals disagree 돌이 is drawn still: nothing on the ride screen may look
             // as if TAPSO were following the bus. Delayed, lost and offline are still by `DolMotion`.
@@ -568,7 +568,7 @@ struct RideHeroCard: View {
         .foregroundStyle(onFill)
         .padding(TapsoSpace.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(RideText.accessibilitySummary(
             guidance: guidance,
@@ -600,7 +600,7 @@ struct RideHeroCard: View {
         .foregroundStyle(onFill)
         .padding(TapsoSpace.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(RideText.accessibilitySummary(
             guidance: guidance,
@@ -639,7 +639,7 @@ struct RideHeroCard: View {
         .foregroundStyle(onFill)
         .padding(TapsoSpace.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(fill, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
     }
 
     /// The destination went by. Where to get off, then the way back in the Rescue
@@ -678,9 +678,9 @@ struct RideHeroCard: View {
         }
         .padding(TapsoSpace.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TapsoColor.journeyNext.opacity(0.08), in: RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous))
+        .background(TapsoColor.journeyNext.opacity(0.08), in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: TapsoRadius.hero, style: .continuous)
+            RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous)
                 .stroke(TapsoColor.journeyNext, lineWidth: 2)
         }
     }

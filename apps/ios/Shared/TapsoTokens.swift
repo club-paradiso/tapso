@@ -107,18 +107,22 @@ enum TapsoSpace {
     static let gutter: CGFloat = 20
 }
 
+/// Three corners, one per surface tier (`TAPSO_V6_CLARITY.md`, M1–M2): small things (chips,
+/// icon tiles, badges), controls and rows (buttons, fields, grouped rows), and cards (the ride
+/// hero and every card). V3 had five (12/14/18/24/28); the hero's 28 and the unused 14 are gone.
 enum TapsoRadius {
     static let sm: CGFloat = 12
-    static let control: CGFloat = 14
     static let md: CGFloat = 18
     static let lg: CGFloat = 24
-    static let hero: CGFloat = 28
+    static let all: [CGFloat] = [sm, md, lg]
 }
 
 enum TapsoSize {
     /// Apple's minimum; TAPSO's primary actions are taller for use on a moving bus.
     static let minimumTouch: CGFloat = 44
     static let primaryButtonHeight: CGFloat = 56
+    /// The second action: still above Apple's 44 for a tap on a moving bus.
+    static let secondaryButtonHeight: CGFloat = 48
     static let routeBadgeHeight: CGFloat = 30
 }
 
@@ -195,8 +199,14 @@ enum TapsoType {
 }
 
 enum TapsoMotion {
+    /// A state change in place: a label, a colour, a row that opens.
     static let standard = Animation.easeInOut(duration: 0.25)
+    /// A moment that matters: the bus confirmed, the stop next, arrival.
     static let emphasis = Animation.spring(response: 0.38, dampingFraction: 0.82)
+    /// A list that reorders or a card that arrives: quick and settled, never bouncy.
+    static let settle = Animation.spring(response: 0.32, dampingFraction: 0.92)
+    /// How a card or notice enters and leaves.
+    @MainActor static var arrival: AnyTransition { .opacity.combined(with: .move(edge: .top)) }
 
     static func animation(_ base: Animation, reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : base

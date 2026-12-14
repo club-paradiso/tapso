@@ -650,3 +650,4 @@
 "home.lastBus.loading" = "막차 시간표 확인 중";
 "home.lastBus.notify.title" = "집으로 가는 막차 %ld분 전";
 "home.lastBus.notify.body" = "%1$@번 시간표상 막차가 %2$@에 기점을 출발해요. 정류장으로 가세요.";
+"info.open" = "자세히 보기";

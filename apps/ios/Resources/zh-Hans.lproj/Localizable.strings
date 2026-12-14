@@ -651,3 +651,4 @@
 "home.lastBus.loading" = "正在确认末班车时刻表";
 "home.lastBus.notify.title" = "回家的末班车还有 %ld 分钟";
 "home.lastBus.notify.body" = "%1$@路时刻表末班车将于 %2$@ 从起点站发车。请前往车站。";
+"info.open" = "查看详情";
