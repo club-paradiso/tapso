@@ -113,6 +113,7 @@
 		F6E2F7CE5B406A8DD3A93D2A /* TapsoAppModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */; };
 		70577E0FB769BFBB08958B18 /* SurfaceComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */; };
 		104727E2F42665F08B6F1F3E /* DesignSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EE57B8854B35CF17BF8F74 /* DesignSystemTests.swift */; };
+		0CE8EEDA6181CB978C9BB93E /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A075117C7FEDDD9938AADF3 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -250,6 +251,7 @@
 		A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapsoAppModelTypes.swift; sourceTree = "<group>"; };
 		7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceComponents.swift; sourceTree = "<group>"; };
 		59EE57B8854B35CF17BF8F74 /* DesignSystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemTests.swift; sourceTree = "<group>"; };
+		9A075117C7FEDDD9938AADF3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -405,6 +407,7 @@
 				52D0922404CBE0BFEAC62CCE /* RideTrace.swift */,
 				B71E19ABC4E943435650D65F /* RideView.swift */,
 				B44662751CB9EDA0A65897FC /* ScreenshotImportViews.swift */,
+				9A075117C7FEDDD9938AADF3 /* SettingsView.swift */,
 				004C91C027949523F56247EA /* SetupViews.swift */,
 				9E99E6802828197D6A068162 /* StopNudgeController.swift */,
 				7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */,
@@ -688,6 +691,7 @@
 				757ECDCE342BEDD66CD09D74 /* RideTrace.swift in Sources */,
 				FC181FC49F83051C0EF18002 /* RideView.swift in Sources */,
 				DBA3F1C6B60D01B4A4505125 /* ScreenshotImportViews.swift in Sources */,
+				0CE8EEDA6181CB978C9BB93E /* SettingsView.swift in Sources */,
 				8CA644A203D52AA38D49E70F /* SetupViews.swift in Sources */,
 				A573345F7E44EBD980F707BE /* ShortcutInbox.swift in Sources */,
 				DFE64596386385FB792ED2A5 /* StopNudgeController.swift in Sources */,

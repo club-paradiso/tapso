@@ -61,6 +61,8 @@ struct TapsoRootView: View {
             AutoStartGuideView(library: model.library)
         case .homeSetup:
             HomeSetupView(model: model)
+        case .settings:
+            SettingsView(model: model)
         case .liveRoutes:
             LiveRouteSearchView(model: model)
         case let .liveStops(routeID):

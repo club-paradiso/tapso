@@ -10,6 +10,8 @@ import TapsoTransit
 /// Home's entry to a live ride. Figma: no Figma component yet; drawn inside the screens.
 struct LiveRideEntryCard: View {
     let action: () -> Void
+    /// Inside a `RowGroup` the group draws the surface.
+    var grouped = false
 
     var body: some View {
         Button(action: action) {
@@ -19,19 +21,13 @@ struct LiveRideEntryCard: View {
                     .foregroundStyle(TapsoColor.decorative)
                     .frame(width: 40, height: 40)
                     .background(TapsoColor.decorativeFill, in: RoundedRectangle(cornerRadius: TapsoRadius.sm, style: .continuous))
+                // No "실시간 · 베타" badge on the way in (`TAPSO_V6_CLARITY.md`, B4): every ride
+                // follows the live feed, so a badge on this entry alone read as if the others did
+                // not. The route search screen still names the stage.
                 VStack(alignment: .leading, spacing: 2) {
-                    // On a narrow phone the badge drops below the title instead of breaking it.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: TapsoSpace.xs) {
-                            entryTitle.lineLimit(1).fixedSize()
-                            LiveBadge()
-                        }
-                        // Stacked, the title may wrap: at the largest type it is wider than the screen.
-                        VStack(alignment: .leading, spacing: TapsoSpace.xxs) {
-                            entryTitle.fixedSize(horizontal: false, vertical: true)
-                            LiveBadge()
-                        }
-                    }
+                    Text("live.entry.title")
+                        .font(.tapso(.body, .semibold))
+                        .foregroundStyle(TapsoColor.textPrimary)
                     Text("live.entry.body")
                         .font(.tapso(.footnote))
                         .foregroundStyle(TapsoColor.textSecondary)
@@ -44,17 +40,11 @@ struct LiveRideEntryCard: View {
                     .foregroundStyle(TapsoColor.textTertiary)
             }
             .padding(TapsoSpace.md)
-            .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
+            .background(grouped ? Color.clear : TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("live-ride-entry")
-    }
-
-    private var entryTitle: some View {
-        Text("live.entry.title")
-            .font(.tapso(.body, .semibold))
-            .foregroundStyle(TapsoColor.textPrimary)
     }
 }
 
