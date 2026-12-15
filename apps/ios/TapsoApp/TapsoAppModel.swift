@@ -26,6 +26,7 @@ final class TapsoAppModel {
     private(set) var liveRouteSearch: LiveRouteSearch = .idle
     /// Live setup: one variant's real stop list.
     private(set) var liveStops: LiveStops = .idle
+    @ObservationIgnored private var liveStopsRequest: UUID?
     /// The last live request that did not answer, shown as a calm notice. `nil` once one succeeds.
     private(set) var liveFailure: TransitAPIFailure?
     /// A saved live journey no longer matched the route's current stop list.
@@ -63,6 +64,9 @@ final class TapsoAppModel {
     private(set) var catalogBoarding: CatalogDestination?
     /// "내 근처" on the boarding screen.
     private(set) var nearbyBoarding: NearbyBoarding = .idle
+    private(set) var nearbyRouteBoarding: SetupNearby<NearbyRouteStop> = .idle
+    @ObservationIgnored private var nearbySetupRequest: UUID?
+    @ObservationIgnored private var nearbySetupStep: SetupStep?
     /// The provider's arrival estimates for the trip list's boarding stops, with when the
     /// server read them. Shown beside observed positions, never instead (`ArrivalEstimates`).
     private(set) var tripEstimateRows: [TransitAPIArrival] = []
@@ -325,12 +329,14 @@ final class TapsoAppModel {
     // MARK: Destination-first setup
 
     func openSearch() {
+        resetSetupNearby()
         catalogDestination = nil
         catalogBoarding = nil
         path = [.search]
     }
 
     func openMapImport() {
+        resetSetupNearby()
         path = [.mapImport]
     }
 
@@ -626,6 +632,11 @@ final class TapsoAppModel {
     }
 
     private func installCatalog(_ index: DestinationSearchIndex, refreshFailed: Bool) {
+        if let previous = catalogIndex, previous.catalog.catalogVersion != index.catalog.catalogVersion {
+            if let step = nearbySetupStep, case .catalogBoarding = step { cancelSetupNearby() }
+            nearbyBoarding = .idle
+            nearbyWalkMeters = [:]
+        }
         catalogIndex = index
         catalogAnswers = CatalogAnswerCache()
         catalogStatus = .ready(version: index.catalog.catalogVersion, generatedAt: index.catalog.generatedAt, refreshFailed: refreshFailed)
@@ -654,18 +665,19 @@ final class TapsoAppModel {
     /// A place chosen in search: a single way there opens its stop list, several are listed.
     /// A destination from the catalog: next, where the rider boards.
     func chooseCatalogPlace(_ place: DestinationPlace) {
-        guard let index = catalogIndex, !index.boardingPlaces(toward: place).isEmpty else { return }
+        guard let index = catalogIndex, let current = catalogPlace(named: place.name),
+              !index.boardingPlaces(toward: current).isEmpty else { return }
         // A new journey from search replaces a transfer that was planned and not finished.
         setPendingTransfer(nil)
-        nearbyBoarding = .idle
-        nearbyWalkMeters = [:]
+        resetSetupNearby()
         path.append(.catalogBoarding(placeName: place.name))
     }
 
     /// Where the rider boards: next, only the buses from there to the destination.
     func chooseBoardingPlace(_ boarding: BoardingPlace, destinationName: String) {
         guard let index = catalogIndex, let destination = catalogPlace(named: destinationName) else { return }
-        let trips = index.trips(from: boarding, to: destination)
+        guard let current = boardingPlaces(towardPlaceNamed: destinationName).first(where: { $0.name == boarding.name }) else { return }
+        let trips = index.trips(from: current, to: destination)
         guard !trips.isEmpty else { return }
         path.append(.catalogTrips(placeName: destinationName, boardingName: boarding.name))
         // Answers from an earlier trips screen are not about these buses now.
@@ -801,29 +813,117 @@ final class TapsoAppModel {
         if !opened { accessibilityHandoffFailed = true }
     }
 
-    /// "내 근처": one bounded foreground location sample, never kept or sent.
-    /// "내 근처" without a tap (`TAPSO_V6_CLARITY.md`, D2): only when Precise Location is
-    /// already granted, so opening the screen never raises a permission prompt.
-    func findNearbyBoardingIfAllowed(towardPlaceNamed name: String) async {
-        guard case .idle = nearbyBoarding, locationSampler.permission == .fullAccuracy else { return }
-        await findNearbyBoarding(towardPlaceNamed: name)
+    /// Both entry paths share a foreground-only, bounded location request.
+    /// A setup token prevents a late fix or permission callback changing a later setup.
+    private func setupNearbySample(for step: SetupStep, requestPermission: Bool) async -> LocationSampleOutcome? {
+        guard path.last == step, nearbySetupRequest == nil else { return nil }
+        let token = UUID()
+        nearbySetupRequest = token
+        nearbySetupStep = step
+        let outcome = await locationSampler.sampleForSetup(requestPermission: requestPermission)
+        guard nearbySetupRequest == token else { return nil }
+        nearbySetupRequest = nil
+        nearbySetupStep = nil
+        guard path.last == step, !Task.isCancelled else { return nil }
+        return outcome
     }
 
-    func findNearbyBoarding(towardPlaceNamed name: String) async {
+    /// Stops an in-flight setup read without affecting the independent ride sampler.
+    func cancelSetupNearby() {
+        guard nearbySetupRequest != nil else { return }
+        nearbySetupRequest = nil
+        nearbySetupStep = nil
+        locationSampler.stop()
+        if nearbyBoarding == .locating { nearbyBoarding = .idle }
+        if nearbyRouteBoarding == .locating { nearbyRouteBoarding = .idle }
+    }
+
+    private func resetSetupNearby() {
+        cancelSetupNearby()
+        nearbyBoarding = .idle
+        nearbyRouteBoarding = .idle
+        nearbyWalkMeters = [:]
+    }
+
+    private func nearbyFailure<C: Equatable>(_ outcome: LocationSampleOutcome) -> SetupNearby<C> {
+        switch outcome {
+        case .unavailable(.reducedAccuracy): .approximateOnly
+        case .unavailable(.denied), .unavailable(.restricted): .manualOnly
+        default: .unavailable
+        }
+    }
+
+    /// Full precision may sample silently; every other permission remains manual until tapped.
+    func findNearbyBoardingIfAllowed(towardPlaceNamed name: String) async {
+        guard path.last == .catalogBoarding(placeName: name), case .idle = nearbyBoarding else { return }
+        switch locationSampler.permission {
+        case .fullAccuracy: await findNearbyBoarding(towardPlaceNamed: name, requestPermission: false)
+        case .reducedAccuracy: nearbyBoarding = .approximateOnly
+        case .denied, .restricted: nearbyBoarding = .manualOnly
+        case .notDetermined: break
+        }
+    }
+
+    func findNearbyBoarding(towardPlaceNamed name: String, requestPermission: Bool = true) async {
+        let step = SetupStep.catalogBoarding(placeName: name)
+        guard path.last == step, nearbySetupRequest == nil else { return }
         nearbyBoarding = .locating
-        let outcome = await locationSampler.sample(.nearbyStops, requestPermission: true)
-        guard let sample = outcome.sample else {
-            // Approximate Location cannot single out a pole a few hundred metres away; never pretend it can.
-            nearbyBoarding = outcome == .unavailable(.reducedAccuracy) ? .approximateOnly : .unavailable
+        nearbyWalkMeters = [:]
+        guard let outcome = await setupNearbySample(for: step, requestPermission: requestPermission) else {
+            if path.last == step, nearbySetupRequest == nil, nearbyBoarding == .locating { nearbyBoarding = .idle }
             return
         }
-        let places = boardingPlaces(towardPlaceNamed: name)
-        let found = DestinationSearchIndex.nearest(places, latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude)
-        nearbyWalkMeters = Dictionary(uniqueKeysWithValues: found.compactMap { place in
-            DestinationSearchIndex.straightLineMeters(to: place, latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude)
-                .map { (place.name, Int($0.rounded())) }
-        })
-        nearbyBoarding = .found(found)
+        guard let sample = outcome.sample else {
+            nearbyBoarding = nearbyFailure(outcome)
+            return
+        }
+        let coordinate = sample.coordinate
+        guard NearbyStops.isInJeju(latitude: coordinate.latitude, longitude: coordinate.longitude) else {
+            nearbyBoarding = .found([])
+            return
+        }
+        guard let index = catalogIndex else { nearbyBoarding = .found([]); return }
+        let ranked = boardingPlaces(towardPlaceNamed: name).compactMap { place -> (BoardingPlace, Int)? in
+            let nearest = place.stopIndexes.compactMap { stopIndex -> Double? in
+                guard index.catalog.stops.indices.contains(stopIndex) else { return nil }
+                let stop = index.catalog.stops[stopIndex]
+                guard let lat = stop.lat, let lng = stop.lng,
+                      NearbyStops.isInJeju(latitude: lat, longitude: lng) else { return nil }
+                return NearbyStops.distanceMeters(coordinate.latitude, coordinate.longitude, lat, lng)
+            }.min()
+            guard let nearest, nearest <= NearbyStops.defaultRadiusMeters else { return nil }
+            return (place, Int(nearest.rounded()))
+        }.sorted { left, right in left.1 == right.1 ? left.0.name < right.0.name : left.1 < right.1 }
+        let found = Array(ranked.prefix(5))
+        nearbyWalkMeters = Dictionary(uniqueKeysWithValues: found.map { ($0.0.name, $0.1) })
+        nearbyBoarding = .found(found.map { $0.0 })
+    }
+
+    func findNearbyRouteBoardingIfAllowed(on stops: LiveRouteStops) async {
+        guard path.last == .liveStops(routeID: stops.apiRoute.routeId), stops.coordinatesAreSurveyed,
+              case .idle = nearbyRouteBoarding else { return }
+        switch locationSampler.permission {
+        case .fullAccuracy: await findNearbyRouteBoarding(on: stops, requestPermission: false)
+        case .reducedAccuracy: nearbyRouteBoarding = .approximateOnly
+        case .denied, .restricted: nearbyRouteBoarding = .manualOnly
+        case .notDetermined: break
+        }
+    }
+
+    func findNearbyRouteBoarding(on stops: LiveRouteStops, requestPermission: Bool = true) async {
+        let step = SetupStep.liveStops(routeID: stops.apiRoute.routeId)
+        guard stops.coordinatesAreSurveyed, path.last == step, nearbySetupRequest == nil else { return }
+        nearbyRouteBoarding = .locating
+        guard let outcome = await setupNearbySample(for: step, requestPermission: requestPermission) else {
+            if path.last == step, nearbySetupRequest == nil, nearbyRouteBoarding == .locating { nearbyRouteBoarding = .idle }
+            return
+        }
+        guard let sample = outcome.sample else {
+            nearbyRouteBoarding = nearbyFailure(outcome)
+            return
+        }
+        let eligible = SetupStopSelection.eligible(stops.route.stops, boarding: nil, fixedDestination: fixedDestination(on: stops))
+        nearbyRouteBoarding = .found(SetupStopSelection.nearby(eligible, coordinate: sample.coordinate, surveyed: stops.coordinatesAreSurveyed))
     }
 
     /// Metres each trip rides along its own route, by trip ID; a trip with an unlocated stop is left out.
@@ -1086,6 +1186,7 @@ final class TapsoAppModel {
     }
 
     func cancelSetup() {
+        resetSetupNearby()
         searchTask?.cancel()
         endLiveSetupSession()
         path = []
@@ -1388,7 +1489,7 @@ final class TapsoAppModel {
     /// "집으로 가기": home as the destination, then where the rider boards.
     func goHome() {
         guard let home else { return openHomeSetup() }
-        nearbyBoarding = .idle
+        resetSetupNearby()
         path.append(.catalogBoarding(placeName: home.placeName))
     }
 
@@ -1546,6 +1647,7 @@ final class TapsoAppModel {
     /// Live setup from a route number. Destination-first setup runs on the catalog
     /// (`chooseCatalogPlace`) and joins this flow at the variant's stop list.
     func openLiveSearch() {
+        resetSetupNearby()
         catalogDestination = nil
         catalogBoarding = nil
         screenshotDestination = nil
@@ -1577,16 +1679,21 @@ final class TapsoAppModel {
 
     /// Opens one variant's real stop list.
     func chooseLiveRoute(_ route: TransitAPIRoute) async {
+        cancelSetupNearby()
+        nearbyRouteBoarding = .idle
         liveStops = .loading(route)
         path.append(.liveStops(routeID: route.routeId))
         await loadLiveStops(route)
     }
 
     func loadLiveStops(_ route: TransitAPIRoute) async {
+        let request = UUID()
+        liveStopsRequest = request
         liveStops = .loading(route)
         do {
             let list = try await api.stops(routeID: route.routeId)
-            guard case let .loading(current) = liveStops, current.routeId == route.routeId else { return }
+            guard liveStopsRequest == request, path.last == .liveStops(routeID: route.routeId),
+                  case let .loading(current) = liveStops, current.routeId == route.routeId else { return }
             let built = TransitRoute.live(route, stops: list.items)
             let loaded = LiveRouteStops(
                 apiRoute: route,
@@ -1603,19 +1710,24 @@ final class TapsoAppModel {
                 catalogBoarding = nil
             }
         } catch {
-            guard case let .loading(current) = liveStops, current.routeId == route.routeId else { return }
+            guard liveStopsRequest == request, path.last == .liveStops(routeID: route.routeId),
+                  case let .loading(current) = liveStops, current.routeId == route.routeId else { return }
             liveStops = .failed(route, Self.failure(error))
         }
     }
 
     /// Boarding and destination chosen on a real stop list: the server session starts here.
     func chooseLiveStops(boarding: RouteStop, destination: RouteStop, on stops: LiveRouteStops) {
-        guard boarding.sequence < destination.sequence else { return }
+        guard boarding.sequence < destination.sequence,
+              let verifiedBoarding = stops.route.routeStop(sequence: boarding.sequence),
+              verifiedBoarding.stop.id == boarding.stop.id,
+              let verifiedDestination = stops.route.routeStop(sequence: destination.sequence),
+              verifiedDestination.stop.id == destination.stop.id else { return }
         var chosen = RideDraft(
             live: stops.route,
             cityCode: TapsoAPIClient.jejuCityCode,
-            boarding: boarding,
-            destination: destination,
+            boarding: verifiedBoarding,
+            destination: verifiedDestination,
             coordinatesAreSurveyed: stops.coordinatesAreSurveyed
         )
         attachHandoffPlace(to: &chosen)
@@ -1626,6 +1738,16 @@ final class TapsoAppModel {
 
     /// Leaving the vehicle check by any route (back, cancel, a new search) stops its polling.
     func pathDidChange(_ newPath: [SetupStep]) {
+        if let step = nearbySetupStep, newPath.last != step { cancelSetupNearby() }
+        if !newPath.contains(where: { if case .catalogBoarding = $0 { return true }; return false }) {
+            nearbyBoarding = .idle
+            nearbyWalkMeters = [:]
+        }
+        if !newPath.contains(where: { if case .liveStops = $0 { return true }; return false }) {
+            liveStopsRequest = nil
+            nearbyRouteBoarding = .idle
+        }
+        if newPath.isEmpty { resetSetupNearby() }
         if !newPath.contains(.mapImport), screenshotImport != .idle { cancelScreenshotImport() }
         if newPath.isEmpty { screenshotDestination = nil; screenshotDestinationRoute = nil; catalogDestination = nil }
         guard !newPath.contains(.vehicleCheck), activeRide == nil else { return }

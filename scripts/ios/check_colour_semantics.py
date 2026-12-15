@@ -53,7 +53,6 @@ ALLOWED: dict[str, tuple[int, str]] = {
     "apps/ios/TapsoApp/AutoStartGuideView.swift": (1, "toggle tint"),
     "apps/ios/TapsoApp/PlaceLookupViews.swift": (2, "map-open and retry buttons"),
     "apps/ios/TapsoApp/RideEndView.swift": (1, "pin button"),
-    "apps/ios/TapsoApp/LiveRideSetupViews.swift": (1, "route search button fill"),
     "apps/ios/TapsoApp/ScreenshotImportViews.swift": (1, "paste button fill"),
     "apps/ios/ShareExtension/ShareSheetView.swift": (1, "primary button fill"),
 }

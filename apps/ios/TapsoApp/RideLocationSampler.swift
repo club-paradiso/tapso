@@ -40,6 +40,7 @@ final class RideLocationSampler: NSObject, @preconcurrency CLLocationManagerDele
     private let manager: any LocationManaging
     private let sleep: Sleep
     private var continuation: CheckedContinuation<LocationSampleOutcome, Never>?
+    private var setupPermission: CheckedContinuation<Bool, Never>?
     private var selector: LocationFixSelector?
     private var deadline: Task<Void, Never>?
     private var throttle = LocationSampleThrottle()
@@ -68,6 +69,22 @@ final class RideLocationSampler: NSObject, @preconcurrency CLLocationManagerDele
             manager.accuracyAuthorization == .fullAccuracy ? .fullAccuracy : .reducedAccuracy
         @unknown default: .denied
         }
+    }
+
+    /// Setup only: one explicit tap can request permission and, if granted precisely,
+    /// continue the same bounded sample. Quiet entry never requests permission.
+    /// The ordinary ride sampler retains its existing immediate-return contract.
+    func sampleForSetup(requestPermission: Bool) async -> LocationSampleOutcome {
+        guard setupPermission == nil, continuation == nil else { return .unavailable(.busy) }
+        if permission == .notDetermined, requestPermission {
+            let proceed = await withCheckedContinuation { continuation in
+                setupPermission = continuation
+                manager.requestWhenInUseAuthorization()
+            }
+            guard proceed, !Task.isCancelled else { return .unavailable(.cancelled) }
+        }
+        guard !Task.isCancelled else { return .unavailable(.cancelled) }
+        return await sample(.nearbyStops, requestPermission: false)
     }
 
     func sample(_ mode: LocationSamplingMode, requestPermission: Bool = false) async -> LocationSampleOutcome {
@@ -104,7 +121,12 @@ final class RideLocationSampler: NSObject, @preconcurrency CLLocationManagerDele
 
     /// Ends any window in progress (the ride left the foreground or ended). The window gives its
     /// spacing slot back: it never had the chance to deliver (`LocationSampleThrottle.release`).
-    func stop() { finish(.cancelled) }
+    func stop() {
+        let pending = setupPermission
+        setupPermission = nil
+        pending?.resume(returning: false)
+        if continuation != nil { finish(.cancelled) }
+    }
 
     /// A new ride starts with no spacing carried over from the last one.
     func resetThrottle() { throttle.reset() }
@@ -147,6 +169,10 @@ final class RideLocationSampler: NSObject, @preconcurrency CLLocationManagerDele
     }
 
     func authorizationChanged() {
+        if permission != .notDetermined, let pending = setupPermission {
+            setupPermission = nil
+            pending.resume(returning: true)
+        }
         guard continuation != nil else { return }
         switch permission {
         case .fullAccuracy: return

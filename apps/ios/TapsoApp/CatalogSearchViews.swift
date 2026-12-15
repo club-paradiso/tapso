@@ -62,6 +62,7 @@ struct CatalogDestinationSearchContent: View {
                 if lookupPlaces, Self.placeLookupRuns(trimmed) {
                     NoteLine("search.catalog.noStopName", systemImage: "magnifyingglass")
                     PlaceLookupSection(query: query, index: index, stopsMatched: false, onChoose: onChoose)
+                        .id(trimmed)
                 } else {
                     NoticeCard(
                         systemImage: "magnifyingglass",
@@ -74,6 +75,7 @@ struct CatalogDestinationSearchContent: View {
                 section("search.results", places: results, symbol: "mappin")
                 if lookupPlaces {
                     PlaceLookupSection(query: query, index: index, stopsMatched: true, onChoose: onChoose)
+                        .id(trimmed)
                 }
             }
             // The data's date belongs under results (C2); a failed refresh is said always.

@@ -36,6 +36,7 @@ struct TapsoRootView: View {
         .task { await model.refreshCatalog() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             Task { await model.rideSceneChanged(isActive: phase == .active) }
+            if phase == .background { model.cancelSetupNearby() }
             guard phase == .active else { return }
             // A place left by the share extension is picked up when TAPSO comes forward,
             // and a last-bus countdown long past its time is cleared.
