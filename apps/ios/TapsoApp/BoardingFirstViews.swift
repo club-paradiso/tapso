@@ -15,7 +15,7 @@ struct CatalogBoardingView: View {
 
     var body: some View {
         let places = model.boardingPlaces(towardPlaceNamed: placeName)
-        ScrollView {
+        RideSetupScreen(title: "boardFirst.step.boarding") {
             CatalogBoardingContent(
                 placeName: placeName,
                 places: places,
@@ -29,35 +29,7 @@ struct CatalogBoardingView: View {
                 onChoose: { model.chooseBoardingPlace($0, destinationName: placeName) }
             )
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(TapsoColor.backgroundPrimary)
-        .safeAreaInset(edge: .top) {
-            HStack(spacing: TapsoSpace.sm) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(TapsoColor.decorative)
-                TextField("boardFirst.search.placeholder", text: $query)
-                    .font(.tapso(.body))
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("boarding-query")
-                if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(TapsoColor.textTertiary)
-                            .frame(width: TapsoSize.minimumTouch, height: TapsoSize.minimumTouch)
-                    }
-                    .accessibilityLabel(Text("search.clear"))
-                }
-            }
-            .padding(.leading, TapsoSpace.md)
-            .frame(minHeight: TapsoSize.primaryButtonHeight)
-            .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
-            .padding(.horizontal, TapsoSpace.gutter)
-            .padding(.bottom, TapsoSpace.xs)
-            .background(TapsoColor.backgroundPrimary)
-        }
-        .navigationTitle(Text("boardFirst.step.boarding"))
-        .navigationBarTitleDisplayMode(.inline)
+        .rideSetupSearch($query, prompt: "boardFirst.search.placeholder")
         .task(id: placeName) { await model.findNearbyBoardingIfAllowed(towardPlaceNamed: placeName) }
     }
 }
@@ -103,14 +75,13 @@ struct CatalogBoardingContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
             // The question first, then where the ride ends, small (D3).
-            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
-                QuestionTitle("boardFirst.question")
+            RideSetupQuestion(key: "boardFirst.question") {
                 Text("boardFirst.note")
                     .font(.tapso(.footnote))
                     .foregroundStyle(TapsoColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                DestinationRecap(destinationName: placeName)
             }
-            DestinationRecap(destinationName: placeName)
 
             if !trimmed.isEmpty {
                 let results = DestinationSearchIndex.filter(places, query: trimmed)
@@ -162,46 +133,9 @@ struct CatalogBoardingContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
     private var nearbyBlock: some View {
-        switch nearby {
-        case .idle:
-            // The most useful answer, so the main button, with why it asks for location (D2).
-            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
-                Button(action: onNearby) {
-                    Label("boardFirst.nearby.action", systemImage: "location")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .accessibilityIdentifier("boarding-nearby")
-                NoteLine("boardFirst.nearby.reason", systemImage: "lock")
-            }
-        case .locating:
-            HStack(spacing: TapsoSpace.sm) {
-                ProgressView()
-                Text("boardFirst.nearby.locating")
-                    .font(.tapso(.subheadline))
-                    .foregroundStyle(TapsoColor.textSecondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-        case .unavailable:
-            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
-                Text("boardFirst.nearby.unavailable")
-                    .font(.tapso(.footnote))
-                    .foregroundStyle(TapsoColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("boardFirst.nearby.retry", action: onNearby)
-                    .font(.tapso(.footnote, .semibold))
-            }
-        case .approximateOnly:
-            // Approximate Location cannot tell one pole from the one across the road.
-            Text("boardFirst.nearby.approximate")
-                .font(.tapso(.footnote))
-                .foregroundStyle(TapsoColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        case let .found(found):
-            if !found.isEmpty {
-                section("boardFirst.nearby.title", places: found, symbol: "location.fill", walk: true)
-            }
+        SetupNearbyContent(state: nearby, onNearby: onNearby) { found in
+            section("boardFirst.nearby.title", places: found, symbol: "location.fill", walk: true)
         }
     }
 
@@ -239,7 +173,7 @@ struct CatalogTripsView: View {
 
     var body: some View {
         let trips = model.trips(fromBoardingNamed: boardingName, toPlaceNamed: placeName)
-        ScrollView {
+        RideSetupScreen(title: "setup.step.route") {
             if model.isHome(placeName) {
                 // The destination is home: what the timetable says about the last bus there.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -285,9 +219,7 @@ struct CatalogTripsView: View {
         .periodicTask(id: boardingName + "→" + placeName, every: TimeInterval(TapsoAppModel.tripArrivalRefreshSeconds)) {
             await model.loadTripArrivals(model.trips(fromBoardingNamed: boardingName, toPlaceNamed: placeName))
         }
-        .background(TapsoColor.backgroundPrimary)
-        .navigationTitle(Text("setup.step.route"))
-        .navigationBarTitleDisplayMode(.inline)
+
     }
 }
 
@@ -337,8 +269,10 @@ struct CatalogTripsContent: View {
     @ViewBuilder
     private func content(ranked: [RankedTrip], stale: Bool, age: Int?, estimates: [String: TripArrivalEstimate]) -> some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            TapsoCard {
-                StopPair(boarding: boardingName, destination: placeName)
+            RideSetupQuestion(key: "route.question") {
+                TapsoCard {
+                    StopPair(boarding: boardingName, destination: placeName)
+                }
             }
             if let walkMeters {
                 // A straight line and a walking pace: an estimate, and labelled as one.
@@ -351,7 +285,6 @@ struct CatalogTripsContent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("trips-walk")
             }
-            QuestionTitle("route.question")
             if let age {
                 Label(
                     String(format: RideText.string(stale ? "boardFirst.arrival.stale" : "boardFirst.arrival.age"), age),

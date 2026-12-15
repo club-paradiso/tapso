@@ -45,7 +45,7 @@
 "boarding.explain" = "バスに乗る停留所だけ教えてください。出発地は必要ありません。";
 "boarding.stopsToDestination" = "降りる停留所まで%ld停留所";
 "boarding.stopsToDestination.one" = "降りる停留所まで%ld停留所";
-"mapImport.title" = "ルートを取り込む";
+"mapImport.title" = "地図アプリから取り込む";
 "mapImport.question" = "地図アプリのルートを取り込みます";
 "mapImport.found" = "サンプル停留所の中で見つかりました";
 "mapImport.none.title" = "場所が見つかりません";
@@ -678,3 +678,7 @@
 "boardFirst.all.showAll" = "%ldか所すべて表示";
 "boardFirst.nearby.reason" = "現在地は、近い停留所を選ぶためにこのiPhone内でのみ使います。";
 "search.catalog.noStopName" = "この名前の停留所はありません。場所や住所で探します。";
+"boardFirst.nearby.manual" = "位置情報が許可されていません。停留所名で探してください。";
+"boardFirst.nearby.empty" = "800m以内に乗車できる停留所がありません。名前で探してください。";
+"setup.stops.empty" = "選べる停留所がありません。検索語や路線の方向を確認してください。";
+"search.place.queryPrivacy" = "場所・住所の検索語は地図サービスに送信されます。TAPSOは現在地を送信しません。";

@@ -56,4 +56,57 @@ Commands are in `AGENTS.md`, with `name=iPhone 16` and `-derivedDataPath` in a t
 
 - 2026-12-15: bundle 5, first part. "어디서 타요?": the question comes before the destination line; with Precise Location already granted the nearest stops are found on entry (no prompt is raised by opening the screen); otherwise "내 근처 정류장 찾기" is the main button with a one-line reason; past twelve places the list is still shown, most buses first, with "N곳 모두 보기" (V5 showed only "type a name"). The demo flow's question now matches ("어디서 타나요?" → "어디서 타요?"). Search: one empty state when the place search takes over; the data date shows under results, or always when a refresh failed. Taps for a first ride with location already allowed: search → result → nearest stop → bus → confirm = 5 taps + typing (V5: 6, the extra one being "내 근처"). iOS 169 (3 skipped), core 440, web 260, kolint 0 on bundle 4–5 Korean. Not done in bundle 5: C1 (place result straight to stop candidates), C3 (standard search field), K1 (one name for map import), and the full one-skeleton merge of catalog and bus-number flows (A1); they stay open.
 
-Exact next action: bundle 5 second part (C1, K1), or bundle 6.
+## 7. Bundle 5, part 2 — C1, C3, K1, A1 (review candidate, 2026-12-15)
+
+### Baseline and scope
+
+- VERIFIED by GitHub read: PR #254 is a draft stacked on #253; its head and branch `design/v6-one-setup-flow` both point to `a6ec653e3413b7fdce5624259fa8bad3feb71bda`. The five open V6 PRs are #250–254. This patch builds on that head rather than main.
+- Preserve D1–D3, C2/C4: question first, quiet location only when precise permission is already granted, reason before explicit permission request, full manual list with the existing 12-row/show-all control, one empty state, catalog date/stale notice. No changes to API endpoints, ride matching, timetable definitions or vehicle confirmations.
+- A1: both production entry paths share `RideSetupScreen`, `RideSetupQuestion`, native search, generic `SetupNearby` state and `SetupNearbyContent`; both still converge on the same real-route stop verification and vehicle check. Route-specific and catalog-specific data sources and navigation identities are deliberately retained (saved rides, share extension, screenshot import, transfers and demo have existing regression contracts). This is phase/scaffold unification, not a replacement of the entire observable app model.
+- C1: place results show their actual candidate stops directly, grouped by exact place/address; no expand step or automatically selected stop. Existing 800m radius and 2km/3-result fallback retained; source and straight-line estimates retained. No result from outside Jeju; query-bound tasks/results prevent old queries being selectable. Matched stop-name search still does not run place lookup without a tap. Search text may go to map services; GPS is not included in the lookup. The demo remains synthetic.
+- C3: platform search controls replace custom destination/boarding/route-number/route-stop input fields. Native clear/cancel/keyboard behavior needs device validation. Route-number queries require submission; only results for the current query are selectable. Source-specific questions, recaps and notices remain.
+- K1: Home and import navigation use the same `home.mapImport.title` key; the legacy key is an equal alias and share instructions refer to the same visible name. The redundant import heading is removed; screenshot, paste, clear, search and privacy notices remain. Four string tables and the purpose string for location are updated; native-language review remains UNVERIFIED.
+
+### Permission and accuracy contract
+
+| State | Expected path (not a measured interaction count) |
+| --- | --- |
+| Precise permission pregranted | Open boarding question → one bounded foreground sample without prompt → choose a nearby/manual stop. |
+| Not determined | Manual list immediately available; only an explicit nearby tap requests When-In-Use permission. If precisely granted, automatically finish the same bounded read, no second tap. |
+| Approximate / denied / restricted | No new GPS read, no automatic prompt. Say why, retain search and manual choices. |
+| No acceptable fix, timeout, no eligible stops within 800m, outside Jeju | Clear old nearby results; error/empty note and manual path. Retry only for a failed fix. |
+| Route stop coordinates not surveyed | No nearby suggestion/read for that variant; manual ordered stops. |
+| Back / new entry / background while waiting | Cancel pending permission continuation and sampling; token rejects late callbacks. |
+| Catalog refresh / route changed | Re-resolve catalog choices against the current index; verify exact stop ID and sequence against the live variant. Do not infer or auto-confirm the physical bus. |
+
+For nearby suggestions, rank only reachable boarding candidates with actual in-Jeju coordinates and distance <= 800m; at most five. Catalog group distances are to the closest eligible pole in the group, not a claimed exact boarding pole or routed walking distance. Route-specific candidates preserve provider sequences (including repeated pole names) and omit stops at/after a fixed destination or the last stop when destination is not yet known. Raw rider fixes are not persisted, logged or sent. Location is never a prerequisite. The existing 5-second nearby policy remains unchanged.
+
+### Regression and verification ledger
+
+Written (NOT EXECUTED on iOS):
+- `HomeLayoutTests`: direct candidate policy (near, fallback, no result, outside Jeju), same-name place identities, ordered loop stops and unsurveyed/remote coordinates.
+- `RideLocationSamplerTests`: quiet not-determined, one explicit permission tap then precise read, denied/restricted/reduced access, permission denial/reduced grant, cancellation before answer.
+- `TapsoAPIClientTests`: both entries use the same bounded sampler with synthetic transport, no location-related network request/ride start, cancellation on changing entry, manual path under denied/reduced/restricted.
+- Existing catalog→live exact-stop check, transfer and screenshot-import tests must continue to pass; existing ride and vehicle confirmation tests are mandatory.
+
+VERIFIED in the Linux source-only workspace: repository localization/key/format check including K1 alias/share-name contract; colour semantics check and 9 Python negative-control tests; brand integrity and 11 Python negative-control tests; Xcode source membership check; web native copy byte-parity check (5 files); git diff whitespace check. These checks do not compile Swift or exercise the UI. Xcode/Swift toolchain unavailable in this workspace; do not carry forward the #254 test counts as results for this patch.
+
+### Required before merge
+
+Use a macOS checkout of this review branch:
+```bash
+swift test --package-path packages/transit-core
+python3 scripts/ios/check_localization.py
+python3 scripts/ios/check_colour_semantics.py
+python3 scripts/ios/check_brand.py
+python3 scripts/ios/sync_xcodeproj.py --check
+node apps/web/scripts/native-copy.mjs --check
+DD=$(mktemp -d)
+xcodebuild -project apps/ios/Tapso.xcodeproj -scheme Tapso \
+  -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath "$DD" build test
+# Delete the temporary DerivedData only after saving the test evidence.
+```
+
+On the available iPhone simulator and real device, record the tap/screen counts for exact-stop, one/multiple place matches, no match, route-number, map-share, screenshot destination-only and retry/back paths. Run each in precise, not-determined→grant, not-determined→deny, approximate, denied/restricted and no-fix states. Confirm no extra permission alert on quiet entry, no auto-confirmation, no old search or wrong direction shown, and no stale GPS after cancellation. Check VoiceOver reading order/header and stop labels, native search accessibility, 44pt targets, Dynamic Type AX5, Korean/English/Japanese/Chinese, dark/light, and screenshot/import privacy. Collect true counts and snapshots; compare against the #254 five-tap + typing baseline for precise location. Do not claim unchanged tap count until measured.
+
+Exact next action: build/test on macOS, run the permission and accessibility matrix, address failures, then consider merging part 2 after green CI. Bundle 6 remains separate.

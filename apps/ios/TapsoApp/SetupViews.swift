@@ -8,10 +8,11 @@ import TapsoTransit
 struct DestinationSearchView: View {
     @Bindable var model: TapsoAppModel
     @State private var query = ""
-    @FocusState private var focused: Bool
+    @State private var searchPresented = false
+    @State private var didPresentSearch = false
 
     var body: some View {
-        ScrollView {
+        RideSetupScreen(title: "search.title") {
             if let index = model.catalogIndex {
                 CatalogDestinationSearchContent(
                     query: query,
@@ -38,39 +39,14 @@ struct DestinationSearchView: View {
             }
         }
         .task { if model.catalogIndex == nil { await model.refreshCatalog() } }
-        .scrollDismissesKeyboard(.interactively)
-        .background(TapsoColor.backgroundPrimary)
-        .safeAreaInset(edge: .top) {
-            HStack(spacing: TapsoSpace.sm) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(TapsoColor.decorative)
-                TextField("home.search.placeholder", text: $query)
-                    .font(.tapso(.body))
-                    .focused($focused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("destination-query")
-                if !query.isEmpty {
-                    Button {
-                        query = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(TapsoColor.textTertiary)
-                            .frame(width: TapsoSize.minimumTouch, height: TapsoSize.minimumTouch)
-                    }
-                    .accessibilityLabel(Text("search.clear"))
-                }
+        .rideSetupSearch($query, presented: $searchPresented, prompt: "home.search.placeholder")
+        .onAppear {
+            // Open the keyboard once; coming back keeps the search and does not steal focus.
+            if !didPresentSearch {
+                didPresentSearch = true
+                searchPresented = true
             }
-            .padding(.leading, TapsoSpace.md)
-            .frame(minHeight: TapsoSize.primaryButtonHeight)
-            .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
-            .padding(.horizontal, TapsoSpace.gutter)
-            .padding(.bottom, TapsoSpace.xs)
-            .background(TapsoColor.backgroundPrimary)
         }
-        .navigationTitle(Text("search.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { focused = true }
     }
 }
 
@@ -305,7 +281,7 @@ struct MapImportView: View {
             )
         }
         .background(TapsoColor.backgroundPrimary)
-        .navigationTitle(Text("mapImport.title"))
+        .navigationTitle(Text("home.mapImport.title"))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: pasted) { _, text in
             guard let text else { return }
@@ -336,7 +312,6 @@ struct MapImportContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            QuestionTitle("mapImport.question")
             if let place {
                 SharedPlaceCard(place: place, onClear: onClear)
                 actions(for: place)
