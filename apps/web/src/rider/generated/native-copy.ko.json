@@ -1,6 +1,6 @@
 {
  "boarding.explain": "버스를 타는 정류장만 알려 주세요. 여정 전체의 출발지는 필요 없어요.",
- "boarding.question": "어디서 타나요?",
+ "boarding.question": "어디서 타요?",
  "boarding.stopsToDestination": "내릴 곳까지 %ld정거장",
  "boarding.stopsToDestination.one": "내릴 곳까지 %ld정거장",
  "check.accessibility.action": "제주버스에서 예약하기",
@@ -244,6 +244,7 @@
  "search.catalog.empty": "이 이름의 버스 정류장은 없어요. 아래에서 장소·주소로 근처 정류장을 찾아볼게요.",
  "search.catalog.hint": "정류장 이름, 초성(ㅈㅅㅊ), 가려는 장소나 주소로 찾을 수 있어요.",
  "search.catalog.loading": "제주 버스 노선 정보를 불러오는 중이에요",
+ "search.catalog.noStopName": "이 이름의 정류장은 없어요. 장소나 주소로 찾아볼게요.",
  "search.catalog.routes": "%ld개 노선",
  "search.catalog.routes.one": "%ld개 노선",
  "trust.data.checking": "연결 확인 중",
