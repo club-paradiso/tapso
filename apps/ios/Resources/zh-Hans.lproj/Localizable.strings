@@ -45,7 +45,7 @@
 "boarding.explain" = "只需告诉我们您上车的车站，不需要行程的出发地。";
 "boarding.stopsToDestination" = "距下车站%ld站";
 "boarding.stopsToDestination.one" = "距下车站%ld站";
-"mapImport.title" = "导入路线";
+"mapImport.title" = "从地图 App 导入";
 "mapImport.question" = "从地图 App 导入路线";
 "mapImport.found" = "在示例车站中找到";
 "mapImport.none.title" = "未找到地点";
@@ -678,3 +678,7 @@
 "boardFirst.all.showAll" = "显示全部%ld个";
 "boardFirst.nearby.reason" = "您的位置仅在这台 iPhone 上用于挑选最近的车站。";
 "search.catalog.noStopName" = "没有这个名称的车站。将按地点或地址查找。";
+"boardFirst.nearby.manual" = "未允许位置访问。请按站名查找。";
+"boardFirst.nearby.empty" = "800米内没有可上车的车站。请按站名查找。";
+"setup.stops.empty" = "没有可选车站。请检查搜索内容或线路方向。";
+"search.place.queryPrivacy" = "地点和地址搜索会将输入的搜索词发送给地图服务。TAPSO 不会发送您的当前位置。";

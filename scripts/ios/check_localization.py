@@ -130,6 +130,11 @@ def main() -> int:
         # The permission prompts iOS shows: same keys in every language.
         for key in sorted(set(infos["ko"]) ^ set(infos[name])):
             problems.append(f"InfoPlist.strings only in {'ko' if key in infos['ko'] else name}: {key}")
+    # V6 K1: Home, the import navigation title and share extension instruction use one name.
+    for name, table in tables.items():
+        title = table.get("home.mapImport.title")
+        if not title or table.get("mapImport.title") != title or title not in table.get("share.copied.body", ""):
+            problems.append(f"map import name differs in {name}")
     for name in languages:
         for label, table in ((name, tables[name]), (f"{name} InfoPlist", infos[name])):
             for key, value in table.items():

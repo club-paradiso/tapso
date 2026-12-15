@@ -44,7 +44,7 @@
 "boarding.explain" = "Just the stop where you'll board. We don't need where your trip began.";
 "boarding.stopsToDestination" = "%ld stops to your stop";
 "boarding.stopsToDestination.one" = "%ld stop to your stop";
-"mapImport.title" = "Import a route";
+"mapImport.title" = "Import from a map app";
 "mapImport.question" = "Bring in a route from your map app";
 "mapImport.found" = "Found among the sample stops";
 "mapImport.none.title" = "No place found";
@@ -677,3 +677,7 @@
 "boardFirst.all.showAll" = "Show all %ld";
 "boardFirst.nearby.reason" = "Your location is used on this iPhone only, to pick the nearest stops.";
 "search.catalog.noStopName" = "No stop has this name. Looking it up as a place or address.";
+"boardFirst.nearby.manual" = "Location access is off. Find your stop by name.";
+"boardFirst.nearby.empty" = "No eligible boarding stop within 800 m. Find a stop by name.";
+"setup.stops.empty" = "No eligible stops. Check your search or the route direction.";
+"search.place.queryPrivacy" = "Place and address lookup sends your search text to a map service. TAPSO does not send your current location.";

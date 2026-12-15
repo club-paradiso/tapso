@@ -148,6 +148,90 @@ final class RideLocationSamplerTests: XCTestCase {
         XCTAssertEqual(fake.stopCount, 1)
     }
 
+    // MARK: V6 shared setup permission path (SYNTHETIC; no location service/network)
+
+    func testSetupQuietEntryNeverPromptsWithoutPermission() async {
+        let (sampler, fake, clock) = make(status: .notDetermined)
+        defer { clock.fire() }
+        let outcome = await sampler.sampleForSetup(requestPermission: false)
+        XCTAssertEqual(outcome, .unavailable(.permissionNotDetermined))
+        XCTAssertEqual(fake.permissionRequests, 0)
+        XCTAssertEqual(fake.startCount, 0)
+    }
+
+    func testOneExplicitTapContinuesAfterPrecisePermissionIsGranted() async {
+        let (sampler, fake, clock) = make(status: .notDetermined)
+        defer { sampler.stop(); clock.fire() }
+        let request = Task { await sampler.sampleForSetup(requestPermission: true) }
+        for _ in 0..<200 where fake.permissionRequests == 0 { await Task.yield() }
+        guard fake.permissionRequests == 1 else {
+            sampler.stop(); request.cancel(); XCTFail("missing permission request"); return
+        }
+        XCTAssertEqual(fake.startCount, 0)
+        fake.authorizationStatus = .authorizedWhenInUse
+        sampler.authorizationChanged()
+        await waitForStart(fake)
+        sampler.receive([Self.fix(accuracy: 10)])
+        if fake.startCount == 0 { sampler.stop() }
+        let outcome = await request.value
+        XCTAssertEqual(outcome.sample?.accuracy, 10)
+        XCTAssertEqual(fake.permissionRequests, 1, "no second tap is required")
+        XCTAssertEqual(fake.stopCount, 1)
+    }
+
+    func testSetupDeniedRestrictedAndReducedNeverReadLocation() async {
+        let cases: [(CLAuthorizationStatus, CLAccuracyAuthorization, LocationUnavailableReason)] = [
+            (.denied, .fullAccuracy, .denied),
+            (.restricted, .fullAccuracy, .restricted),
+            (.authorizedWhenInUse, .reducedAccuracy, .reducedAccuracy),
+        ]
+        for (status, accuracy, reason) in cases {
+            let (sampler, fake, clock) = make(status: status, accuracy: accuracy)
+            defer { clock.fire() }
+            let outcome = await sampler.sampleForSetup(requestPermission: true)
+            XCTAssertEqual(outcome, .unavailable(reason))
+            XCTAssertEqual(fake.startCount, 0)
+            XCTAssertEqual(fake.permissionRequests, 0)
+        }
+    }
+
+    func testPermissionSheetDenialAndApproximateGrantDoNotStartSetupGPS() async {
+        for (status, accuracy, reason) in [
+            (CLAuthorizationStatus.denied, CLAccuracyAuthorization.fullAccuracy, LocationUnavailableReason.denied),
+            (.authorizedWhenInUse, .reducedAccuracy, .reducedAccuracy),
+        ] {
+            let (sampler, fake, clock) = make(status: .notDetermined)
+            defer { sampler.stop(); clock.fire() }
+            let request = Task { await sampler.sampleForSetup(requestPermission: true) }
+            for _ in 0..<200 where fake.permissionRequests == 0 { await Task.yield() }
+            guard fake.permissionRequests == 1 else {
+                sampler.stop(); request.cancel(); XCTFail("missing permission request"); return
+            }
+            fake.authorizationStatus = status
+            fake.accuracyAuthorization = accuracy
+            sampler.authorizationChanged()
+            let outcome = await request.value
+            XCTAssertEqual(outcome, .unavailable(reason))
+            XCTAssertEqual(fake.startCount, 0)
+        }
+    }
+
+    func testLeavingSetupBeforePermissionAnswerDoesNotStartGPS() async {
+        let (sampler, fake, clock) = make(status: .notDetermined)
+        defer { sampler.stop(); clock.fire() }
+        let request = Task { await sampler.sampleForSetup(requestPermission: true) }
+        for _ in 0..<200 where fake.permissionRequests == 0 { await Task.yield() }
+        guard fake.permissionRequests == 1 else {
+            sampler.stop(); request.cancel(); XCTFail("missing permission request"); return
+        }
+        sampler.stop()
+        fake.authorizationStatus = .authorizedWhenInUse
+        sampler.authorizationChanged()
+        let outcome = await request.value
+        XCTAssertEqual(outcome, .unavailable(.cancelled))
+        XCTAssertEqual(fake.startCount, 0)
+    }
+
     // MARK: Helpers
 
     private func make(status: CLAuthorizationStatus = .authorizedWhenInUse,

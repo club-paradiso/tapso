@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import TapsoTransit
 import XCTest
@@ -614,18 +615,137 @@ final class TapsoAPIClientTests: XCTestCase {
         XCTAssertNil(model.fixedBoarding(on: stops), "consumed once the vehicle check starts")
     }
 
+    func testV6BothEntryPathsRankNearbyOnDeviceWithoutStartingARideOrSendingALocation() async throws {
+        StubURLProtocol.respond { request in
+            switch request.url?.path {
+            case "/v1/catalog": (200, Payload.catalog)
+            case "/v1/stops": (200, Payload.stops)
+            default: (404, Data())
+            }
+        }
+        let fake = FakeLocationManager()
+        let clock = ManualClock()
+        let sampler = RideLocationSampler(manager: fake, sleep: clock.sleep)
+        defer { sampler.stop(); clock.fire() }
+        let model = makeModel(locationSampler: sampler)
+        await model.refreshCatalog()
+        let place = try XCTUnwrap(model.catalogPlace(named: "합성 정류장 10"))
+        model.openSearch()
+        model.chooseCatalogPlace(place)
+        let beforeCatalog = StubURLProtocol.recorded.count
+        let catalogTask = Task { await model.findNearbyBoardingIfAllowed(towardPlaceNamed: place.name) }
+        try await waitUntil { fake.startCount == 1 }
+        let fix = CLLocation(coordinate: CLLocationCoordinate2D(latitude: 33.458, longitude: 126.308),
+                             altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 5, timestamp: Date())
+        sampler.receive([fix])
+        await catalogTask.value
+        guard case let .found(boarding) = model.nearbyBoarding else { return XCTFail("No catalog candidates") }
+        XCTAssertEqual(boarding.first?.name, "합성 정류장 4")
+        XCTAssertEqual(StubURLProtocol.recorded.count, beforeCatalog)
+        XCTAssertEqual(fake.permissionRequests, 0)
+        XCTAssertNil(model.draft)
+        XCTAssertNil(model.activeRide)
+
+        model.openLiveSearch()
+        let api = TransitAPIRoute(routeId: "SYN-202-W", routeNumber: "202", startStopName: "합성 정류장 1", endStopName: "합성 정류장 12")
+        await model.chooseLiveRoute(api)
+        guard case let .loaded(stops) = model.liveStops else { return XCTFail("No live stops") }
+        let beforeRoute = StubURLProtocol.recorded.count
+        let routeTask = Task { await model.findNearbyRouteBoardingIfAllowed(on: stops) }
+        try await waitUntil { fake.startCount == 2 }
+        sampler.receive([fix])
+        await routeTask.value
+        guard case let .found(found) = model.nearbyRouteBoarding else { return XCTFail("No route candidates") }
+        XCTAssertEqual(found.first?.stop.sequence, 4)
+        XCTAssertFalse(found.contains { $0.stop.sequence == 12 }, "the last stop cannot be boarded")
+        XCTAssertEqual(StubURLProtocol.recorded.count, beforeRoute)
+        XCTAssertNil(model.draft)
+        XCTAssertNil(model.activeRide)
+        model.cancelSetup()
+        XCTAssertEqual(model.nearbyRouteBoarding, .idle)
+        XCTAssertTrue(model.nearbyWalkMeters.isEmpty)
+    }
+
+    func testV6LeavingCatalogSetupWhilePermissionIsPendingCannotPolluteNewSetup() async throws {
+        StubURLProtocol.respond { _ in (200, Payload.catalog) }
+        let fake = FakeLocationManager()
+        fake.authorizationStatus = .notDetermined
+        let clock = ManualClock()
+        let sampler = RideLocationSampler(manager: fake, sleep: clock.sleep)
+        defer { sampler.stop(); clock.fire() }
+        let model = makeModel(locationSampler: sampler)
+        await model.refreshCatalog()
+        let place = try XCTUnwrap(model.catalogPlace(named: "합성 정류장 10"))
+        model.openSearch()
+        model.chooseCatalogPlace(place)
+        await model.findNearbyBoardingIfAllowed(towardPlaceNamed: place.name)
+        XCTAssertEqual(fake.permissionRequests, 0)
+        XCTAssertEqual(model.nearbyBoarding, .idle)
+        let request = Task { await model.findNearbyBoarding(towardPlaceNamed: place.name) }
+        try await waitUntil { fake.permissionRequests == 1 }
+        model.openLiveSearch()
+        fake.authorizationStatus = .authorizedWhenInUse
+        sampler.authorizationChanged()
+        await request.value
+        XCTAssertEqual(model.path, [.liveRoutes])
+        XCTAssertEqual(model.nearbyBoarding, .idle)
+        XCTAssertEqual(model.nearbyRouteBoarding, .idle)
+        XCTAssertTrue(model.nearbyWalkMeters.isEmpty)
+        XCTAssertEqual(fake.startCount, 0)
+    }
+
+    func testV6ManualCatalogAndRoutePathsRemainAvailableWithReducedOrDeniedLocation() async throws {
+        for (status, accuracy) in [
+            (CLAuthorizationStatus.denied, CLAccuracyAuthorization.fullAccuracy),
+            (.restricted, .fullAccuracy),
+            (.authorizedWhenInUse, .reducedAccuracy),
+        ] {
+            StubURLProtocol.respond { request in
+                switch request.url?.path {
+                case "/v1/catalog": (200, Payload.catalog)
+                case "/v1/stops": (200, Payload.stops)
+                default: (404, Data())
+                }
+            }
+            let fake = FakeLocationManager()
+            fake.authorizationStatus = status
+            fake.accuracyAuthorization = accuracy
+            let model = makeModel(locationSampler: RideLocationSampler(manager: fake))
+            await model.refreshCatalog()
+            let destination = try XCTUnwrap(model.catalogPlace(named: "합성 정류장 10"))
+            model.openSearch()
+            model.chooseCatalogPlace(destination)
+            await model.findNearbyBoardingIfAllowed(towardPlaceNamed: destination.name)
+            XCTAssertEqual(model.nearbyBoarding, accuracy == .reducedAccuracy ? .approximateOnly : .manualOnly)
+            let manual = try XCTUnwrap(model.boardingPlaces(towardPlaceNamed: destination.name).first)
+            XCTAssertFalse(model.trips(fromBoardingNamed: manual.name, toPlaceNamed: destination.name).isEmpty)
+            XCTAssertNil(model.draft)
+
+            model.openLiveSearch()
+            await model.chooseLiveRoute(TransitAPIRoute(routeId: "SYN-202-W", routeNumber: "202", startStopName: nil, endStopName: nil))
+            guard case let .loaded(stops) = model.liveStops else { return XCTFail("No route stops") }
+            await model.findNearbyRouteBoardingIfAllowed(on: stops)
+            XCTAssertEqual(model.nearbyRouteBoarding, accuracy == .reducedAccuracy ? .approximateOnly : .manualOnly)
+            XCTAssertFalse(SetupStopSelection.eligible(stops.route.stops, boarding: nil, fixedDestination: nil).isEmpty)
+            XCTAssertEqual(fake.permissionRequests, 0)
+            XCTAssertEqual(fake.startCount, 0)
+            model.cancelSetup()
+        }
+    }
+
     // MARK: Helpers
 
     private func makeClient() -> TapsoAPIClient {
         TapsoAPIClient(session: URLSession(configuration: StubURLProtocol.configuration()))
     }
 
-    private func makeModel() -> TapsoAppModel {
+    private func makeModel(locationSampler: RideLocationSampler? = nil) -> TapsoAppModel {
         TapsoAppModel(
             store: JourneyStore(defaults: UserDefaults(suiteName: "tapso.tests.\(UUID().uuidString)")!),
             liveActivity: nil,
             api: makeClient(),
-            catalogFile: TransitCatalogFile(directory: FileManager.default.temporaryDirectory.appendingPathComponent("tapso-tests-\(UUID().uuidString)"))
+            catalogFile: TransitCatalogFile(directory: FileManager.default.temporaryDirectory.appendingPathComponent("tapso-tests-\(UUID().uuidString)")),
+            locationSampler: locationSampler
         )
     }
 
