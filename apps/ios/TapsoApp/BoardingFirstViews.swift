@@ -58,6 +58,7 @@ struct CatalogBoardingView: View {
         }
         .navigationTitle(Text("boardFirst.step.boarding"))
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: placeName) { await model.findNearbyBoardingIfAllowed(towardPlaceNamed: placeName) }
     }
 }
 
@@ -75,8 +76,18 @@ struct CatalogBoardingContent: View {
     var onNearby: () -> Void = {}
     let onChoose: (BoardingPlace) -> Void
 
-    /// Up to this many places are listed without a search.
-    private static let listAllLimit = 12
+    /// Up to this many places are listed before "모두 보기".
+    static let listAllLimit = 12
+    @State private var showsAll = false
+
+    /// Boarding places without a search, most buses first (`TAPSO_V6_CLARITY.md`, D1): V5
+    /// listed nothing past twelve and asked the rider, who had just searched, to type again.
+    /// A place more buses leave from is the likelier answer; equal counts keep catalog order.
+    static func listed(_ places: [BoardingPlace]) -> [BoardingPlace] {
+        places.enumerated()
+            .sorted { $0.element.routeCount != $1.element.routeCount ? $0.element.routeCount > $1.element.routeCount : $0.offset < $1.offset }
+            .map(\.element)
+    }
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -91,7 +102,7 @@ struct CatalogBoardingContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            DestinationRecap(destinationName: placeName)
+            // The question first, then where the ride ends, small (D3).
             VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                 QuestionTitle("boardFirst.question")
                 Text("boardFirst.note")
@@ -99,6 +110,7 @@ struct CatalogBoardingContent: View {
                     .foregroundStyle(TapsoColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            DestinationRecap(destinationName: placeName)
 
             if !trimmed.isEmpty {
                 let results = DestinationSearchIndex.filter(places, query: trimmed)
@@ -129,17 +141,19 @@ struct CatalogBoardingContent: View {
                 if !recents.isEmpty {
                     section("boardFirst.recent", places: recents, symbol: "clock.arrow.circlepath")
                 }
-                if places.count <= Self.listAllLimit {
-                    section("boardFirst.all", places: places, symbol: "mappin")
-                } else {
-                    Label {
-                        Text(String(format: RideText.string("boardFirst.search.hint"), places.count))
-                    } icon: {
-                        Image(systemName: "magnifyingglass")
+                let listed = Self.listed(places)
+                section(places.count > Self.listAllLimit ? "boardFirst.all.mostBuses" : "boardFirst.all",
+                        places: showsAll ? listed : Array(listed.prefix(Self.listAllLimit)), symbol: "mappin")
+                if !showsAll, places.count > Self.listAllLimit {
+                    Button {
+                        withAnimation(TapsoMotion.settle) { showsAll = true }
+                    } label: {
+                        Text(String(format: RideText.string("boardFirst.all.showAll"), places.count))
+                            .font(.tapso(.subheadline, .semibold))
+                            .frame(minHeight: TapsoSize.minimumTouch)
                     }
-                    .font(.tapso(.footnote))
-                    .foregroundStyle(TapsoColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(TapsoColor.decorative)
+                    .accessibilityIdentifier("boarding-show-all")
                 }
             }
         }
@@ -152,11 +166,15 @@ struct CatalogBoardingContent: View {
     private var nearbyBlock: some View {
         switch nearby {
         case .idle:
-            Button(action: onNearby) {
-                Label("boardFirst.nearby.action", systemImage: "location")
+            // The most useful answer, so the main button, with why it asks for location (D2).
+            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+                Button(action: onNearby) {
+                    Label("boardFirst.nearby.action", systemImage: "location")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("boarding-nearby")
+                NoteLine("boardFirst.nearby.reason", systemImage: "lock")
             }
-            .buttonStyle(SecondaryButtonStyle())
-            .accessibilityIdentifier("boarding-nearby")
         case .locating:
             HStack(spacing: TapsoSpace.sm) {
                 ProgressView()

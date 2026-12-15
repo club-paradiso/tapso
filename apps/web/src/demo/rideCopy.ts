@@ -21,7 +21,7 @@ export const IOS_COPY = {
   "route.question": "어떤 버스를 탈까요?",
   "route.headsign": "%@ 방면",
   "route.boardingCount": "%ld곳에서 탈 수 있어요",
-  "boarding.question": "어디서 타나요?",
+  "boarding.question": "어디서 타요?",
   "boarding.explain": "버스를 타는 정류장만 알려 주세요. 여정 전체의 출발지는 필요 없어요.",
   "boarding.stopsToDestination": "내릴 곳까지 %ld정거장",
   "recap.getOffAt": "내릴 곳",

@@ -17,6 +17,14 @@ public struct BoardingPlace: Hashable, Sendable, Identifiable {
     /// The first stop's coordinates, for "내 근처" ordering; `nil` when the catalog has none.
     public let latitude: Double?
     public let longitude: Double?
+
+    public init(name: String, stopIndexes: [Int], routeCount: Int, latitude: Double?, longitude: Double?) {
+        self.name = name
+        self.stopIndexes = stopIndexes
+        self.routeCount = routeCount
+        self.latitude = latitude
+        self.longitude = longitude
+    }
 }
 
 /// One variant from a boarding place to a destination place.

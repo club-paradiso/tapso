@@ -40,7 +40,7 @@
 "route.question" = "어떤 버스를 탈까요?";
 "route.headsign" = "%@ 방면";
 "route.boardingCount" = "%ld곳에서 탈 수 있어요";
-"boarding.question" = "어디서 타나요?";
+"boarding.question" = "어디서 타요?";
 "boarding.explain" = "버스를 타는 정류장만 알려 주세요. 여정 전체의 출발지는 필요 없어요.";
 "boarding.stopsToDestination" = "내릴 곳까지 %ld정거장";
 "boarding.stopsToDestination.one" = "내릴 곳까지 %ld정거장";
@@ -498,7 +498,6 @@
 "boardFirst.note" = "내릴 곳까지 가는 버스가 서는 정류장만 보여요.";
 "boardFirst.search.placeholder" = "타는 정류장 검색";
 "boardFirst.search.empty" = "이 이름으로 내릴 곳까지 가는 정류장이 없어요. 다른 이름으로 찾아보세요.";
-"boardFirst.search.hint" = "탈 수 있는 정류장이 %d곳이에요. 이름으로 찾아 주세요.";
 "boardFirst.recent" = "최근 탄 곳";
 "boardFirst.all" = "탈 수 있는 정류장";
 "boardFirst.routeCount" = "버스 %d개";
@@ -674,3 +673,7 @@
 "settings.font.title" = "글꼴";
 "settings.font.body" = "Pretendard · SIL Open Font License 1.1";
 "settings.version" = "버전";
+"boardFirst.all.mostBuses" = "탈 수 있는 정류장 · 버스 많은 순";
+"boardFirst.all.showAll" = "%ld곳 모두 보기";
+"boardFirst.nearby.reason" = "지금 위치는 가까운 정류장을 고를 때만 iPhone 안에서 써요.";
+"search.catalog.noStopName" = "이 이름의 정류장은 없어요. 장소나 주소로 찾아볼게요.";
