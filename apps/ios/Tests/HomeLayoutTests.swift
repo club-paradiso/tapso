@@ -1,3 +1,5 @@
+import CoreLocation
+import UserNotifications
 import TapsoTransit
 import XCTest
 @testable import Tapso
@@ -62,6 +64,49 @@ final class HomeLayoutTests: XCTestCase {
             _ = library.toggleFavorite(id: saved.id)
         }
         XCTAssertEqual(HomeLayout.sections(for: library, showsDemo: false).first, .destination)
+    }
+
+    func testRecentStopChipsDoNotRepeatTheRideAgainRows() {
+        let a = journey("365", "합성 도착 A")
+        let b = journey("202", "합성 도착 B")
+        var library = JourneyLibrary()
+        library.recordRide(b, at: Date(timeIntervalSince1970: 100))
+        library.recordRide(a, at: Date(timeIntervalSince1970: 200))
+        XCTAssertEqual(HomeLayout.rideAgainJourneys(in: library).map(\.id), [a.id])
+        XCTAssertEqual(HomeLayout.recentDestinationNames(in: library), ["합성 도착 B"], "the last ride's stop is a row, not also a chip")
+    }
+
+    func testAReturningRiderFindsGuideAndPrivacyInSettingsNotOnHome() {
+        var library = JourneyLibrary()
+        library.recordRide(journey("365", "합성 도착 A"), at: Date(timeIntervalSince1970: 100))
+        let sections = HomeLayout.sections(for: library, showsDemo: false)
+        XCTAssertFalse(sections.contains(.privacy))
+        XCTAssertEqual(sections, [.destination, .rideAgain, .home, .otherWays])
+    }
+
+    func testInTheEveningARegisteredHomeComesRightBelowTheQuestion() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Seoul"))
+        func at(_ hour: Int) throws -> Date { try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: hour))) }
+        var library = JourneyLibrary()
+        library.recordRide(journey("365", "합성 도착 A"), at: Date(timeIntervalSince1970: 100))
+        let evening = HomeLayout.sections(for: library, showsDemo: false, hasHome: true, now: try at(21), calendar: calendar)
+        XCTAssertEqual(Array(evening.prefix(2)), [.destination, .home], "the question stays first")
+        let morning = HomeLayout.sections(for: library, showsDemo: false, hasHome: true, now: try at(8), calendar: calendar)
+        XCTAssertEqual(Array(morning.prefix(2)), [.destination, .rideAgain])
+        let noHome = HomeLayout.sections(for: library, showsDemo: false, hasHome: false, now: try at(21), calendar: calendar)
+        XCTAssertEqual(Array(noHome.prefix(2)), [.destination, .rideAgain], "an unregistered home never jumps up")
+        XCTAssertTrue(HomeLayout.isEvening(try at(4), calendar: calendar))
+        XCTAssertFalse(HomeLayout.isEvening(try at(5), calendar: calendar))
+    }
+
+    func testPermissionWordsCoverEveryStatus() {
+        XCTAssertEqual(PermissionSnapshot.notificationKey(.notDetermined), "settings.status.notAsked")
+        XCTAssertEqual(PermissionSnapshot.notificationKey(.denied), "settings.status.off")
+        XCTAssertEqual(PermissionSnapshot.notificationKey(.provisional), "settings.status.on")
+        XCTAssertEqual(PermissionSnapshot.locationKey(.authorizedAlways), "settings.status.always")
+        XCTAssertEqual(PermissionSnapshot.locationKey(.authorizedWhenInUse), "settings.status.whileUsing")
+        XCTAssertEqual(PermissionSnapshot.locationKey(.restricted), "settings.status.off")
     }
 
     @MainActor

@@ -25,6 +25,7 @@ struct HomeView: View {
                 onHome: { model.goHome() },
                 onHomeSetup: { model.openHomeSetup() },
                 onDemoSettings: { model.isDemoPanelPresented = true },
+                onSettings: { model.openSettings() },
                 onFeedback: TapsoBuild.showsFieldTools ? { model.isFeedbackPresented = true } : nil,
                 pendingPlaceName: model.sharedPlace.flatMap { $0.name ?? $0.address },
                 openingJourneyID: model.openingRideAgainID
@@ -52,6 +53,8 @@ struct HomeContent: View {
     var onHome: () -> Void = {}
     var onHomeSetup: () -> Void = {}
     var onDemoSettings: () -> Void = {}
+    /// Settings and information (`SettingsView`): favourites, home, permissions, sources.
+    var onSettings: () -> Void = {}
     /// Debug and Beta builds: the tester's way to report a problem (`FeedbackView`).
     var onFeedback: (() -> Void)? = nil
     /// A place shared from a map app that is waiting for a ride.
@@ -60,11 +63,13 @@ struct HomeContent: View {
     var openingJourneyID: String? = nil
     /// The sample ride and its "체험판" chip exist only in a demo build (`TapsoBuild`).
     var showsDemo = TapsoBuild.showsDemo
+    /// The clock Home's order reads (`HomeLayout.isEvening`); fixed in snapshots.
+    var now = Date()
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.xl) {
             header
-            ForEach(HomeLayout.sections(for: library, showsDemo: showsDemo), id: \.self) { section in
+            ForEach(HomeLayout.sections(for: library, showsDemo: showsDemo, hasHome: home != nil, now: now), id: \.self) { section in
                 view(for: section)
             }
         }
@@ -86,7 +91,7 @@ struct HomeContent: View {
             VStack(alignment: .leading, spacing: TapsoSpace.md) {
                 QuestionTitle("home.question")
                 SearchFieldButton(action: onSearch)
-                if !library.recentDestinationNames.isEmpty {
+                if !HomeLayout.recentDestinationNames(in: library).isEmpty {
                     recentDestinations
                 }
             }
@@ -94,14 +99,16 @@ struct HomeContent: View {
             rideAgain
         case .home:
             HomeEntryRow(home: home, onGo: onHome, onSetup: onHomeSetup)
-        case .autoStart:
-            AutoStartEntryRow(action: onAutoStart)
         case .otherWays:
-            // The other two ways in are alternatives to the search, not peers of it.
+            // The other two ways in are alternatives to the search, not peers of it:
+            // one quiet group of rows, not two more cards (`TAPSO_V6_CLARITY.md`, B1).
             VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                 SectionTitle("home.otherWays")
-                LiveRideEntryCard(action: onLive)
-                MapHandoffIntakeCard(pendingPlaceName: pendingPlaceName, action: onMapImport)
+                RowGroup {
+                    LiveRideEntryCard(action: onLive, grouped: true)
+                    RowDivider()
+                    MapHandoffIntakeCard(pendingPlaceName: pendingPlaceName, grouped: true, action: onMapImport)
+                }
             }
         case .sample:
             firstRideCard
@@ -156,6 +163,16 @@ struct HomeContent: View {
         HStack(alignment: .center) {
             brand
             Spacer()
+            Button(action: onSettings) {
+                Image(systemName: "gearshape")
+                    .font(.tapso(.title3))
+                    .foregroundStyle(TapsoColor.textSecondary)
+                    .frame(width: TapsoSize.minimumTouch, height: TapsoSize.minimumTouch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("settings.title"))
+            .accessibilityIdentifier("home-settings")
         }
     }
 
@@ -176,7 +193,7 @@ struct HomeContent: View {
     private var recentDestinations: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: TapsoSpace.xs) {
-                ForEach(library.recentDestinationNames, id: \.self) { name in
+                ForEach(HomeLayout.recentDestinationNames(in: library), id: \.self) { name in
                     Button { onDestination(name) } label: {
                         HStack(spacing: 6) {
                             CitrusDot(size: 8)
@@ -218,9 +235,9 @@ struct HomeContent: View {
     }
 }
 
-/// Home's first-ride card: what TAPSO does, in the rider's order, before the
-/// search asks anything. 돌이 is awake and blinks; the promise is one line and
-/// the three steps are the whole product. Figma: no Figma component yet; drawn inside the screens.
+/// Home's first-ride card: what TAPSO does, before the search asks anything. 돌이 is
+/// awake and blinks; the promise is one line. V5's three numbered steps repeated what the
+/// search field says next, and wrapped into a column on a narrow phone (`TAPSO_V6_CLARITY.md`, B6). Figma: no Figma component yet; drawn inside the screens.
 struct HomeIntroCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -243,51 +260,10 @@ struct HomeIntroCard: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: TapsoSpace.xs) { steps(separated: true) }
-                VStack(alignment: .leading, spacing: TapsoSpace.xs) { steps(separated: false) }
-            }
-            .accessibilityElement(children: .combine)
         }
         .padding(TapsoSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
-    }
-
-    private static let stepKeys: [LocalizedStringKey] = ["home.intro.step1", "home.intro.step2", "home.intro.step3"]
-
-    @ViewBuilder
-    private func steps(separated: Bool) -> some View {
-        ForEach(Array(Self.stepKeys.enumerated()), id: \.offset) { index, key in
-            if separated, index > 0 {
-                Image(systemName: "chevron.forward")
-                    .font(.tapso(.caption2, .bold))
-                    .foregroundStyle(TapsoColor.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            HStack(spacing: 6) {
-                Text(verbatim: String(index + 1))
-                    .font(.tapso(.caption, .black))
-                    .foregroundStyle(TapsoColor.decorative)
-                    .frame(width: 20, height: 20)
-                    .background(TapsoColor.decorativeFill, in: Circle())
-                // In a row the steps keep their width so ViewThatFits can measure them;
-                // stacked, they wrap instead of running off a narrow or large-type screen.
-                if separated {
-                    Text(key)
-                        .font(.tapso(.footnote, .semibold))
-                        .foregroundStyle(TapsoColor.textPrimary)
-                        .lineLimit(1)
-                        .fixedSize()
-                } else {
-                    Text(key)
-                        .font(.tapso(.footnote, .semibold))
-                        .foregroundStyle(TapsoColor.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
     }
 }
 
@@ -325,6 +301,8 @@ struct SearchFieldButton: View {
 /// Entry to start from a place shared by KakaoMap or NAVER Map. Figma: no Figma component yet; drawn inside the screens.
 struct MapHandoffIntakeCard: View {
     var pendingPlaceName: String? = nil
+    /// Inside a `RowGroup` the group draws the surface.
+    var grouped = false
     let action: () -> Void
 
     var body: some View {
@@ -357,7 +335,7 @@ struct MapHandoffIntakeCard: View {
                     .foregroundStyle(TapsoColor.textTertiary)
             }
             .padding(TapsoSpace.md)
-            .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
+            .background(grouped ? Color.clear : TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -376,8 +354,6 @@ enum HomeSection: Hashable, CaseIterable {
     case rideAgain
     /// Home: register it, then "집으로 가기" with the last bus on the timetable.
     case home
-    /// The automatic-start guide entry.
-    case autoStart
     /// Bus number and map import.
     case otherWays
     /// The synthetic sample ride, demo builds only.
@@ -387,17 +363,37 @@ enum HomeSection: Hashable, CaseIterable {
 
 enum HomeLayout {
     /// Home's blocks, top to bottom. Destination search always comes before any shortcut.
-    static func sections(for library: JourneyLibrary, showsDemo: Bool) -> [HomeSection] {
+    ///
+    /// V6 (`TAPSO_V6_CLARITY.md`, B1–B3): a returning rider sees the question, their rides,
+    /// home and the other ways in. The automatic-start guide and the privacy sentence live in
+    /// Settings (`SettingsView`) once the rider has ridden; a first ride still reads the
+    /// privacy sentence on Home. In the evening a registered home moves up to just below the
+    /// question: that is when "집으로 가기" is the likely next ride.
+    static func sections(for library: JourneyLibrary, showsDemo: Bool, hasHome: Bool = false, now: Date = Date(), calendar: Calendar = .current) -> [HomeSection] {
         let returning = !library.recents.isEmpty
+        let homeFirst = hasHome && isEvening(now, calendar: calendar)
         var sections: [HomeSection] = returning ? [.destination] : [.intro]
+        if homeFirst { sections.append(.home) }
         if !rideAgainJourneys(in: library).isEmpty { sections.append(.rideAgain) }
         // Below the search and the last ride: a shortcut, never ahead of the question.
-        sections.append(.home)
-        if returning { sections.append(.autoStart) }
+        if !homeFirst { sections.append(.home) }
         sections.append(.otherWays)
         if showsDemo, !returning { sections.append(.sample) }
-        sections.append(.privacy)
+        if !returning { sections.append(.privacy) }
         return sections
+    }
+
+    /// From 18:00 until the first buses (05:00), the ride home is the likely one.
+    static func isEvening(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let hour = calendar.component(.hour, from: date)
+        return hour >= 18 || hour < 5
+    }
+
+    /// Recent places to get off that the ride-again rows do not already show (B2: V5 showed
+    /// the last ride's stop twice, once as a chip and once as a row).
+    static func recentDestinationNames(in library: JourneyLibrary) -> [String] {
+        let shown = Set(rideAgainJourneys(in: library).map { DestinationSearchIndex.placeName($0.destinationStopName) })
+        return library.recentDestinationNames.filter { !shown.contains($0) }
     }
 
     /// The last ride first, then favourites without repeating it.

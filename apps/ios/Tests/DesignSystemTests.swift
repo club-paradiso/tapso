@@ -19,7 +19,7 @@ final class DesignSystemTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(TapsoSize.minimumTouch, 44)
         XCTAssertGreaterThanOrEqual(renderedHeight(Button("common.ok") {}.buttonStyle(PrimaryButtonStyle())), 56)
         XCTAssertGreaterThanOrEqual(renderedHeight(Button("common.ok") {}.buttonStyle(SecondaryButtonStyle())), 48)
-        XCTAssertGreaterThanOrEqual(renderedHeight(InfoButton(title: "info.open", topics: [])), 44)
+        XCTAssertGreaterThanOrEqual(renderedHeight(InfoButton(title: "common.moreInfo", topics: [])), 44)
     }
 
     /// Every text colour on every surface it is drawn on. The ratios are logged as a table.
