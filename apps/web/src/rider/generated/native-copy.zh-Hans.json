@@ -244,6 +244,7 @@
  "search.catalog.empty": "没有这个名称的济州公交车站。下面将按地点或地址查找附近的车站。",
  "search.catalog.hint": "可按车站名称，或按要去的地点、地址搜索。",
  "search.catalog.loading": "正在加载济州公交线路",
+ "search.catalog.noStopName": "没有这个名称的车站。将按地点或地址查找。",
  "search.catalog.routes": "%ld条线路",
  "search.catalog.routes.one": "%ld条线路",
  "trust.data.checking": "连接中",
