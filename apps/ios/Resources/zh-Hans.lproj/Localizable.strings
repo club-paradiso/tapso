@@ -499,7 +499,6 @@
 "boardFirst.note" = "仅显示有公交车开往您下车站的车站。";
 "boardFirst.search.placeholder" = "搜索上车站";
 "boardFirst.search.empty" = "没有此名称且有车开往您下车站的车站。请尝试其他名称。";
-"boardFirst.search.hint" = "有%d个车站有车开往您的下车站。请按名称搜索。";
 "boardFirst.recent" = "最近上车的车站";
 "boardFirst.all" = "可上车的车站";
 "boardFirst.routeCount" = "%d条公交线路";
@@ -675,3 +674,7 @@
 "settings.font.title" = "字体";
 "settings.font.body" = "Pretendard · SIL Open Font License 1.1";
 "settings.version" = "版本";
+"boardFirst.all.mostBuses" = "可上车的车站 · 车次多的优先";
+"boardFirst.all.showAll" = "显示全部%ld个";
+"boardFirst.nearby.reason" = "您的位置仅在这台 iPhone 上用于挑选最近的车站。";
+"search.catalog.noStopName" = "没有这个名称的车站。将按地点或地址查找。";

@@ -122,3 +122,26 @@ final class HomeLayoutTests: XCTestCase {
         XCTAssertEqual(model.path, [.vehicleCheck])
     }
 }
+
+/// "어디서 타요?" without typing (`TAPSO_V6_CLARITY.md`, D1).
+final class BoardingListTests: XCTestCase {
+    private func place(_ name: String, routes: Int) -> BoardingPlace {
+        BoardingPlace(name: name, stopIndexes: [0], routeCount: routes, latitude: nil, longitude: nil)
+    }
+
+    func testMostBusesFirstAndEqualCountsKeepCatalogOrder() {
+        let places = [place("합성 가", routes: 1), place("합성 나", routes: 3), place("합성 다", routes: 1), place("합성 라", routes: 3)]
+        XCTAssertEqual(CatalogBoardingContent.listed(places).map(\.name), ["합성 나", "합성 라", "합성 가", "합성 다"])
+    }
+
+    func testPastTheLimitTheListIsStillThereNotAPromptToTypeAgain() {
+        let places = (0..<20).map { place("합성 \($0)", routes: $0 % 4) }
+        XCTAssertEqual(CatalogBoardingContent.listed(places).count, 20, "nothing is dropped; the screen shows 12 then 모두 보기")
+        XCTAssertEqual(CatalogBoardingContent.listAllLimit, 12)
+    }
+
+    func testThePlaceSearchTakesOverFromTwoLetters() {
+        XCTAssertFalse(CatalogDestinationSearchContent.placeLookupRuns("제"))
+        XCTAssertTrue(CatalogDestinationSearchContent.placeLookupRuns("제주"))
+    }
+}

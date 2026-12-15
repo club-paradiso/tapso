@@ -499,7 +499,6 @@
 "boardFirst.note" = "降りる停留所へ行くバスが停まる停留所だけを表示します。";
 "boardFirst.search.placeholder" = "乗る停留所を検索";
 "boardFirst.search.empty" = "その名前で、降りる停留所へ行くバスがある停留所はありません。別の名前で探してください。";
-"boardFirst.search.hint" = "降りる停留所へ行くバスがある停留所は%dか所です。名前で検索してください。";
 "boardFirst.recent" = "最近乗った停留所";
 "boardFirst.all" = "乗れる停留所";
 "boardFirst.routeCount" = "バス%d路線";
@@ -675,3 +674,7 @@
 "settings.font.title" = "フォント";
 "settings.font.body" = "Pretendard · SIL Open Font License 1.1";
 "settings.version" = "バージョン";
+"boardFirst.all.mostBuses" = "乗れる停留所 · 便の多い順";
+"boardFirst.all.showAll" = "%ldか所すべて表示";
+"boardFirst.nearby.reason" = "現在地は、近い停留所を選ぶためにこのiPhone内でのみ使います。";
+"search.catalog.noStopName" = "この名前の停留所はありません。場所や住所で探します。";
