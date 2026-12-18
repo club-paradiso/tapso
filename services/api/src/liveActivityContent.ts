@@ -76,8 +76,8 @@ export const LIVE_ACTIVITY_END_DISMISSAL_MS = 60_000;
  */
 export const MILESTONE_ALERTS_BY_LANGUAGE: Readonly<Record<JourneyLanguage, Readonly<Record<LiveActivityMilestone, { title: string; body: string }>>>> = {
   ko: {
-    prepare: { title: "2정거장 남았어요", body: "내릴 준비를 해주세요" },
-    nextStop: { title: "다음에 내려요", body: "다음 정류장이 목적지예요. 하차벨을 눌러주세요" },
+    prepare: { title: "2정거장 남았어요", body: "내릴 준비를 해 주세요" },
+    nextStop: { title: "다음에 내려요", body: "다음 정류장이 목적지예요. 하차벨을 눌러 주세요" },
     arrived: { title: "여기서 내려요", body: "목적지에 도착했어요" },
   },
   en: {

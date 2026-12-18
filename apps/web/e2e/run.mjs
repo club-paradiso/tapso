@@ -265,7 +265,7 @@ await check("provider outage and recovery: rechecking, never a false alert", asy
   await control("/__synthetic/mode", { mode: "outage" });
   await poll(page, 2, { seconds: 15, stops: 1 });
   const eyebrow = await page.locator(".sign .sign-moment").first().innerText();
-  assert(/위치가 늦어요|위치 확인 중|버스 찾는 중/.test(eyebrow), `outage showed ${eyebrow}`);
+  assert(/위치 늦음|위치 확인 중|버스 찾는 중/.test(eyebrow), `outage showed ${eyebrow}`);
   await shot(page, "ride-outage-ko-390", { screen: "Ride: provider outage", viewport: "390×844", appearance: "light", language: "ko", scenario: "SYNTHETIC provider 502" });
   // Recovery needs changing provider content (the server's cadence rule).
   await control("/__synthetic/mode", { mode: "normal" });
