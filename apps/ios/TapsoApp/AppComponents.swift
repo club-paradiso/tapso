@@ -323,3 +323,24 @@ struct NoticeCard: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+extension View {
+    /// Runs `action` every `seconds` while the view is on screen, and stops when it goes
+    /// (the task is cancelled with the view, or restarted when `id` changes). One shape for
+    /// every screen that re-reads on a clock (`TAPSO_V6_CLARITY.md`, O3).
+    func periodicTask<ID: Equatable>(
+        id: ID,
+        every seconds: TimeInterval,
+        startsImmediately: Bool = false,
+        _ action: @escaping @MainActor () async -> Void
+    ) -> some View {
+        task(id: id) {
+            if startsImmediately { await action() }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(max(1, seconds) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                await action()
+            }
+        }
+    }
+}
