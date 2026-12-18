@@ -111,7 +111,7 @@ const gates: Gate[] = [];
     failures.push("demo place lookup is not confined to the demo destination search");
   }
   // Where the synthetic catalog may still be named in app code, and nowhere else.
-  const allowed = new Set(["apps/ios/TapsoApp/SetupViews.swift", "apps/ios/TapsoApp/TapsoAppModel.swift", "apps/ios/TapsoApp/DemoControlsView.swift", "apps/ios/TapsoApp/HomeView.swift", "apps/ios/TapsoApp/PlaceLookupViews.swift"]);
+  const allowed = new Set(["apps/ios/TapsoApp/SetupViews.swift", "apps/ios/TapsoApp/TapsoAppModel.swift", "apps/ios/TapsoApp/TapsoAppModelTypes.swift", "apps/ios/TapsoApp/DemoControlsView.swift", "apps/ios/TapsoApp/HomeView.swift", "apps/ios/TapsoApp/PlaceLookupViews.swift"]);
   for (const name of readdirSync(file("apps/ios/TapsoApp"))) {
     const relative = `apps/ios/TapsoApp/${name}`;
     if (!name.endsWith(".swift")) continue;
