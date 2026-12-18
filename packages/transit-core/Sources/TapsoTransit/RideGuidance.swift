@@ -230,6 +230,10 @@ public enum RideCountPresentation: String, Codable, Hashable, Sendable {
 /// remaining-stop count and fresh data. Anything else becomes a calmer state
 /// that never alerts.
 public enum RideGuidancePolicy {
+    /// Stops left when the ride says "get ready". The prepare headline names this number in
+    /// every language ("2정거장 남았어요"); `RidePresentationTests` holds the strings to it.
+    public static let prepareStops = 2
+
     public static func moment(for signal: RideSignal) -> RideMoment {
         if signal.phase == .completed || signal.phase == .cancelled {
             return .ended
@@ -262,7 +266,7 @@ public enum RideGuidancePolicy {
         }
 
         switch (signal.phase, signal.remainingStops) {
-        case (.approachingDestination, 2):
+        case (.approachingDestination, let stops) where stops == prepareStops:
             return .prepare
         case (.nextStopIsDestination, 1):
             return .nextStop

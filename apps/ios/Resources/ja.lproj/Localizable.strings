@@ -99,7 +99,7 @@
 "ride.passedDestination.headline" = "降りる停留所を過ぎました";
 "ride.passedDestination.detail" = "次の停留所で降りて戻ってください";
 "ride.passedDestination.compact" = "通過";
-"ride.delayed.eyebrow" = "更新の遅れ";
+"ride.delayed.eyebrow" = "遅延";
 "ride.delayed.headline" = "リアルタイム情報が遅れています";
 "ride.delayed.detail" = "追跡は続いています。車内の停留所表示も確認してください";
 "ride.delayed.compact" = "遅延";
@@ -158,7 +158,7 @@
 "count.lastKnown.long" = "残り停留所数 · 最終確認";
 "count.lastKnown.long.one" = "残り停留所数 · 最終確認";
 "trust.vehicle.confirmed" = "バス確認済み";
-"trust.vehicle.rechecking" = "バス確認中";
+"trust.vehicle.rechecking" = "バスを探しています";
 "trust.vehicle.lost" = "バスを探し中";
 "trust.data.live" = "リアルタイム";
 "trust.data.delayed" = "遅延";
@@ -240,7 +240,7 @@
 "live.route.search" = "路線を探す";
 "live.route.variants" = "方向を選んでください";
 "live.route.from" = "%@発";
-"live.route.note" = "番号を入力すると、その路線の各方向をリアルタイムで読み込みます。停留所名での検索はまだ準備中です。";
+"live.route.note" = "番号を入力すると、その路線の方向別の系統を読み込みます。停留所名で探すには、ホームで降りる場所を検索してください。";
 "live.route.empty.title" = "その番号のバスはありません";
 "live.route.empty.body" = "済州に%@番の路線はありません。番号を確認してもう一度お試しください。";
 "live.savedChanged.title" = "この路線は変更されました";
@@ -413,7 +413,7 @@
 "mapImport.shot.deleteFailed" = "削除できませんでした。「写真」で削除してください。";
 
 /* Real Jeju data: catalog search, official timetables (docs/exec-plans/JEJU_PRODUCTION_V1.md) */
-"search.catalog.hint" = "済州のバス停留所%ldか所から検索します。名前の一部でも検索できます。停留所がわからなければ、行きたい場所や住所を入力してください。";
+"search.catalog.hint" = "停留所名、または行きたい場所や住所で検索できます。";
 "search.catalog.loading" = "済州のバス路線を読み込み中";
 "search.catalog.empty" = "その名前の済州のバス停留所はありません。下で場所や住所として検索し、近くの停留所を探します。";
 "search.catalog.routes" = "%ld路線";
@@ -542,7 +542,7 @@
 "distance.m" = "%ldm";
 "distance.km" = "%@km";
 "boardFirst.trips.note" = "バスの位置はTAPSOが読み取った時点のもので、表示中は1分ごとに読み直します。バスは停留所までの残り距離順に並んでおり、到着時刻の順とは限りません。選んだ後、もう一度バスを確認します。距離は停留所の間を直線で結んで足した値なので、実際の道より少し短くなります。";
-"boardFirst.arrival.loading" = "バスを探しています";
+"boardFirst.arrival.loading" = "位置を確認中";
 "boardFirst.arrival.atStop" = "停留所付近";
 "boardFirst.arrival.stopsAway" = "停留所前";
 "boardFirst.arrival.none" = "近くになし";

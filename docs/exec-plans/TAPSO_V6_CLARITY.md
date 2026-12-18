@@ -50,4 +50,6 @@ Commands are in `AGENTS.md`, with `name=iPhone 16` and `-derivedDataPath` in a t
 
 - 2026-12-14: bundle 2. Three corner radii (12/18/24; the ride hero takes 24). Secondary buttons 48 pt by token. Motion tokens `settle` and `arrival`. Surface tiers as components (`SurfaceComponents.swift`: `RowGroup`, `NoteLine`, `InfoButton`/`InfoSheet`). Status names in `docs/product/STATUS_NAMES.md`, applied in bundle 3. `DesignSystemTests`: 18 text/surface pairs all at or above 4.5:1 in light and dark (lowest: coral next-stop 5.0:1 light, tertiary on the raised dark surface 5.0:1); button heights 56/48/44 measured from rendered views. The website keeps its five radii (`apps/web/src/styles/tokens.css`); `design/tokens/tokens.json` is unchanged because the web reads it.
 
-Exact next action: bundle 3.
+- 2026-12-14: bundle 3. Auxiliary verbs spaced the one way the strings already used 56 times ("알려 주세요"); "탈 거예요?" asked as "이 버스 탈까요?"; one name per status (`docs/product/STATUS_NAMES.md`); the routes note no longer says stop-name search is "not ready" (it ships, from Home); the search hint drops the stop count. The prepare headline's "2" is now `RideGuidancePolicy.prepareStops`, and `CopyNumberTests` holds all four languages to it. Website mirror and generated rider copy updated; web 260/260, core 440/440, iOS 162 (3 skipped, as before), kolint 0 findings on the 21 changed Korean strings. Not done here: the photo permission sentence (Info.plist) and real operator/privacy text are §7 owner items.
+
+Exact next action: bundle 4.

@@ -101,7 +101,7 @@
  "live.route.empty.body": "済州に%@番の路線はありません。番号を確認してもう一度お試しください。",
  "live.route.empty.title": "その番号のバスはありません",
  "live.route.from": "%@発",
- "live.route.note": "番号を入力すると、その路線の各方向をリアルタイムで読み込みます。停留所名での検索はまだ準備中です。",
+ "live.route.note": "番号を入力すると、その路線の方向別の系統を読み込みます。停留所名で探すには、ホームで降りる場所を検索してください。",
  "live.route.placeholder": "例：202",
  "live.route.question": "何番のバスに乗りますか？",
  "live.route.search": "路線を探す",
@@ -146,7 +146,7 @@
  "ride.closeApp.livePush": "TAPSOを閉じても、ロック画面とDynamic Islandは更新され続けます。",
  "ride.delayed.compact": "遅延",
  "ride.delayed.detail": "追跡は続いています。車内の停留所表示も確認してください",
- "ride.delayed.eyebrow": "更新の遅れ",
+ "ride.delayed.eyebrow": "遅延",
  "ride.delayed.headline": "リアルタイム情報が遅れています",
  "ride.end": "乗車を終了",
  "ride.end.action": "乗車を終了",
@@ -241,7 +241,7 @@
  "search.catalog.asOf": "公式路線データ（%@時点）",
  "search.catalog.asOfStale": "公式路線データ（%@時点）· 更新を取得できませんでした",
  "search.catalog.empty": "その名前の済州のバス停留所はありません。下で場所や住所として検索し、近くの停留所を探します。",
- "search.catalog.hint": "済州のバス停留所%ldか所から検索します。名前の一部でも検索できます。停留所がわからなければ、行きたい場所や住所を入力してください。",
+ "search.catalog.hint": "停留所名、または行きたい場所や住所で検索できます。",
  "search.catalog.loading": "済州のバス路線を読み込み中",
  "search.catalog.routes": "%ld路線",
  "search.catalog.routes.one": "%ld路線",
@@ -252,5 +252,5 @@
  "trust.qualifier.estimated": "推定 · 停留所基準",
  "trust.vehicle.confirmed": "バス確認済み",
  "trust.vehicle.lost": "バスを探し中",
- "trust.vehicle.rechecking": "バス確認中"
+ "trust.vehicle.rechecking": "バスを探しています"
 }

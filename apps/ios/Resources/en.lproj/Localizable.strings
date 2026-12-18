@@ -98,7 +98,7 @@
 "ride.passedDestination.headline" = "You've passed your stop";
 "ride.passedDestination.detail" = "Get off at the next stop and head back";
 "ride.passedDestination.compact" = "Passed";
-"ride.delayed.eyebrow" = "Update delayed";
+"ride.delayed.eyebrow" = "Delayed";
 "ride.delayed.headline" = "Live info is running late";
 "ride.delayed.detail" = "Still tracking. Check the bus's own stop display too";
 "ride.delayed.compact" = "Delayed";
@@ -157,7 +157,7 @@
 "count.lastKnown.long" = "stops · last seen";
 "count.lastKnown.long.one" = "stop · last seen";
 "trust.vehicle.confirmed" = "Bus confirmed";
-"trust.vehicle.rechecking" = "Checking bus";
+"trust.vehicle.rechecking" = "Finding bus";
 "trust.vehicle.lost" = "Finding bus";
 "trust.data.live" = "Live";
 "trust.data.delayed" = "Delayed";
@@ -239,7 +239,7 @@
 "live.route.search" = "Find route";
 "live.route.variants" = "Choose a direction";
 "live.route.from" = "from %@";
-"live.route.note" = "Enter a number to load each direction of that route live. Searching by stop name is not ready yet.";
+"live.route.note" = "Enter a number to load each direction of that route. To search by stop name, search where you get off from Home.";
 "live.route.empty.title" = "No bus with that number";
 "live.route.empty.body" = "There is no route %@ in Jeju. Check the number and try again.";
 "live.savedChanged.title" = "This route has changed";
@@ -412,7 +412,7 @@
 "mapImport.shot.deleteFailed" = "Couldn't delete it. Delete it in Photos.";
 
 // Real Jeju data: catalog search, official timetables (docs/exec-plans/JEJU_PRODUCTION_V1.md)
-"search.catalog.hint" = "Search %ld Jeju bus stops. Part of a name works too. Don't know the stop? Type the place or address you're going to.";
+"search.catalog.hint" = "Search by stop name, or by the place or address you're going to.";
 "search.catalog.loading" = "Loading Jeju bus routes";
 "search.catalog.empty" = "No Jeju bus stops by that name. Below, we'll look it up as a place or address and find the stops near it.";
 "search.catalog.routes" = "%ld routes";
@@ -541,7 +541,7 @@
 "distance.m" = "%ld m";
 "distance.km" = "%@ km";
 "boardFirst.trips.note" = "Bus positions are as TAPSO last read them, re-read every minute while you look. Buses are ordered by the distance left to your stop, which isn't the same as arrival time. After choosing, you confirm the bus once more. Distances add up straight lines between stops, so they are a little shorter than the road.";
-"boardFirst.arrival.loading" = "Finding the bus";
+"boardFirst.arrival.loading" = "Checking location";
 "boardFirst.arrival.atStop" = "At the stop";
 "boardFirst.arrival.stopsAway" = "stops away";
 "boardFirst.arrival.none" = "None near";
