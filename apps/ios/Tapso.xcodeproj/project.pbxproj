@@ -111,6 +111,8 @@
 		94C2744036B7DF3A59254844 /* HomeReturnFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028AE9F1FB9465F89A0ADAB2 /* HomeReturnFlowTests.swift */; };
 		50EEF4018422BEEEC0657B21 /* TransferViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB4C5726092DB208AA0B4021 /* TransferViews.swift */; };
 		F6E2F7CE5B406A8DD3A93D2A /* TapsoAppModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */; };
+		70577E0FB769BFBB08958B18 /* SurfaceComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */; };
+		104727E2F42665F08B6F1F3E /* DesignSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EE57B8854B35CF17BF8F74 /* DesignSystemTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -246,6 +248,8 @@
 		028AE9F1FB9465F89A0ADAB2 /* HomeReturnFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeReturnFlowTests.swift; sourceTree = "<group>"; };
 		CB4C5726092DB208AA0B4021 /* TransferViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferViews.swift; sourceTree = "<group>"; };
 		A87B8C84D7A7AF526AF47F30 /* TapsoAppModelTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapsoAppModelTypes.swift; sourceTree = "<group>"; };
+		7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceComponents.swift; sourceTree = "<group>"; };
+		59EE57B8854B35CF17BF8F74 /* DesignSystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -288,6 +292,7 @@
 			isa = PBXGroup;
 			children = (
 				5E327558E2B513FF963AD97E /* BrandTests.swift */,
+				59EE57B8854B35CF17BF8F74 /* DesignSystemTests.swift */,
 				249AFC02A3DC5CB4E2E074B0 /* DolLivenessTests.swift */,
 				BE2000063775934C20DB408B /* HomeLayoutTests.swift */,
 				028AE9F1FB9465F89A0ADAB2 /* HomeReturnFlowTests.swift */,
@@ -402,6 +407,7 @@
 				B44662751CB9EDA0A65897FC /* ScreenshotImportViews.swift */,
 				004C91C027949523F56247EA /* SetupViews.swift */,
 				9E99E6802828197D6A068162 /* StopNudgeController.swift */,
+				7448EB0E50B05F20725CC30E /* SurfaceComponents.swift */,
 				6BBD1C360D871CE9BD6C1F6E /* Tapso.entitlements */,
 				DA0A54842582C43E01555CBD /* TapsoAPIClient.swift */,
 				BCE2DF2EA2CB13C5D00C238B /* TapsoApp.swift */,
@@ -685,6 +691,7 @@
 				8CA644A203D52AA38D49E70F /* SetupViews.swift in Sources */,
 				A573345F7E44EBD980F707BE /* ShortcutInbox.swift in Sources */,
 				DFE64596386385FB792ED2A5 /* StopNudgeController.swift in Sources */,
+				70577E0FB769BFBB08958B18 /* SurfaceComponents.swift in Sources */,
 				E3F7A3852EAB2CEF59630AC9 /* TapsoActivityAttributes.swift in Sources */,
 				2664941987948A2833A62902 /* TapsoAPIClient.swift in Sources */,
 				F6C551D45E737E795E1AA04C /* TapsoApp.swift in Sources */,
@@ -731,6 +738,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4DA1D1D973E57698519C31FC /* BrandTests.swift in Sources */,
+				104727E2F42665F08B6F1F3E /* DesignSystemTests.swift in Sources */,
 				0240EF3208A9B31BE5D78DA3 /* DolLivenessTests.swift in Sources */,
 				18663C4A2F8795B643DDD18D /* HomeLayoutTests.swift in Sources */,
 				94C2744036B7DF3A59254844 /* HomeReturnFlowTests.swift in Sources */,

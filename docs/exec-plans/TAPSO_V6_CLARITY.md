@@ -48,4 +48,6 @@ Commands are in `AGENTS.md`, with `name=iPhone 16` and `-derivedDataPath` in a t
 
 - 2026-12-14: plan written. Bundle 1 built and tested: iOS 158 tests, 3 skipped (the existing skips), 0 failures; localization, brand, colour-semantics and project-membership checks pass.
 
-Exact next action: bundle 2.
+- 2026-12-14: bundle 2. Three corner radii (12/18/24; the ride hero takes 24). Secondary buttons 48 pt by token. Motion tokens `settle` and `arrival`. Surface tiers as components (`SurfaceComponents.swift`: `RowGroup`, `NoteLine`, `InfoButton`/`InfoSheet`). Status names in `docs/product/STATUS_NAMES.md`, applied in bundle 3. `DesignSystemTests`: 18 text/surface pairs all at or above 4.5:1 in light and dark (lowest: coral next-stop 5.0:1 light, tertiary on the raised dark surface 5.0:1); button heights 56/48/44 measured from rendered views. The website keeps its five radii (`apps/web/src/styles/tokens.css`); `design/tokens/tokens.json` is unchanged because the web reads it.
+
+Exact next action: bundle 3.

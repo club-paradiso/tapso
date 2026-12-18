@@ -650,3 +650,4 @@
 "home.lastBus.loading" = "Checking the last-bus timetable";
 "home.lastBus.notify.title" = "%ld min to the last bus home";
 "home.lastBus.notify.body" = "Route %1$@: the timetable’s last bus leaves its first stop at %2$@. Head to the stop.";
+"info.open" = "More about this";
