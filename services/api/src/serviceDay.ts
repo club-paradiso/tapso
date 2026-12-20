@@ -9,6 +9,7 @@
  * a date is unknown, and every answer that depends on it says `uncertain`.
  *
  * Rules, each from the timetable's own day label (scripts/timetables/jeju_xlsx.py):
+ * - daily ("매일"): the published interval includes every day.
  * - weekday ("평일"): Monday–Friday that is not a public holiday.
  * - saturday ("토요일"): a Saturday that is not a public holiday; a Saturday
  *   holiday takes the holiday timetable where the route publishes one.
@@ -93,6 +94,8 @@ export function dayTypeApplies(dayType: string, day: ServiceDay): DayTypeApplica
   const isHoliday = holiday !== null && holiday !== undefined;
   const weekend = day.weekday === "sat" || day.weekday === "sun";
   switch (dayType) {
+    case "daily":
+      return "applies";
     case "weekday":
       if (weekend) return "does_not_apply";
       return known ? (isHoliday ? "does_not_apply" : "applies") : "uncertain";

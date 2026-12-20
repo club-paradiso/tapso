@@ -5,7 +5,10 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 
 import { readTransitApiConfig } from "../src/apiConfig.ts";
@@ -131,4 +134,66 @@ test("night guard: one route read for this instant, cached no longer than its ne
   assert.equal((await get(h, "/v1/night-guard")).status, 400, "routeNo is required");
   assert.equal((await get(h, "/v1/night-guard?routeNo=365&timepoint=%3Cscript%3E")).status, 400);
   assert.equal((await get(handler(), "/v1/night-guard?routeNo=365")).status, 503);
+});
+
+test("official 2026–27 snow buses never advertise last season or a non-service day", async () => {
+  const data = fileStaticTransitData();
+  const index = await (await get(handler(data), "/v1/timetables")).json();
+  for (const routeNo of ["1100", "1100-1"] as const) {
+    assert.ok(index.items.some((item: { routeNo: string }) => item.routeNo === routeNo));
+    const last = routeNo === "1100" ? ["16:20", "17:30"] : ["16:50"];
+    for (const [date, runs] of [
+      ["2026-12-21", false], // Monday before weekday service.
+      ["2026-12-25", true],  // Christmas, a weekday holiday.
+      ["2027-01-03", true],  // End of phase 1, inclusive.
+      ["2027-01-04", false],
+      ["2027-01-07", false], // Gap between the published phases.
+      ["2027-01-08", true], // Start of phase 2.
+      ["2027-03-01", true], // Public holiday, end of phase 2 inclusive.
+      ["2027-03-02", false],
+    ] as const) {
+      const h = handler(data, new Date(`${date}T11:00:00+09:00`));
+      const req = await get(h, `/v1/timetables?routeNo=${routeNo}&date=${date}`);
+      const ng = await get(h, `/v1/night-guard?routeNo=${routeNo}`);
+      assert.equal(req.status, 200);
+      assert.equal(ng.status, 200);
+      const { item: timetable, meta } = await req.json();
+      const { item: night } = await ng.json();
+      assert.deepEqual(timetable.today.map((entry: { last: { time: string } }) => entry.last.time), runs ? last : [], `${routeNo} ${date}`);
+      assert.deepEqual(night.entries.map((entry: { last: { clock: string } }) => entry.last.clock), runs ? last : [], `${routeNo} ${date}`);
+      assert.equal(timetable.services.length, runs ? last.length : 0, "no off-day full table to mistake for today's schedule");
+      assert.match(timetable.source.page, /ijto\.or\.kr/);
+      assert.equal(night.provenance.page, timetable.source.page);
+      assert.equal(meta.bundleVersion, timetable.source.bundleVersion);
+      assert.equal(meta.asOf, "2026-12-20");
+      assert.ok(night.entries.every((entry: { claimsOperating: boolean }) => entry.claimsOperating === false));
+      if (runs && date === "2027-01-08") {
+        assert.ok(timetable.services.every((s: { dayType: string }) => s.dayType === (routeNo === "1100" ? "weekday" : "daily")));
+      }
+    }
+  }
+  const control = await (await get(handler(data, new Date("2026-12-21T11:00:00+09:00")), "/v1/timetables?routeNo=365")).json();
+  assert.equal(control.item.source.bundleVersion, timetables.bundleVersion);
+  assert.ok(control.item.today.length > 0, "the normal weekday timetable still answers");
+});
+
+test("a missing snow-bus supplement cannot revive the expired BIS departures", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "tapso-missing-snow-bus-"));
+  try {
+    for (const filename of ["jeju-timetables.json", "kr-public-holidays.json"]) {
+      copyFileSync(new URL(`../data/${filename}`, import.meta.url), join(directory, filename));
+    }
+    const data = fileStaticTransitData(pathToFileURL(directory + "/"));
+    const h = handler(data, new Date("2026-12-21T11:00:00+09:00"));
+    for (const routeNo of ["1100", "1100-1"]) {
+      const timetable = await (await get(h, `/v1/timetables?routeNo=${routeNo}`)).json();
+      const night = await (await get(h, `/v1/night-guard?routeNo=${routeNo}`)).json();
+      assert.deepEqual(timetable.item.services, []);
+      assert.deepEqual(night.item.entries, []);
+    }
+    const control = await (await get(h, "/v1/timetables?routeNo=365")).json();
+    assert.ok(control.item.today.length > 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

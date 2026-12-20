@@ -39,6 +39,7 @@ export const TIMETABLE_FRESH_DAYS = 30;
 export const TIMETABLE_USABLE_DAYS = 90;
 
 export type TimetableDayType =
+  | "daily"
   | "weekday"
   | "saturday"
   | "sunday_holiday"
@@ -46,7 +47,7 @@ export type TimetableDayType =
   | "holiday_saturday_unstated"
   | "unstated";
 
-const DAY_TYPES: ReadonlySet<string> = new Set(["weekday", "saturday", "sunday_holiday", "saturday_sunday_holiday", "holiday_saturday_unstated", "unstated"]);
+const DAY_TYPES: ReadonlySet<string> = new Set(["daily", "weekday", "saturday", "sunday_holiday", "saturday_sunday_holiday", "holiday_saturday_unstated", "unstated"]);
 
 export interface OfficialTimetableDataset {
   schemaVersion: typeof TIMETABLE_SCHEMA_VERSION;
@@ -84,6 +85,8 @@ export interface TimetableService {
   direction: string;
   /** `YYYY-MM-DD`, the sheet's 시행일. */
   effectiveFrom?: string;
+  /** Last published service date, inclusive (Korea). */
+  effectiveThrough?: string;
   /** Every 시행일 identical sheets carried; `effectiveFrom` is the latest. */
   effectiveDates?: string[];
   /** "미입력": the sheet says it has no 시행일. */
@@ -140,6 +143,8 @@ export interface TimetableBundle {
     refused: { scheduleId: string; name: string; family?: string; reason?: string }[];
   };
   datasets: OfficialTimetableDataset[];
+  /** Separate dated source for explicitly replaced seasonal routes. */
+  seasonal?: TimetableBundle;
 }
 
 export class TimetableDatasetError extends Error {
@@ -177,6 +182,10 @@ export function validateTimetableDataset(value: unknown): OfficialTimetableDatas
     if (!DAY_TYPES.has(String(service.dayType))) fail(`${at}.dayType is not one TAPSO reads`);
     if ((service.dayType === "unstated") !== (service.dayLabel === undefined)) fail(`${at}.dayLabel is required exactly when a day type is stated`);
     if (service.effectiveFrom !== undefined && !validDate(service.effectiveFrom)) fail(`${at}.effectiveFrom must be a YYYY-MM-DD date`);
+    if (service.effectiveThrough !== undefined &&
+        (!validDate(service.effectiveThrough) || !validDate(service.effectiveFrom) || service.effectiveThrough < service.effectiveFrom)) {
+      fail(`${at}.effectiveThrough must be a date on or after effectiveFrom`);
+    }
     if (service.status !== "ok" && service.status !== "source_conflict") fail(`${at}.status must be ok or source_conflict`);
     if (service.status === "source_conflict" && (!Array.isArray(service.conflicts) || service.conflicts.length === 0)) fail(`${at} is a source conflict without saying what conflicts`);
     if (service.status === "ok" && service.conflicts !== undefined) fail(`${at} is ok but lists conflicts`);
@@ -293,6 +302,8 @@ export interface ServiceView {
   /** Whether this service runs on the view's date, as far as its label says. */
   applicability: DayTypeApplicability;
   effectiveFrom?: string;
+  /** Last published service date, inclusive (Korea). */
+  effectiveThrough?: string;
   effectiveNote?: string;
   /** False when the 시행일 is after the view's date. */
   inEffect: boolean;
@@ -325,15 +336,28 @@ export interface RouteTimetableView {
   source: { page: string; dataset: string; parser: { name: string; version: string }; bundleVersion: string };
 }
 
+/** Keep an off-season schedule out of today's response, not just out of the summary. */
+export function withinPublishedWindow(service: TimetableService, date: string): boolean {
+  return service.effectiveThrough === undefined ||
+    (service.effectiveFrom !== undefined && service.effectiveFrom <= date && date <= service.effectiveThrough);
+}
+
+export function timetableSourceForRoute(bundle: TimetableBundle, routeNo: string): TimetableBundle {
+  const seasonal = bundle.seasonal;
+  return seasonal?.datasets.some(dataset => dataset.routeNumbers.includes(routeNo)) ? seasonal : bundle;
+}
+
 /** Everything the bundle knows about one route number, read for one date. */
 export function routeTimetableView(bundle: TimetableBundle, calendar: HolidayCalendar, routeNo: string, date: string): RouteTimetableView {
+  bundle = timetableSourceForRoute(bundle, routeNo);
   const day = serviceDay(date, calendar);
   const freshness = timetableFreshness(bundle, date);
   const views: ServiceView[] = [];
   for (const dataset of bundle.datasets) {
     if (!dataset.routeNumbers.includes(routeNo)) continue;
     for (const service of dataset.services) {
-      if (!service.routeNumbers.includes(routeNo)) continue;
+      if (!service.routeNumbers.includes(routeNo) || !withinPublishedWindow(service, date)) continue;
+      if (service.effectiveThrough !== undefined && dayTypeApplies(service.dayType, day) === "does_not_apply") continue;
       const trips = service.trips.filter((trip) => trip.routeNumber === routeNo);
       if (trips.length === 0) continue;
       views.push(serviceView(dataset, service, trips, service.timepoints, day));
@@ -386,7 +410,7 @@ export function routeNumbersIn(name: string): string[] {
 /** Every route number the bundle can answer for, with its status. */
 export function timetableIndex(bundle: TimetableBundle): { routeNo: string; status: "available" | "source_conflict" | "no_timetable" }[] {
   const status = new Map<string, "available" | "source_conflict" | "no_timetable">();
-  for (const dataset of bundle.datasets) {
+  for (const dataset of [...bundle.datasets, ...(bundle.seasonal?.datasets ?? [])]) {
     for (const service of dataset.services) {
       for (const routeNo of service.routeNumbers) {
         if (service.status === "ok") status.set(routeNo, "available");
@@ -417,6 +441,7 @@ function serviceView(dataset: OfficialTimetableDataset, service: TimetableServic
     ...(service.serviceLabels ? { serviceLabels: service.serviceLabels } : {}),
     applicability: dayTypeApplies(service.dayType, day),
     ...(service.effectiveFrom ? { effectiveFrom: service.effectiveFrom } : {}),
+    ...(service.effectiveThrough ? { effectiveThrough: service.effectiveThrough } : {}),
     ...(service.effectiveNote ? { effectiveNote: service.effectiveNote } : {}),
     inEffect,
     status: service.status,
