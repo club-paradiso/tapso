@@ -32,7 +32,7 @@
  * - Two applicable tables for one direction on one service date: `uncertain`.
  */
 
-import { timetableFreshness, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
+import { timetableFreshness, timetableSourceForRoute, withinPublishedWindow, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
 import { dayTypeApplies, serviceDay, type DayTypeApplicability, type HolidayCalendar } from "./serviceDay.ts";
 
 export const NIGHT_GUARD_SCHEMA_VERSION = "tapso-night-guard-v1";
@@ -136,6 +136,7 @@ export interface NightGuardOptions {
 
 /** NightGuard for one route number at one instant. Pure: no clock, no network. */
 export function nightGuardView(bundle: TimetableBundle, calendar: HolidayCalendar, routeNo: string, now: Date, options: NightGuardOptions = {}): NightGuardView {
+  bundle = timetableSourceForRoute(bundle, routeNo);
   const local = koreanWallClock(now);
   const freshness = timetableFreshness(bundle, local.date);
   const routeReasons: NightGuardReason[] = [];
@@ -160,7 +161,7 @@ export function nightGuardView(bundle: TimetableBundle, calendar: HolidayCalenda
     for (const dataset of bundle.datasets) {
       if (!dataset.routeNumbers.includes(routeNo)) continue;
       for (const service of dataset.services) {
-        if (!service.routeNumbers.includes(routeNo)) continue;
+        if (!service.routeNumbers.includes(routeNo) || !withinPublishedWindow(service, serviceDate)) continue;
         const trips = service.trips.filter((trip) => trip.routeNumber === routeNo);
         if (trips.length === 0) continue;
         const applicability = dayTypeApplies(service.dayType, day);

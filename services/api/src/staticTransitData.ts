@@ -26,6 +26,10 @@ export interface StaticTransitData {
   liveCoverage(): Loaded<LiveCoverage>;
 }
 
+// These BIS entries were explicitly seasonal, not year-round. Never fall
+// back to them if the replacement cannot be loaded or validated.
+const EXPIRED_SNOW_BUS_SCHEDULES = new Set(["405155", "405156"]);
+
 const DATA = new URL("../data/", import.meta.url);
 
 export function fileStaticTransitData(base: URL = DATA): StaticTransitData {
@@ -46,7 +50,20 @@ export function fileStaticTransitData(base: URL = DATA): StaticTransitData {
   };
   return {
     catalog: () => load("jeju-transit-catalog.json", validateCatalog),
-    timetables: () => load("jeju-timetables.json", (raw) => validateTimetableBundle(raw).bundle),
+    timetables: () => load("jeju-timetables.json", (raw) => {
+      const { bundle } = validateTimetableBundle(raw);
+      const datasets = bundle.datasets.filter(dataset => !EXPIRED_SNOW_BUS_SCHEDULES.has(dataset.source.scheduleId ?? ""));
+      const seasonal = load("jeju-snow-bus-2026-27.json", (source) => {
+        const { bundle: supplement, rejected } = validateTimetableBundle(source);
+        if (rejected.length > 0 || supplement.datasets.length === 0 ||
+            supplement.datasets.some(dataset => dataset.routeNumbers.some(routeNo => routeNo !== "1100" && routeNo !== "1100-1") ||
+              dataset.services.some(service => service.effectiveFrom === undefined || service.effectiveThrough === undefined))) {
+          throw new Error("Invalid or unbounded snow-bus schedule");
+        }
+        return supplement;
+      });
+      return { ...bundle, datasets, ...(seasonal.ok ? { seasonal: seasonal.value } : {}) };
+    }),
     holidays: () => load("kr-public-holidays.json", validateHolidayCalendar),
     liveCoverage: () => load("jeju-live-coverage.json", validateLiveCoverage),
   };

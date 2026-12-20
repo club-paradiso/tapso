@@ -34,7 +34,7 @@ import { logEvent, safeTransitLogId, sessionRef } from "./observability.ts";
 import type { LiveActivityPusher } from "./liveActivityPusher.ts";
 import type { ProviderHealth } from "./providerHealth.ts";
 import { TAGO_CADENCE_POLICY_V1 } from "./sourceFreshness.ts";
-import { routeTimetableView, timetableFreshness, timetableIndex } from "./officialTimetable.ts";
+import { routeTimetableView, timetableFreshness, timetableIndex, timetableSourceForRoute } from "./officialTimetable.ts";
 import { nightGuardView } from "./nightGuard.ts";
 import { assessSnapshot } from "./liveFeedQuality.ts";
 import { aggregateRouteSchedule, assessOperatingEvidence, type LiveVehicleEvidence } from "./transitEvidence.ts";
@@ -433,7 +433,8 @@ async function dispatch(
     const today = koreanDate(support.now());
     const date = optionalParam(url, "date", /^\d{4}-\d{2}-\d{2}$/) ?? today;
     const bundle = timetables.value;
-    const meta = { label: "OFFICIAL_DATED", asOf: bundle.retrievedOn, freshness: timetableFreshness(bundle, today), bundleVersion: bundle.bundleVersion };
+    const source = routeNumber === undefined ? bundle : timetableSourceForRoute(bundle, routeNumber);
+    const meta = { label: "OFFICIAL_DATED", asOf: source.retrievedOn, freshness: timetableFreshness(source, today), bundleVersion: source.bundleVersion };
     if (routeNumber === undefined) {
       return { response: json({ items: timetableIndex(bundle), meta: { ...meta, census: bundle.census.counts } }, 200, { "cache-control": "public, max-age=0, s-maxage=3600, must-revalidate" }) };
     }
