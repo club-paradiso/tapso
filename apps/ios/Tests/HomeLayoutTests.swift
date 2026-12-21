@@ -124,6 +124,8 @@ final class HomeLayoutTests: XCTestCase {
 }
 
 /// "어디서 타요?" without typing (`TAPSO_V6_CLARITY.md`, D1).
+/// The rules under test are statics on SwiftUI views, which are main-actor isolated.
+@MainActor
 final class BoardingListTests: XCTestCase {
     private func place(_ name: String, routes: Int) -> BoardingPlace {
         BoardingPlace(name: name, stopIndexes: [0], routeCount: routes, latitude: nil, longitude: nil)
