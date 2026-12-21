@@ -244,6 +244,7 @@
  "search.catalog.empty": "No Jeju bus stops by that name. Below, we'll look it up as a place or address and find the stops near it.",
  "search.catalog.hint": "Search by stop name, or by the place or address you're going to.",
  "search.catalog.loading": "Loading Jeju bus routes",
+ "search.catalog.noStopName": "No stop has this name. Looking it up as a place or address.",
  "search.catalog.routes": "%ld routes",
  "search.catalog.routes.one": "%ld route",
  "trust.data.checking": "Connecting",

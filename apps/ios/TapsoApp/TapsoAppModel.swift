@@ -802,6 +802,13 @@ final class TapsoAppModel {
     }
 
     /// "내 근처": one bounded foreground location sample, never kept or sent.
+    /// "내 근처" without a tap (`TAPSO_V6_CLARITY.md`, D2): only when Precise Location is
+    /// already granted, so opening the screen never raises a permission prompt.
+    func findNearbyBoardingIfAllowed(towardPlaceNamed name: String) async {
+        guard case .idle = nearbyBoarding, locationSampler.permission == .fullAccuracy else { return }
+        await findNearbyBoarding(towardPlaceNamed: name)
+    }
+
     func findNearbyBoarding(towardPlaceNamed name: String) async {
         nearbyBoarding = .locating
         let outcome = await locationSampler.sample(.nearbyStops, requestPermission: true)

@@ -57,14 +57,18 @@ struct CatalogDestinationSearchContent: View {
                 .foregroundStyle(TapsoColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             } else if results.isEmpty {
-                NoticeCard(
-                    systemImage: "magnifyingglass",
-                    title: "search.empty.title",
-                    message: "search.catalog.empty",
-                    tint: TapsoColor.textTertiary
-                )
-                if lookupPlaces {
+                // One empty state (`TAPSO_V6_CLARITY.md`, C4): when the place search takes over,
+                // a line says so and that section speaks; V5 stacked a card on top of it.
+                if lookupPlaces, Self.placeLookupRuns(trimmed) {
+                    NoteLine("search.catalog.noStopName", systemImage: "magnifyingglass")
                     PlaceLookupSection(query: query, index: index, stopsMatched: false, onChoose: onChoose)
+                } else {
+                    NoticeCard(
+                        systemImage: "magnifyingglass",
+                        title: "search.empty.title",
+                        message: "search.catalog.empty",
+                        tint: TapsoColor.textTertiary
+                    )
                 }
             } else {
                 section("search.results", places: results, symbol: "mappin")
@@ -72,14 +76,17 @@ struct CatalogDestinationSearchContent: View {
                     PlaceLookupSection(query: query, index: index, stopsMatched: true, onChoose: onChoose)
                 }
             }
-            Label {
-                Text(String(format: RideText.string(refreshFailed ? "search.catalog.asOfStale" : "search.catalog.asOf"), Self.day(generatedAt)))
-            } icon: {
-                Image(systemName: "info.circle")
+            // The data's date belongs under results (C2); a failed refresh is said always.
+            if refreshFailed || !trimmed.isEmpty {
+                Label {
+                    Text(String(format: RideText.string(refreshFailed ? "search.catalog.asOfStale" : "search.catalog.asOf"), Self.day(generatedAt)))
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+                .font(.tapso(.caption))
+                .foregroundStyle(TapsoColor.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .font(.tapso(.caption))
-            .foregroundStyle(TapsoColor.textTertiary)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.md)
@@ -109,6 +116,9 @@ struct CatalogDestinationSearchContent: View {
         guard language != .ko, let guide = index.touristGuide(for: place) else { return routes }
         return "\(guide.spotName(for: language)) · \(routes)"
     }
+
+    /// The place search starts at two letters (`PlaceLookupSection.runs`).
+    static func placeLookupRuns(_ trimmed: String) -> Bool { trimmed.count >= 2 }
 
     /// "2026-10-03T07:41:12.000Z" → "2026-10-03".
     static func day(_ timestamp: String) -> String {

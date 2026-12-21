@@ -498,7 +498,6 @@
 "boardFirst.note" = "Only stops served by a bus that goes to your stop.";
 "boardFirst.search.placeholder" = "Search where you board";
 "boardFirst.search.empty" = "No stop by that name has a bus to your stop. Try another name.";
-"boardFirst.search.hint" = "%d stops have a bus to your stop. Search by name.";
 "boardFirst.recent" = "Recently boarded";
 "boardFirst.all" = "Stops you can board at";
 "boardFirst.routeCount" = "%d buses";
@@ -674,3 +673,7 @@
 "settings.font.title" = "Typeface";
 "settings.font.body" = "Pretendard · SIL Open Font License 1.1";
 "settings.version" = "Version";
+"boardFirst.all.mostBuses" = "Where you can board · most buses first";
+"boardFirst.all.showAll" = "Show all %ld";
+"boardFirst.nearby.reason" = "Your location is used on this iPhone only, to pick the nearest stops.";
+"search.catalog.noStopName" = "No stop has this name. Looking it up as a place or address.";
