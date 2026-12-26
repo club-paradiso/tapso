@@ -693,3 +693,7 @@
 "settings.boarding.power" = "저전력 모드예요. 앱을 열어 버스 위치를 확인해 주세요";
 "handoff.choose" = "지도 앱 선택";
 "handoff.noTarget" = "지도에서 열 수 있는 목적지 정보가 없어요";
+
+"live.lock.estimate" = "예상 위치";
+"live.lock.bell" = "벨을 눌러 주세요";
+"live.lock.prepare" = "내릴 준비를 해요";

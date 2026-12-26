@@ -70,9 +70,20 @@ struct LockScreenRideView: View {
     // instructions verbatim. The spoken summary remains unabridged.
     static func headlineKey(_ guidance: RideGuidance, density: Density) -> String {
         guard density == .headlineOnly else { return guidance.copy.headline }
+        if guidance.trust == .estimated { return "live.lock.estimate" }
         switch guidance.moment {
         case .prepare, .nextStop, .arrived: return guidance.copy.headline
         default: return guidance.copy.eyebrow
+        }
+    }
+
+    // The headline already names the stop count or the next stop. Keep the
+    // action first on this narrow surface. VoiceOver uses the full ride copy.
+    static func detail(_ guidance: RideGuidance, exitStopName: String?, language: String?) -> String {
+        switch guidance.moment {
+        case .nextStop: RideText.string("live.lock.bell", language: language)
+        case .prepare: RideText.string("live.lock.prepare", language: language)
+        default: RideText.detail(guidance, exitStopName: exitStopName, language: language)
         }
     }
 
@@ -101,7 +112,7 @@ struct LockScreenRideView: View {
                         .lineLimit(density == .headlineOnly ? 1 : 2)
                         .minimumScaleFactor(density == .headlineOnly ? 0.75 : 0.85)
                     if density != .headlineOnly {
-                        Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
+                        Text(verbatim: Self.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(secondary)
                             .lineLimit(density == .full ? 2 : 1)

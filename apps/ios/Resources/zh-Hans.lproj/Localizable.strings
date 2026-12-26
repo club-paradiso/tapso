@@ -694,3 +694,7 @@
 "settings.boarding.power" = "已开启低电量模式。请打开应用查看公交位置。";
 "handoff.choose" = "选择地图应用";
 "handoff.noTarget" = "没有可在地图中打开的目的地信息";
+
+"live.lock.estimate" = "估计位置";
+"live.lock.bell" = "请按下车铃";
+"live.lock.prepare" = "请准备下车";

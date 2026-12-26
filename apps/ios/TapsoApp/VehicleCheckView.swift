@@ -328,6 +328,8 @@ struct ConfirmationCard: View {
                 plate {
                     Text("check.plateHint")
                         .font(.tapso(.footnote))
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TapsoColor.textTertiary)
                     Text(verbatim: proposal.maskedPlate)
                         .font(.tapso(plateLeads ? .title2 : .subheadline, plateLeads ? .heavy : .semibold))
