@@ -9,6 +9,7 @@ import TapsoTransit
 // date is always on screen. Figma: no Figma component yet; drawn inside the screens.
 
 struct TimetableCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let routeNumber: String
     let load: TimetableLoad?
     /// Tonight's reading of the same tables (`GET /v1/night-guard`); `nil` shows nothing extra.
@@ -34,12 +35,15 @@ struct TimetableCard: View {
                         .foregroundStyle(TapsoColor.textSecondary)
                 }
             case .failed?:
-                HStack(spacing: TapsoSpace.xs) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xs))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: TapsoSpace.xs))
+                layout {
                     Text("route.timetable.failed")
                         .font(.tapso(.footnote))
                         .foregroundStyle(TapsoColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     Button("common.retry", action: onLoad)
                         .font(.tapso(.footnote, .semibold))
                         .frame(minHeight: 44)

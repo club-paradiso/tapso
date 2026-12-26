@@ -141,7 +141,7 @@ struct CatalogBoardingContent: View {
 
     /// A nearby place says how far it is: "가까운 순서" without a distance asks the rider to trust it.
     private func detail(_ place: BoardingPlace, walk: Bool) -> String {
-        let routes = String(format: RideText.string("boardFirst.routeCount"), place.routeCount)
+        let routes = RideText.routeCount(place.routeCount)
         guard walk, let meters = walkMeters[place.name] else { return routes }
         return String(format: RideText.string("boardFirst.nearby.detail"), NearbyStops.walkMinutes(forStraightLine: Double(meters)), meters) + " · " + routes
     }

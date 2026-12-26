@@ -304,6 +304,7 @@ struct ReturnTripCard: View {
 }
 
 struct ReturnTripRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let row: ReturnServiceRow
     var pin: TapsoAppModel.ReturnPinAvailability = .notOffered
     var onPin: () -> Void = {}
@@ -346,20 +347,24 @@ struct ReturnTripRow: View {
     }
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: TapsoSpace.xs) {
+        let direction = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: TapsoSpace.xs))
+        return VStack(alignment: .leading, spacing: 4) {
+            direction {
                 RouteBadge(number: row.route.routeNumber)
                 Text(String(format: RideText.string("returnTrip.direction"), row.route.startStopName ?? "—", row.route.endStopName ?? "—"))
                     .font(.tapso(.subheadline, .semibold))
                     .foregroundStyle(TapsoColor.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if row.ridden {
                     Text("returnTrip.ridden")
                         .font(.tapso(.caption2, .bold))
                         .foregroundStyle(TapsoColor.textSecondary)
-                        .padding(.horizontal, 6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, typeSize.isAccessibilitySize ? 0 : 6)
                         .padding(.vertical, 2)
-                        .background(TapsoColor.backgroundElevated, in: Capsule())
+                        .background(typeSize.isAccessibilitySize ? Color.clear : TapsoColor.backgroundElevated, in: Capsule())
                 }
             }
             // The level's colour sits on its symbol; the words stay in ink, so the tangerine

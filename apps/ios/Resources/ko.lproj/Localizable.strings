@@ -500,7 +500,6 @@
 "boardFirst.search.empty" = "이 이름으로 내릴 곳까지 가는 정류장이 없어요. 다른 이름으로 찾아보세요.";
 "boardFirst.recent" = "최근 탄 곳";
 "boardFirst.all" = "탈 수 있는 정류장";
-"boardFirst.routeCount" = "버스 %d개";
 "boardFirst.nearby.action" = "내 근처 정류장 찾기";
 "boardFirst.nearby.locating" = "근처 정류장을 찾는 중이에요";
 "boardFirst.nearby.unavailable" = "지금 위치를 확인하지 못했어요. 위치 권한을 허용했다면 다시 눌러 주세요. 아니면 이름으로 찾아 주세요.";
@@ -673,7 +672,7 @@
 "settings.font.title" = "글꼴";
 "settings.font.body" = "Pretendard · SIL Open Font License 1.1";
 "settings.version" = "버전";
-"boardFirst.all.mostBuses" = "탈 수 있는 정류장 · 버스 많은 순";
+"boardFirst.all.mostBuses" = "탈 수 있는 정류장 · 노선 많은 순";
 "boardFirst.all.showAll" = "%ld곳 모두 보기";
 "boardFirst.nearby.reason" = "지금 위치는 가까운 정류장을 고를 때만 iPhone 안에서 써요.";
 "search.catalog.noStopName" = "이 이름의 정류장은 없어요. 장소나 주소로 찾아볼게요.";

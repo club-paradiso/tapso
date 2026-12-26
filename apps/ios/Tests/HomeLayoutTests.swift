@@ -204,6 +204,14 @@ final class BoardingListTests: XCTestCase {
 
 @MainActor
 final class TripSpeechTests: XCTestCase {
+    func testBoardingRouteCountNeverImpliesLiveBuses() {
+        XCTAssertEqual(RideText.routeCount(1, language: "en"), "1 route")
+        XCTAssertEqual(RideText.routeCount(3, language: "en"), "3 routes")
+        XCTAssertEqual(RideText.routeCount(1, language: "ko"), "1개 노선")
+        XCTAssertEqual(RideText.routeCount(3, language: "ja"), "3路線")
+        XCTAssertEqual(RideText.routeCount(3, language: "zh-Hans"), "3条线路")
+    }
+
     func testPositionPrecedesStopsAndStalePositionIsNeverAnnouncedAsCurrent() throws {
         func sentence(stale: Bool, meters: Int? = 1350, stops: Int = 3) -> String {
             CatalogTripsContent.sentence(
