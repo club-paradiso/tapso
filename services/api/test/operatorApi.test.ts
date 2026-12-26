@@ -249,7 +249,8 @@ test("identifiers are validated before anything upstream is called", async () =>
   assert.equal(wrongMethod.status, 405);
 });
 
-test("the operator budget is separate from the public one", async () => {
+test("the operator budget is separate from the public one", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 11, 26, 7, 44, 59, 999));
   const { handler } = harness({ RIDE_CAPTURE_OPERATOR_RATE_LIMIT_PER_MINUTE: "2" });
   assert.equal((await snapshot(handler, bearer(TOKEN))).status, 200);
   assert.equal((await snapshot(handler, bearer(TOKEN))).status, 200);

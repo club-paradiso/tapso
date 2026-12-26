@@ -663,7 +663,8 @@ test("no browser origin is allowed unless an operator lists one", async () => {
   assert.equal(denied.headers.get("access-control-expose-headers"), null, "nothing is exposed to an unlisted origin");
 });
 
-test("a burst of requests from one caller is rejected with retry-after", async () => {
+test("a burst of requests from one caller is rejected with retry-after", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 11, 26, 7, 44, 59, 999));
   const { handler, upstream } = harness({ TRANSIT_RATE_LIMIT_PER_MINUTE: "3" });
   const headers = { "x-forwarded-for": "203.0.113.7" };
   const statuses: number[] = [];
@@ -1162,7 +1163,8 @@ test("route info: values TAGO sent outside its documented shape are reported in 
   assert.equal("undocumentedFields" in plain.meta, false, "absent when TAGO sent nothing undocumented");
 });
 
-test("the deployment-wide ride budget refuses new sessions with a retry, and never touches TAGO for them", async () => {
+test("the deployment-wide ride budget refuses new sessions with a retry, and never touches TAGO for them", async (t) => {
+  t.mock.method(Date, "now", () => Date.UTC(2026, 11, 26, 7, 44, 59, 999));
   const { handler, upstream } = harness({ TRANSIT_SESSIONS_ENABLED: "true" }, { sessionCreateBudget: new MemorySessionCreateBudget(2) });
   const body = { routeId: ROUTE, cityCode: CITY, boardingStopSequence: 2, destinationStopSequence: 3 };
   assert.equal((await postJson(handler, "/v1/sessions", body)).status, 201);

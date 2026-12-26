@@ -117,22 +117,24 @@ struct StopPair: View {
     let destination: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: TapsoSpace.sm) {
+        VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+            Text(verbatim: boarding)
+                .font(.tapso(.subheadline))
+                .foregroundStyle(TapsoColor.textSecondary)
+            Text(verbatim: destination)
+                .font(.tapso(.headline))
+                .foregroundStyle(TapsoColor.textPrimary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 11 + TapsoSpace.sm)
+        // Size the rail from the stop labels so it cannot stretch the card.
+        .overlay(alignment: .leading) {
             VStack(spacing: 3) {
                 Circle().stroke(TapsoColor.textTertiary, lineWidth: 2).frame(width: 9, height: 9)
-                Rectangle().fill(TapsoColor.separator).frame(width: 2).frame(minHeight: 14)
+                Rectangle().fill(TapsoColor.separator).frame(width: 2)
                 CitrusDot(size: 11)
             }
-            .padding(.top, 5)
-            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
-                Text(verbatim: boarding)
-                    .font(.tapso(.subheadline))
-                    .foregroundStyle(TapsoColor.textSecondary)
-                Text(verbatim: destination)
-                    .font(.tapso(.headline))
-                    .foregroundStyle(TapsoColor.textPrimary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 5)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: RideText.string("a11y.stopPair"), boarding, destination)))
