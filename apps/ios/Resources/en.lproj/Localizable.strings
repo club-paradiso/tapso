@@ -684,3 +684,10 @@
 
 "boardFirst.trips.direct" = "Direct buses";
 "boardFirst.estimate.title" = "Estimated arrival";
+"settings.boarding.quiet" = "Notifications arrive quietly";
+"settings.boarding.temporary" = "Notifications are allowed temporarily";
+"settings.boarding.notAsked" = "Notification permission has not been requested";
+"settings.boarding.off" = "Notifications are off";
+"settings.boarding.unknown" = "Check notification settings";
+"settings.boarding.lock" = "Live Activities are off";
+"settings.boarding.power" = "Low Power Mode is on. Open the app to check the bus position.";

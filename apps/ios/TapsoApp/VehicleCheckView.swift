@@ -1,3 +1,5 @@
+import ActivityKit
+import UserNotifications
 import SwiftUI
 import TapsoTransit
 
@@ -6,6 +8,8 @@ import TapsoTransit
 /// (`158:214`), `V2 / 08 Vehicle confirmation` (`158:277`), `V2 / 09 Multiple candidates` (`158:353`).
 struct VehicleCheckView: View {
     @Bindable var model: TapsoAppModel
+    @Environment(\.scenePhase) private var phase
+    @State private var readiness: BoardingReadiness?
 
     var body: some View {
         ScrollView {
@@ -21,6 +25,8 @@ struct VehicleCheckView: View {
                     routeNumber: route.number,
                     boardingName: draft.boarding?.name ?? "",
                     destinationName: draft.destination?.name ?? "",
+                    direction: route.destinationName,
+                    readiness: draft.isLive ? readiness : nil,
                     isLive: draft.isLive,
                     liveNeverObserved: model.liveRouteNeverObserved,
                     stopped: draft.isLive && model.liveCheckStopped,
@@ -40,6 +46,16 @@ struct VehicleCheckView: View {
             }
         }
         .background(TapsoColor.backgroundPrimary)
+        .task(id: phase) {
+            guard phase == .active, model.draft?.isLive == true else { return }
+            let notifications = await PermissionSnapshot.notificationAuthorizationStatus()
+            guard !Task.isCancelled else { return }
+            readiness = BoardingReadiness(notifications: notifications,
+                activities: ActivityAuthorizationInfo().areActivitiesEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            readiness?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
         .navigationTitle(Text("check.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -55,6 +71,8 @@ struct VehicleCheckContent: View {
     let routeNumber: String
     let boardingName: String
     let destinationName: String
+    var direction: String? = nil
+    var readiness: BoardingReadiness? = nil
     /// Live: the buses come from TAPSO's server. Demo: synthetic.
     var isLive = false
     /// The route number has never been seen with a bus: say the bus may not show up here.
@@ -68,7 +86,8 @@ struct VehicleCheckContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            BoardingContextCard(routeNumber: routeNumber, boardingName: boardingName, destinationName: destinationName)
+            BoardingContextCard(routeNumber: routeNumber, boardingName: boardingName, destinationName: destinationName, direction: direction)
+            if let readiness { BoardingReadinessView(value: readiness) }
 
             VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                 HStack(spacing: TapsoSpace.sm) {
@@ -202,17 +221,68 @@ struct AccessibilityBoardingCard: View {
     }
 }
 
+/// Read-only. A permission is never proof that push delivery works.
+struct BoardingReadiness {
+    let notifications: UNAuthorizationStatus
+    let activities: Bool
+    var lowPower: Bool
+
+    var notificationNote: String? {
+        switch notifications {
+        case .authorized: nil
+        case .provisional: "settings.boarding.quiet"
+        case .ephemeral: "settings.boarding.temporary"
+        case .notDetermined: "settings.boarding.notAsked"
+        case .denied: "settings.boarding.off"
+        @unknown default: "settings.boarding.unknown"
+        }
+    }
+
+    var notes: [String] {
+        [notificationNote, activities ? nil : "settings.boarding.lock",
+         lowPower ? "settings.boarding.power" : nil].compactMap { $0 }
+    }
+}
+
+struct BoardingReadinessView: View {
+    let value: BoardingReadiness
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if !value.notes.isEmpty {
+            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+                ForEach(value.notes, id: \.self) { key in
+                    NoteLine(LocalizedStringKey(key))
+                }
+                if !value.activities || value.notifications == .denied || value.notifications == .provisional {
+                    Button("settings.openSystem") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .frame(minHeight: TapsoSize.minimumTouch)
+                }
+            }
+        }
+    }
+}
+
 struct BoardingContextCard: View {
     let routeNumber: String
     let boardingName: String
     let destinationName: String
+    var direction: String? = nil
 
     var body: some View {
         TapsoCard {
-            HStack(alignment: .top, spacing: TapsoSpace.md) {
-                RouteBadge(number: routeNumber)
+            VStack(alignment: .leading, spacing: TapsoSpace.sm) {
+                HStack {
+                    RouteBadge(number: routeNumber)
+                    if let direction, !direction.isEmpty {
+                        Text(String(format: RideText.string("route.headsign"), direction))
+                            .font(.tapso(.body, .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 StopPair(boarding: boardingName, destination: destinationName)
-                Spacer(minLength: 0)
             }
         }
     }

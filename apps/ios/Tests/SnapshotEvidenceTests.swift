@@ -1,3 +1,4 @@
+import UserNotifications
 import SwiftUI
 import XCTest
 import TapsoTransit
@@ -766,5 +767,42 @@ private struct IslandExpandedMock: View {
         .padding(.vertical, 14)
         .background(Color.black, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
         .padding(8)
+    }
+}
+
+extension SnapshotEvidenceTests {
+    func testBoardingReadinessCombinations() {
+        for status in Self.authorizationStates {
+            for activity in [true, false] {
+                for power in [true, false] {
+                    let value = BoardingReadiness(notifications: status, activities: activity, lowPower: power)
+                    XCTAssertEqual(value.notes.contains("settings.boarding.lock"), !activity)
+                    XCTAssertEqual(value.notes.contains("settings.boarding.power"), power)
+                    XCTAssertEqual(value.notificationNote == nil, status == .authorized)
+                    XCTAssertEqual(value.notes.isEmpty, status == .authorized && activity && !power)
+                }
+            }
+        }
+    }
+
+    private static var authorizationStates: [UNAuthorizationStatus] {
+        [.notDetermined, .denied, .authorized, .provisional, .ephemeral]
+    }
+
+    func testRenderBoardingReadiness() throws {
+        let directory = try outputDirectory()
+        for status in Self.authorizationStates {
+            for activity in [true, false] {
+                for power in [true, false] {
+                    let value = BoardingReadiness(notifications: status, activities: activity, lowPower: power)
+                    let view = AnyView(VStack {
+                        BoardingContextCard(routeNumber: "202", boardingName: "합성 출발", destinationName: "합성 도착", direction: "합성 종점")
+                        BoardingReadinessView(value: value)
+                    }.padding())
+                    try render(in: directory, view, name: "ready-\(status.rawValue)-\(activity)-\(power)",
+                               width: 375, scheme: power ? .dark : .light, typeSize: .accessibility5)
+                }
+            }
+        }
     }
 }
