@@ -69,6 +69,12 @@ type Trace = Record<string, unknown>;
 const traces: Trace[] = [];
 let applicable = 0;
 let failing = 0;
+// Count before the trace limit. Indeterminate truth is never a success or
+// a false negative. Times measure replay commits, not passenger actions.
+const outcomes: Record<string, number> = {};
+let invariants = 0;
+let nonFreshSelections = 0;
+const correctDelays: number[] = [];
 
 for (const passiveCase of generated.cases as PassiveCase[]) {
   if (!counterfactual.scenarios.includes(passiveCase.meta.scenario)) continue;
@@ -78,6 +84,13 @@ for (const passiveCase of generated.cases as PassiveCase[]) {
   if (!application) continue;
   applicable += 1;
   const evaluation = evaluateCounterfactual(passiveCase, context, counterfactual, application);
+  const outcome = evaluation.outcome ?? "indeterminate";
+  outcomes[outcome] = (outcomes[outcome] ?? 0) + 1;
+  if (evaluation.directedInvariantViolated || evaluation.matcherInvariantError) invariants++;
+  nonFreshSelections += evaluation.result?.selectionsWhileNotFresh ?? 0;
+  if (outcome === "correct" && evaluation.commitAt) {
+    correctDelays.push((Date.parse(evaluation.commitAt) - application.sessionStartAt) / 1000);
+  }
   if (evaluation.expectationFailures.length === 0) continue;
   failing += 1;
   if (traces.length >= limit) continue;
@@ -144,6 +157,18 @@ if (guard.attempts !== 0) {
   console.error(`${guard.attempts} network attempt(s) during the trace; refusing to report`);
   process.exit(4);
 }
-const output = { counterfactual: counterfactual.id, applicable, failing, traced: traces.length, traces };
+const qualified = applicable - (outcomes.indeterminate ?? 0);
+const commits = (outcomes.correct ?? 0) + (outcomes.wrong ?? 0);
+correctDelays.sort((a, b) => a - b);
+const output = {
+  counterfactual: counterfactual.id, applicable, failing, traced: traces.length, traces,
+  metrics: {
+    sourceClass: "SYNTHETIC_OR_PERTURBED", qualified, outcomes, invariants, nonFreshSelections,
+    coverage: qualified ? commits / qualified : null,
+    abstentionRate: qualified ? (outcomes.abstain ?? 0) / qualified : null,
+    correctCommitsTimed: correctDelays.length,
+    p50SecondsToCorrectCommit: correctDelays[Math.ceil(correctDelays.length / 2) - 1] ?? null,
+  },
+};
 assertNoRawVehicleIds(output, allVehicleIds);
 console.log(JSON.stringify(output));

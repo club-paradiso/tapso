@@ -14,6 +14,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readTransitApiConfig } from "../src/apiConfig.ts";
 
 import type { RouteRequest, StopOnRoute, VehicleObservation } from "../src/domain.ts";
 import {
@@ -194,4 +195,44 @@ test("a rider may confirm any bus of the snapshot, including one only the raw li
   assert.deepEqual(view.vehicleChoice?.vehicles, [{ vehicleId: "SYN70가0051", stopsAway: 7 }]);
   const confirmed = await sessions.confirm("syn-80-far", { vehicleId: "SYN70가0051" });
   assert.equal(confirmed.selectedVehicleId, "SYN70가0051");
+});
+
+// SYNTHETIC F23 (#74). The feed only shows the follower until the leader
+// appears at S-2. The shadow match is deliberately exposed to this test.
+test("F23: a lone follower at S-4 cannot become the rider's bus before the hidden leader appears", async () => {
+  const provider = new ScriptedProvider();
+  let now = new Date("2026-10-02T06:00:00Z");
+  const config = readTransitApiConfig({ TRANSIT_AUTOMATIC_MATCHING_ENABLED: "true" }, { nodeVersion: "v22.0.0" });
+  assert.equal(config.matching.automaticMatchingRequested, true);
+  assert.equal(config.matching.automaticMatchingEnabled, false);
+  const sessions = new JourneySessionCoordinator(provider, {
+    now: () => now, idFactory: () => "syn-74",
+    automaticMatchingEnabled: config.matching.automaticMatchingEnabled,
+  });
+  const follower = "SYN-FOLLOWER";
+  const leader = "SYN-LEADER";
+  provider.rows = [row(follower, now, 4)];
+  const initial = await sessions.create(input);
+  for (const sequence of [5, 6]) {
+    now = new Date(now.getTime() + 20_000);
+    provider.rows = [row(follower, now, sequence)];
+    const view = await sessions.refresh(initial.id);
+    if (sequence === 6) {
+      assert.equal(view.shadowSelection?.wouldSelectVehicleId, follower, "negative control: reproduce the F23 hazard");
+    }
+    assert.equal(view.selectedVehicleId, undefined);
+    assert.equal(view.vehicleChoice?.presentation, "rider_identifies");
+  }
+  now = new Date(now.getTime() + 20_000);
+  provider.rows = [row(follower, now, 6), row(leader, now, 8)];
+  const appeared = await sessions.refresh(initial.id);
+  assert.equal(appeared.selectedVehicleId, undefined);
+  assert.deepEqual(appeared.vehicleChoice?.vehicles.map(bus => bus.vehicleId), [leader, follower]);
+  const confirmed = await sessions.confirm(initial.id, { vehicleId: leader });
+  assert.equal(confirmed.selectionMode, "explicit");
+  assert.equal(confirmed.selectedVehicleId, leader);
+  now = new Date(now.getTime() + 20_000);
+  provider.rows = [row(follower, now, 7)];
+  const missing = await sessions.refresh(initial.id);
+  assert.equal(missing.selectedVehicleId, leader, "never switch to the only visible bus");
 });
