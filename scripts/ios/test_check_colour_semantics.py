@@ -38,7 +38,7 @@ class NeutralSurfaces(unittest.TestCase):
         files = {rel: "" for rel, *_ in semantics.NEUTRAL_SURFACES}
         files["apps/ios/TapsoApp/HomeView.swift"] = "Image(systemName: \"map\").foregroundStyle(TapsoColor.mintDeep)"
         files["apps/ios/TapsoApp/LiveRideSetupViews.swift"] = "struct LiveBadge {\n}\nstruct LiveRideEntryCard {\n}\n"
-        files["apps/ios/TapsoApp/RideView.swift"] = "if snapshot.resumed {\n            }\n"
+        files["apps/ios/TapsoApp/RideView.swift"] = "if notice == .resumed {\n            }\n"
         files["apps/ios/TapsoApp/RideEndView.swift"] = "case .comfortable: TapsoColor.decorative\n"
         errors = semantics.neutral_surface_errors(files)
         self.assertEqual(len(errors), 1)
