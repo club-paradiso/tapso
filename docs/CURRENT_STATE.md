@@ -46,14 +46,15 @@ API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/rout
 | Area | State |
 |---|---|
 | Swift core, iOS build and tests | `VERIFIED` in CI on every push (jobs `transit-core`, `ios`; macOS only, no local Swift toolchain in the agent container) |
-| API | `VERIFIED` by Node tests (1,089 on the 2026-12-26 recovery baseline) and live in production |
+| API | `VERIFIED` by Node tests (1,102 including the Dec 21 catalog) and live in production |
 | Live data | TAGO positions have no observation time; TAPSO uses receipt time. TAGO refuses bursts (HTTP 429; at most 4 concurrent reads per instance is `ASSUMED`) |
-| Route 900 (동복리마을버스) | `OBSERVED` in the TAGO feed since 2026-11-17: a weekday probe (12 passes, 11:40–13:33 KST, all reads HTTP 200) saw one bus in 5 passes, on 3 of its 12 variants (`JEB405090002`–`004`). The earlier 14 probes on 2026-11-09 and 11-10 had seen none, so the gaps are `UNKNOWN` (between trips, or buses not always reporting). With that, no route number is on the never-observed list; the app notice (see §1) stays for any number that lands there later |
-| Timetables | `OFFICIAL_DATED` 2026-11-05; first-bus check 2026-11-09: 12 of 13 first departures matched (`docs/validation/TAPSO_V4_FIRST_BUS_CHECK_2026-11-09.md`). Goes stale after 2027-02-03; the release gate warns after 2027-01-04 |
+| Route 900 (동복리마을버스) | `OBSERVED` in the TAGO feed since 2026-11-17: a weekday probe (12 passes, 11:40–13:33 KST, all reads HTTP 200) saw one bus in 5 passes, on 3 of its 12 variants (`JEB405090002`–`004`). The earlier 14 probes on 2026-11-09 and 11-10 had seen none, so the gaps are `UNKNOWN` (between trips, or buses not always reporting). These were observations on the previous catalog. Recheck the new version independently. |
+| Catalog | Production build c5ec60ae09cd confirmed version 441fb981f1ebb4fc on Dec 26, with 988 usable variants and 4,338 stops. Three variants lacked a usable list. Of 4,338 stops, 4,293 have an exact crosswalk match. Keep ambiguous, missing and conflicting matches out of the verified set. |
+| Timetables | `OFFICIAL_DATED` 2026-12-21, bundle 3a9f0dfbd31a41dd. Recheck after 2027-02-19, stale after 2027-03-21. Census of 221 entries includes 187 parsed, 29 conflicts and 5 with no timetable. The deployed base has 214 datasets after filtering the two obsolete snow-bus records. The bounded supplement for 1100 and 1100-1 remains separate. [Airport night service evidence](DATA_SOURCES.md) covers three reviewed workbooks. The Nov 9 first-bus observation was for an earlier download. |
 | Release gates (`artifacts/release-gates/jeju-v1.md`) | 1 data, 2 search, 3 live, 6 data quality: PASS. 4 tracking: BLOCKED by a physical device. 5 background push: BLOCKED by a paid Apple account. 7 release: decided by CI. Gate 3 passes per route family: every family has a variant seen with a bus in some probe |
 | On a real iPhone | `UNVERIFIED`. 2026-12-01: the `Tapso Beta` build signs with the free Personal Team (app and both extensions, existing bundle ids) and installs on the owner's iPhone 15 (iOS 27.0.1); it launches, route search loads production data and the build reads `BETA` (owner report). No ride yet ([setup record](../artifacts/device-validation/2026-12-01-setup.md)) |
 | APNs push, TestFlight | `BLOCKED_BY_APPLE_ACCOUNT`: needs the paid Apple Developer Program |
-| Automatic matching | off; readiness `READY_FOR_SHADOW` (`docs/validation/MATCHER_SAFETY_EVIDENCE_V4.md`) |
+| Automatic matching | Off, `READY_FOR_SHADOW`. [F23 audit](validation/F23_RECOVERY.md) found 34 wrong first commits at S−2 in the vault-wide counterfactual. #74 remains open. The production matcher lives in services/api/src/matching.ts. |
 
 ## 4. Specified but not built into the app
 
@@ -71,17 +72,17 @@ The release strategy changed to web/PWA first; native release work (TestFlight, 
 
 ## 5. Open decisions for the owner
 
-1. **The app-wide control tint is still mint** (`TapsoRootView` `.tint(mintDeep)`, primary buttons), so controls read as "live" too. Keep, or move controls to a neutral or brand colour.
-2. **Transit refresh reviews are owner-gated.** The last verified catalog and timetable refresh runs published branches but GitHub denied workflow-created draft PRs. The recovery timetable review is #267. Check each workflow summary for the publication and review state.
+1. **Verify control contrast on-device.** V6 uses neutral controls and reserves mint for status. Review both appearances and the Share extension.
+2. **Transit refresh reviews are owner-gated.** The last verified catalog and timetable refresh runs published branches but GitHub denied workflow-created draft PRs. The timetable was reviewed in #267 and #284, and the catalog in #290. The existing manual draft procedure is available when the repository denies automated PR creation. Check each workflow summary for the publication and review state.
 3. **Figma drift:** the `TrustBadge / V2` component, the NightGuard placement on `09 Return / Rescue`, the mint home tiles and the live badge still show the old design.
-4. **The website** (`apps/web`) still draws a `TrustBadge` in its mock app screens, a badge the app does not have. Its 7 strings (`trust.vehicle.*`, `trust.data.*`) are kept in the iOS tables only because the website quotes them; drop both together.
+4. **Verify the marketing captures.** #266 removed the obsolete TrustBadge mockups. The rider app still needs the shared trust strings. Replace any remaining illustration used as a store screenshot only with an approved capture from the release build.
 
 ## 6. Next steps, in order
 
-1. Snapshot evidence of the return screen and NightGuard in Korean and English, at default size and AX5, then a VoiceOver checklist (V4 PR 4).
+1. Review the NightGuard and return accessibility matrix from #286 and #289. Verify spoken order, map choices and missed-stop recovery on both field phones.
 2. Repeat the first-bus check on two more weekdays before changing the 365 06:00 한라대 row (`CONFLICTED` in the official file).
 3. With the signed Beta build installed on the owner's iPhone (7-day install; reinstall on ride mornings), ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). Build, signing and install work (2026-12-01).
-4. Live coverage: the never-observed list is empty since route 900 reported on 2026-11-17. It is recomputed from every probe by `scripts/route-coverage/live-coverage.ts` (criterion: at least 10 probes on at least 2 Korean days, `ASSUMED`); most route numbers still have only 2 probes, so more probes are what would put a silent route on it.
+4. Recompute live coverage with fresh count-only probes on this catalog. The three files cover the Dec 21 morning and two targeted Dec 26 night windows. Most variants only have one read. No number currently meets the evidence threshold for a never-observed warning. This cannot establish universal coverage. Keep the existing threshold of ten probes across at least two Korean days.
 
 Use [the V6 recovery ledger](exec-plans/TAPSO_V6_TO_RELEASE.md) and [release materials](beta/STORE_DRAFT.md) for the current review. Audits: `docs/audits/`.
 
