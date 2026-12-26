@@ -426,7 +426,7 @@
 "live.stops.catalogMoved.title" = "此线路已变更";
 "live.stops.catalogMoved.body" = "请在该线路当前的车站列表中重新选择您的车站。";
 "ride.closeApp.live" = "TAPSO 在打开期间查询公交车。离开 App 后，锁定屏幕可能停留在最后一次查询的状态。";
-"ride.closeApp.livePush" = "即使关闭 TAPSO，锁定屏幕和灵动岛也会持续更新。";
+"ride.closeApp.livePush" = "已请求更新锁定屏幕。如有延迟，请打开应用。";
 "route.timetable.loading" = "正在查询官方时刻表";
 "route.timetable.failed" = "无法加载官方时刻表。您仍可使用实时数据乘车。";
 "route.timetable.today" = "今天的时刻表";

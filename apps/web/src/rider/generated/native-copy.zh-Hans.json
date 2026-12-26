@@ -144,7 +144,7 @@
  "ride.checking.headline": "正在重新确认您的公交车",
  "ride.closeApp": "示例行程仅在 TAPSO 打开时运行。锁定屏幕和灵动岛会显示相同的提示。",
  "ride.closeApp.live": "TAPSO 在打开期间查询公交车。离开 App 后，锁定屏幕可能停留在最后一次查询的状态。",
- "ride.closeApp.livePush": "即使关闭 TAPSO，锁定屏幕和灵动岛也会持续更新。",
+ "ride.closeApp.livePush": "已请求更新锁定屏幕。如有延迟，请打开应用。",
  "ride.delayed.compact": "延迟",
  "ride.delayed.detail": "仍在跟踪。也请留意车内的站点显示",
  "ride.delayed.eyebrow": "延迟",

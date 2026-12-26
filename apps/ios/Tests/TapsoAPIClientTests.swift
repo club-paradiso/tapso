@@ -1141,3 +1141,34 @@ final class ArrivalEstimateFlowTests: XCTestCase {
         XCTAssertNil(model.tripEstimatesReceivedAt)
     }
 }
+
+extension TapsoAPIClientTests {
+    func testPushRegistrationRetriesTransportOnlyAndStopsForEndedSessions() async {
+        var delays: [Int] = []
+        var attempts = 0
+        let accepted = await TapsoAppModel.registerActivityToken(current: { true }, sleep: { delays.append($0) }) {
+            attempts += 1
+            if attempts < 3 { throw TransitAPIFailure.timedOut }
+        }
+        XCTAssertTrue(accepted)
+        XCTAssertEqual(delays, [2, 8])
+        XCTAssertEqual(attempts, 3)
+        for failure in [TransitAPIFailure.sessionExpired, .rateLimited, .rejected] {
+            let rejected = await TapsoAppModel.registerActivityToken(current: { true }, sleep: { _ in XCTFail() }) {
+                throw failure
+            }
+            XCTAssertFalse(rejected)
+        }
+        var active = true
+        let late = await TapsoAppModel.registerActivityToken(current: { active }) { active = false }
+        XCTAssertFalse(late)
+        active = true
+        attempts = 0
+        let ended = await TapsoAppModel.registerActivityToken(current: { active }, sleep: { _ in active = false }) {
+            attempts += 1
+            throw TransitAPIFailure.offline
+        }
+        XCTAssertFalse(ended)
+        XCTAssertEqual(attempts, 1)
+    }
+}

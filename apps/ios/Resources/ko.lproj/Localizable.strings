@@ -425,7 +425,7 @@
 "live.stops.catalogMoved.title" = "노선 정보가 바뀌었어요";
 "live.stops.catalogMoved.body" = "지금 이 노선의 정류장 목록에서 내릴 곳을 다시 골라 주세요.";
 "ride.closeApp.live" = "탑서를 열어 두는 동안 버스 위치를 확인해요. 앱을 나가면 잠금 화면 안내가 마지막으로 확인한 위치에 머물 수 있어요.";
-"ride.closeApp.livePush" = "앱을 닫아도 잠금 화면과 다이나믹 아일랜드 안내가 갱신돼요.";
+"ride.closeApp.livePush" = "잠금 화면 업데이트를 요청했어요. 안내가 늦으면 앱을 열어 주세요.";
 "route.timetable.loading" = "공식 시간표를 확인하는 중이에요";
 "route.timetable.failed" = "공식 시간표를 불러오지 못했어요. 실시간 탑승은 그대로 할 수 있어요.";
 "route.timetable.today" = "오늘 시간표";
