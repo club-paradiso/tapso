@@ -316,6 +316,9 @@ struct ReturnTripRow: View {
                 .accessibilityElement(children: .combine)
             pinControl
         }
+        // The parent scrolls. Never compress the departure deadline to make
+        // the first direction fit beside the rest of tonight's information.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, TapsoSpace.xxs)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -377,10 +380,12 @@ struct ReturnTripRow: View {
                     .foregroundStyle(levelColor)
             }
             .font(.tapso(.subheadline, .bold))
+            .fixedSize(horizontal: false, vertical: true)
             if let detail = detailText {
                 Text(verbatim: detail)
                     .font(.tapso(.footnote))
                     .foregroundStyle(TapsoColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

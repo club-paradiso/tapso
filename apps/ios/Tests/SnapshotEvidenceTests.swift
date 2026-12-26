@@ -26,6 +26,19 @@ final class SnapshotEvidenceTests: XCTestCase {
 
     // MARK: Screens
 
+    func testReturnDeadlinesKeepTheirFullHeightAtAX5() throws {
+        for row in returnRows + unknownReturnRows {
+            let view = ReturnTripRow(row: row).environment(\.dynamicTypeSize, .accessibility5)
+            let renderer = ImageRenderer(content: view)
+            renderer.proposedSize = ProposedViewSize(width: 290, height: nil)
+            let height = try XCTUnwrap(renderer.uiImage?.size.height)
+            XCTAssertGreaterThan(height, 72)
+            renderer.proposedSize = ProposedViewSize(width: 290, height: 72)
+            let compressed = try XCTUnwrap(renderer.uiImage?.size.height)
+            XCTAssertEqual(compressed, height, accuracy: 1, "The return row must grow in its scroll view")
+        }
+    }
+
     func testRenderScreens() throws {
         let directory = try outputDirectory()
         let library = sampleLibrary()
