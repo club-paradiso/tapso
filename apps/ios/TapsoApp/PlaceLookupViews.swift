@@ -11,7 +11,7 @@ import TapsoTransit
 
 /// A place the lookup found for the query, inside Jeju.
 struct PlaceCandidate: Identifiable, Hashable, Sendable {
-    var id: String { "\(name)|\(latitude)|\(longitude)" }
+    var id: String { "\(name)|\(address ?? "")|\(latitude)|\(longitude)" }
     let name: String
     let address: String?
     let latitude: Double
@@ -29,9 +29,11 @@ enum PlaceLookup {
     /// on the phone when the server has no key, fails, or finds nothing.
     static func search(_ query: String, api: TapsoAPIClient = TapsoAPIClient()) async throws -> (places: [PlaceCandidate], source: Source) {
         do {
+            var seen = Set<PlaceCandidate.ID>()
             let found = try await api.places(query: query)
                 .map { PlaceCandidate(name: $0.name, address: $0.address, latitude: $0.lat, longitude: $0.lng) }
                 .filter { NearbyStops.isInJeju(latitude: $0.latitude, longitude: $0.longitude) }
+                .filter { seen.insert($0.id).inserted }
             if !found.isEmpty { return (found, .kakao) }
         } catch is CancellationError {
             throw CancellationError()
@@ -97,7 +99,24 @@ enum PlaceLookup {
     }
 }
 
-/// Places and addresses for the query, each opening onto the catalog stops near it.
+/// Each place result immediately exposes its own official stop candidates (C1).
+/// Never merge two similarly named addresses or silently choose the nearest stop.
+struct PlaceStopCandidates {
+    let nearby: [NearbyPlace]
+    let usesFarRadius: Bool
+
+    static func make(for place: PlaceCandidate, index: DestinationSearchIndex) -> Self {
+        guard NearbyStops.isInJeju(latitude: place.latitude, longitude: place.longitude) else {
+            return Self(nearby: [], usesFarRadius: false)
+        }
+        let near = index.places(nearLatitude: place.latitude, longitude: place.longitude)
+        if !near.isEmpty { return Self(nearby: near, usesFarRadius: false) }
+        let far = index.places(nearLatitude: place.latitude, longitude: place.longitude, radiusMeters: 2000, limit: 3)
+        return Self(nearby: far, usesFarRadius: !far.isEmpty)
+    }
+}
+
+/// Places and addresses for the query, each showing the catalog stops near it.
 /// Runs by itself when no stop name matches; otherwise waits to be asked, so a
 /// stop search never sends a request.
 struct PlaceLookupSection: View {
@@ -110,21 +129,16 @@ struct PlaceLookupSection: View {
     private enum Phase: Equatable {
         case idle
         case loading
-        case found([PlaceCandidate], PlaceLookup.Source)
+        case found(String, [PlaceCandidate], PlaceLookup.Source)
         case failed
     }
 
     @State private var phase: Phase = .idle
-    @State private var requested = false
-    @State private var opened: PlaceCandidate.ID?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var requestedQuery: String?
     @State private var attempt = 0
 
-    private static let nearRadius = NearbyStops.defaultRadiusMeters
-    private static let farRadius: Double = 2000
-
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var runs: Bool { trimmed.count >= 2 && (!stopsMatched || requested) }
+    private var runs: Bool { trimmed.count >= 2 && (!stopsMatched || requestedQuery == trimmed) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -132,10 +146,12 @@ struct PlaceLookupSection: View {
                 if runs {
                     SectionTitle("search.place.title")
                         .padding(.bottom, TapsoSpace.xxs)
+                    NoteLine("search.place.queryPrivacy", systemImage: "info.circle")
+                        .padding(.bottom, TapsoSpace.xs)
                     content
                 } else {
                     Button {
-                        requested = true
+                        requestedQuery = trimmed
                     } label: {
                         Label {
                             Text(String(format: RideText.string("search.place.offer"), trimmed))
@@ -154,21 +170,20 @@ struct PlaceLookupSection: View {
             }
         }
         .onChange(of: trimmed) {
-            requested = false
-            opened = nil
+            requestedQuery = nil
             phase = .idle
         }
         .task(id: "\(trimmed)#\(runs)#\(attempt)") {
             guard runs else { return }
+            let searched = trimmed
             // Wait for the rider to stop typing: one request per settled query.
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
             phase = .loading
             do {
-                let (places, source) = try await PlaceLookup.search(trimmed)
+                let (places, source) = try await PlaceLookup.search(searched)
                 guard !Task.isCancelled else { return }
-                phase = .found(places, source)
-                if places.count == 1 { opened = places[0].id }
+                phase = .found(searched, places, source)
             } catch {
                 guard !Task.isCancelled else { return }
                 phase = .failed
@@ -197,7 +212,10 @@ struct PlaceLookupSection: View {
                     .foregroundStyle(TapsoColor.mintDeep)
                     .frame(minHeight: TapsoSize.minimumTouch)
             }
-        case let .found(places, source):
+        case let .found(searched, places, source):
+            if searched != trimmed {
+                ProgressView().accessibilityLabel(Text("search.place.loading"))
+            } else {
             if places.isEmpty {
                 Text("search.place.empty")
                     .font(.tapso(.footnote))
@@ -215,59 +233,32 @@ struct PlaceLookupSection: View {
                 .foregroundStyle(TapsoColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, TapsoSpace.xs)
-        }
-    }
-
-    @ViewBuilder private func placeRow(_ place: PlaceCandidate) -> some View {
-        let isOpen = opened == place.id
-        Button {
-            withAnimation(TapsoMotion.animation(.snappy, reduceMotion: reduceMotion)) { opened = isOpen ? nil : place.id }
-        } label: {
-            HStack(spacing: TapsoSpace.sm) {
-                Image(systemName: "building.2.crop.circle")
-                    .font(.tapso(.title3))
-                    .foregroundStyle(TapsoColor.decorative)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: place.name)
-                        .font(.tapso(.body, .medium))
-                        .foregroundStyle(TapsoColor.textPrimary)
-                    if let address = place.address, address != place.name {
-                        Text(verbatim: address)
-                            .font(.tapso(.footnote))
-                            .foregroundStyle(TapsoColor.textSecondary)
-                            .lineLimit(2)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                    .font(.tapso(.footnote, .bold))
-                    .foregroundStyle(TapsoColor.textTertiary)
             }
-            .padding(.vertical, TapsoSpace.sm)
-            .frame(minHeight: TapsoSize.minimumTouch)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("search.place.a11y.open"))
-        if isOpen {
-            nearbyStops(for: place)
-                .padding(.leading, TapsoSpace.lg)
-                .transition(.opacity)
         }
     }
 
-    @ViewBuilder private func nearbyStops(for place: PlaceCandidate) -> some View {
-        let near = index.places(nearLatitude: place.latitude, longitude: place.longitude, radiusMeters: Self.nearRadius)
-        let nearby = near.isEmpty
-            ? index.places(nearLatitude: place.latitude, longitude: place.longitude, radiusMeters: Self.farRadius, limit: 3)
-            : near
-        VStack(alignment: .leading, spacing: 0) {
+    private func placeRow(_ place: PlaceCandidate) -> some View {
+        let candidates = PlaceStopCandidates.make(for: place, index: index)
+        let nearby = candidates.nearby
+        return VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+            // An address distinguishes same-named results. A heading is not a fake button.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: place.name)
+                    .font(.tapso(.body, .semibold))
+                    .foregroundStyle(TapsoColor.textPrimary)
+                if let address = place.address, address != place.name {
+                    Text(verbatim: address)
+                        .font(.tapso(.footnote))
+                        .foregroundStyle(TapsoColor.textSecondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Text(String(format: RideText.string("search.place.nearby"), place.name))
                 .font(.tapso(.footnote, .semibold))
                 .foregroundStyle(TapsoColor.textSecondary)
-                .padding(.top, TapsoSpace.xxs)
+                .fixedSize(horizontal: false, vertical: true)
             if nearby.isEmpty {
                 Text("search.place.noStops")
                     .font(.tapso(.footnote))
@@ -275,7 +266,7 @@ struct PlaceLookupSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, TapsoSpace.xs)
             } else {
-                if near.isEmpty {
+                if candidates.usesFarRadius {
                     Text("search.place.far")
                         .font(.tapso(.caption))
                         .foregroundStyle(TapsoColor.textTertiary)
@@ -289,10 +280,12 @@ struct PlaceLookupSection: View {
                         systemImage: "mappin",
                         tint: TapsoColor.tangerine
                     ) { onChoose(stop.place) }
+                    .accessibilityHint(Text(String(format: RideText.string("search.place.nearby"), place.name)))
                 }
             }
         }
-        .padding(.bottom, TapsoSpace.xs)
+        .padding(.vertical, TapsoSpace.sm)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -301,9 +294,6 @@ struct PlaceLookupSection: View {
 struct DemoPlaceLookupSection: View {
     let query: String
     let onChoose: (String) -> Void
-
-    @State private var opened: DemoPlace.ID?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let farRadius: Double = 2000
 
@@ -324,47 +314,23 @@ struct DemoPlaceLookupSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, TapsoSpace.xs)
             }
-            .onChange(of: query) { opened = nil }
         }
     }
 
-    @ViewBuilder private func row(_ place: DemoPlace) -> some View {
-        let isOpen = opened == place.id || places.count == 1
-        Button {
-            withAnimation(TapsoMotion.animation(.snappy, reduceMotion: reduceMotion)) { opened = isOpen ? nil : place.id }
-        } label: {
-            HStack(spacing: TapsoSpace.sm) {
-                Image(systemName: "building.2.crop.circle")
-                    .font(.tapso(.title3))
-                    .foregroundStyle(TapsoColor.decorative)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: place.name)
-                        .font(.tapso(.body, .medium))
-                        .foregroundStyle(TapsoColor.textPrimary)
-                    if let address = place.address {
-                        Text(verbatim: address)
-                            .font(.tapso(.footnote))
-                            .foregroundStyle(TapsoColor.textSecondary)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                    .font(.tapso(.footnote, .bold))
-                    .foregroundStyle(TapsoColor.textTertiary)
+    private func row(_ place: DemoPlace) -> some View {
+        VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+            Text(verbatim: place.name)
+                .font(.tapso(.body, .semibold))
+                .accessibilityAddTraits(.isHeader)
+            if let address = place.address {
+                Text(verbatim: address)
+                    .font(.tapso(.footnote))
+                    .foregroundStyle(TapsoColor.textSecondary)
             }
-            .padding(.vertical, TapsoSpace.sm)
-            .frame(minHeight: TapsoSize.minimumTouch)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("search.place.a11y.open"))
-        if isOpen {
             nearby(place)
-                .padding(.leading, TapsoSpace.lg)
-                .transition(.opacity)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, TapsoSpace.sm)
     }
 
     @ViewBuilder private func nearby(_ place: DemoPlace) -> some View {

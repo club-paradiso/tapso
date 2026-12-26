@@ -319,14 +319,46 @@ enum LiveStops: Equatable {
 }
 
 /// "내 근처" on the boarding screen.
-enum NearbyBoarding: Equatable {
+enum SetupNearby<Candidate: Equatable>: Equatable {
     case idle
     case locating
     /// No permission or no fix: the screen says to search by name.
     case unavailable
     /// Only Approximate Location is allowed: nearby poles cannot be told apart.
     case approximateOnly
-    case found([BoardingPlace])
+    /// Permission denied/restricted: manual entry is still usable, no repeated prompt.
+    case manualOnly
+    case found([Candidate])
+}
+
+typealias NearbyBoarding = SetupNearby<BoardingPlace>
+
+struct NearbyRouteStop: Equatable {
+    let stop: RouteStop
+    let meters: Int
+}
+
+/// The same stop-order rules drive both the manual and nearby lists.
+enum SetupStopSelection {
+    static func eligible(_ all: [RouteStop], boarding: RouteStop?, fixedDestination: RouteStop?) -> [RouteStop] {
+        if let boarding { return all.filter { $0.sequence > boarding.sequence } }
+        if let fixedDestination { return all.filter { $0.sequence < fixedDestination.sequence } }
+        return Array(all.dropLast())
+    }
+
+    static func nearby(_ stops: [RouteStop], coordinate: Coordinate, surveyed: Bool) -> [NearbyRouteStop] {
+        guard surveyed, NearbyStops.isInJeju(latitude: coordinate.latitude, longitude: coordinate.longitude) else { return [] }
+        let ranked = stops.compactMap { stop -> NearbyRouteStop? in
+            let point = stop.stop.coordinate
+            guard NearbyStops.isInJeju(latitude: point.latitude, longitude: point.longitude) else { return nil }
+            let meters = NearbyStops.distanceMeters(coordinate.latitude, coordinate.longitude, point.latitude, point.longitude)
+            guard meters <= NearbyStops.defaultRadiusMeters else { return nil }
+            return NearbyRouteStop(stop: stop, meters: Int(meters.rounded()))
+        }.sorted { left, right in
+            left.meters == right.meters ? left.stop.sequence < right.stop.sequence : left.meters < right.meters
+        }
+        return Array(ranked.prefix(5))
+    }
 }
 
 /// Where a trip's nearest bus is, from `/v1/vehicles`.

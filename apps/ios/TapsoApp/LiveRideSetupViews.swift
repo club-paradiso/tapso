@@ -92,37 +92,22 @@ struct LiveFailureNotice: View {
 struct LiveRouteSearchView: View {
     @Bindable var model: TapsoAppModel
     @State private var number = ""
-    @FocusState private var focused: Bool
+    @State private var searchPresented = false
+    @State private var didPresentSearch = false
 
     var body: some View {
-        ScrollView {
+        RideSetupScreen(title: "setup.step.route") {
             VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-                if let place = model.handoffPlace {
-                    HandoffPlaceLine(place: place)
-                }
-                QuestionTitle("live.route.question")
-                HStack(spacing: TapsoSpace.sm) {
-                    TextField("live.route.placeholder", text: $number)
-                        .font(.tapso(.title2, .bold))
-                        .keyboardType(.numbersAndPunctuation)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.search)
-                        .focused($focused)
-                        .onSubmit(search)
-                        .padding(.horizontal, TapsoSpace.md)
-                        .frame(minHeight: TapsoSize.primaryButtonHeight)
-                        .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
-                        .accessibilityIdentifier("live-route-number")
-                    Button(action: search) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.tapso(.headline))
-                            .foregroundStyle(TapsoColor.textOnAccent)
-                            .frame(width: TapsoSize.primaryButtonHeight, height: TapsoSize.primaryButtonHeight)
-                            .background(TapsoColor.journeyActive, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+                RideSetupQuestion(key: "live.route.question") {
+                    if let place = model.handoffPlace {
+                        HandoffPlaceLine(place: place)
                     }
-                    .accessibilityLabel(Text("live.route.search"))
                 }
+                Button(action: search) {
+                    Label("live.route.search", systemImage: "magnifyingglass")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(number.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                 if model.liveSavedJourneyChanged {
                     NoticeCard(
@@ -144,21 +129,20 @@ struct LiveRouteSearchView: View {
             .padding(.vertical, TapsoSpace.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(TapsoColor.backgroundPrimary)
-        .navigationTitle(Text("live.route.title"))
-        .navigationBarTitleDisplayMode(.inline)
+        .rideSetupSearch($number, presented: $searchPresented, prompt: "live.route.placeholder")
+        .onSubmit(of: .search, search)
         .onAppear {
             if case let .results(searched, _) = model.liveRouteSearch, number.isEmpty {
                 number = searched
-            } else if number.isEmpty {
-                focused = true
+            } else if number.isEmpty, !didPresentSearch {
+                searchPresented = true
             }
+            didPresentSearch = true
         }
     }
 
     private func search() {
         let query = number
-        focused = false
         Task { await model.searchLiveRoutes(number: query) }
     }
 
@@ -169,11 +153,11 @@ struct LiveRouteSearchView: View {
             if let failure = model.liveFailure {
                 LiveFailureNotice(failure: failure)
             }
-        case .loading:
+        case let .loading(searched) where searched == number.trimmingCharacters(in: .whitespacesAndNewlines):
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 80)
                 .accessibilityLabel(Text("live.loading"))
-        case let .results(searched, routes):
+        case let .results(searched, routes) where searched == number.trimmingCharacters(in: .whitespacesAndNewlines):
             if routes.isEmpty {
                 NoticeCard(
                     systemImage: "magnifyingglass",
@@ -196,8 +180,10 @@ struct LiveRouteSearchView: View {
                     }
                 }
             }
-        case let .failed(_, failure):
+        case let .failed(searched, failure) where searched == number.trimmingCharacters(in: .whitespacesAndNewlines):
             LiveFailureNotice(failure: failure, retry: search)
+        default:
+            EmptyView()
         }
     }
 }
@@ -238,9 +224,10 @@ struct LiveStopPickerView: View {
     @Bindable var model: TapsoAppModel
     let routeID: String
     @State private var timetableSheet: TransitAPITimetable?
+    @State private var stopQuery = ""
 
     var body: some View {
-        ScrollView {
+        RideSetupScreen(title: "live.stops.title") {
             switch model.liveStops {
             case .idle, .loading:
                 ProgressView()
@@ -269,18 +256,24 @@ struct LiveStopPickerView: View {
                         onNightGuardRefresh: { await model.loadNightGuard(routeNumber: stops.route.number) },
                         onLoad: { Task { await model.loadTimetable(routeNumber: stops.route.number) } },
                         onShowAll: { timetableSheet = $0 }
-                    ))
+                    )),
+                    nearby: stops.coordinatesAreSurveyed ? model.nearbyRouteBoarding : nil,
+                    onNearby: { Task { await model.findNearbyRouteBoarding(on: stops) } },
+                    onBoardingSelected: { model.cancelSetupNearby() },
+                    query: $stopQuery
                 )
+                .id(stops.apiRoute.routeId)
+                .task(id: stops.apiRoute.routeId) { await model.findNearbyRouteBoardingIfAllowed(on: stops) }
             }
         }
-        .background(TapsoColor.backgroundPrimary)
+        .rideSetupSearch($stopQuery, prompt: "live.stops.filter")
+        .onChange(of: routeID) { stopQuery = "" }
         .sheet(isPresented: Binding(get: { timetableSheet != nil }, set: { if !$0 { timetableSheet = nil } })) {
             if let view = timetableSheet {
                 TimetableSheet(view: view)
             }
         }
-        .navigationTitle(Text("live.stops.title"))
-        .navigationBarTitleDisplayMode(.inline)
+
     }
 }
 
@@ -297,37 +290,48 @@ struct LiveStopPickerContent: View {
     var destinationMoved = false
     /// The route's official timetable card (`TimetableCard`), when shown.
     var timetable: AnyView? = nil
+    var nearby: SetupNearby<NearbyRouteStop>? = nil
+    var onNearby: () -> Void = {}
+    var onBoardingSelected: () -> Void = {}
 
+    var query: Binding<String> = .constant("")
     @State private var boarding: RouteStop?
-    @State private var query = ""
 
     private var candidates: [RouteStop] {
-        let all = stops.route.stops
-        let eligible: [RouteStop]
-        if let boarding {
-            eligible = all.filter { $0.sequence > boarding.sequence }
-        } else if let fixedDestination {
-            eligible = all.filter { $0.sequence < fixedDestination.sequence }
-        } else {
-            eligible = Array(all.dropLast())
-        }
-        let needle = StopNameMatcher.normalized(query)
+        let eligible = SetupStopSelection.eligible(stops.route.stops, boarding: boarding, fixedDestination: fixedDestination)
+        let needle = StopNameMatcher.normalized(query.wrappedValue)
         guard !needle.isEmpty else { return eligible }
         return eligible.filter { StopNameMatcher.normalized($0.stop.name).contains(needle) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            HStack(spacing: TapsoSpace.xs) {
-                RouteBadge(number: stops.route.number)
-                Text(String(format: RideText.string("route.headsign"), stops.route.destinationName))
-                    .font(.tapso(.subheadline))
-                    .foregroundStyle(TapsoColor.textSecondary)
-                LiveBadge()
-            }
-
-            if let timetable {
-                timetable
+            if let boarding {
+                RideSetupQuestion(key: "live.stops.destination") {
+                    routeContext
+                    VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+                        StopPair(boarding: boarding.stop.name, destination: RideText.string("live.stops.destinationPending"))
+                        Button("live.stops.changeBoarding") {
+                            self.boarding = nil
+                            query.wrappedValue = ""
+                        }
+                        .font(.tapso(.subheadline, .semibold))
+                        .frame(minHeight: TapsoSize.minimumTouch)
+                    }
+                }
+            } else {
+                RideSetupQuestion(key: "boardFirst.question") {
+                    routeContext
+                    if let fixedDestination {
+                        FixedDestinationLine(name: fixedDestination.stop.name)
+                    }
+                    if let place {
+                        HandoffPlaceLine(place: place)
+                    }
+                    if let suggestedDestination, fixedDestination == nil {
+                        ScreenshotDestinationLine(name: suggestedDestination.stop.name)
+                    }
+                }
             }
 
             if destinationMoved {
@@ -347,42 +351,36 @@ struct LiveStopPickerContent: View {
             }
 
             if let boarding {
-                HStack(spacing: TapsoSpace.sm) {
-                    StopPair(boarding: boarding.stop.name, destination: RideText.string("live.stops.destinationPending"))
-                    Spacer(minLength: 0)
-                    Button("live.stops.changeBoarding") {
-                        self.boarding = nil
-                        query = ""
-                    }
-                    .font(.tapso(.subheadline, .semibold))
-                }
-                QuestionTitle("live.stops.destination")
                 if let suggestedDestination, suggestedDestination.sequence > boarding.sequence {
                     screenshotSuggestion(suggestedDestination)
                 }
                 if let place {
                     suggestions(for: place, after: boarding)
                 }
-            } else {
-                if let fixedDestination {
-                    FixedDestinationLine(name: fixedDestination.stop.name)
-                }
-                if let place {
-                    HandoffPlaceLine(place: place)
-                }
-                if let suggestedDestination, fixedDestination == nil {
-                    ScreenshotDestinationLine(name: suggestedDestination.stop.name)
-                }
-                QuestionTitle("live.stops.boarding")
             }
 
-            TextField("live.stops.filter", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .padding(.horizontal, TapsoSpace.md)
-                .frame(minHeight: TapsoSize.minimumTouch + 4)
-                .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+            if boarding == nil, query.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let nearby {
+                SetupNearbyContent(state: nearby, onNearby: onNearby) { found in
+                    VStack(alignment: .leading, spacing: 0) {
+                        SectionTitle("boardFirst.nearby.title")
+                        ForEach(found, id: \.stop.sequence) { item in
+                            StopRow(
+                                name: item.stop.stop.name,
+                                detail: detail(for: item.stop) + " · " + String(format: RideText.string("live.stops.straightLine"), item.meters),
+                                systemImage: "location.fill",
+                                tint: TapsoColor.decorative
+                            ) { choose(item.stop) }
+                            Divider().overlay(TapsoColor.separator)
+                        }
+                    }
+                }
+            }
 
+            if let timetable { timetable }
+
+            if candidates.isEmpty {
+                NoteLine("setup.stops.empty", systemImage: "magnifyingglass")
+            }
             LazyVStack(spacing: 0) {
                 ForEach(candidates, id: \.sequence) { routeStop in
                     StopRow(
@@ -400,6 +398,16 @@ struct LiveStopPickerContent: View {
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var routeContext: some View {
+        HStack(spacing: TapsoSpace.xs) {
+            RouteBadge(number: stops.route.number)
+            Text(String(format: RideText.string("route.headsign"), stops.route.destinationName))
+                .font(.tapso(.subheadline))
+                .foregroundStyle(TapsoColor.textSecondary)
+            LiveBadge()
+        }
     }
 
     /// Stops after the boarding stop that fit the shared place (`HandoffStopSuggester`). The rider still chooses.
@@ -485,8 +493,9 @@ struct LiveStopPickerContent: View {
         } else if let fixedDestination {
             onChoose(routeStop, fixedDestination)
         } else {
+            onBoardingSelected()
             boarding = routeStop
-            query = ""
+            query.wrappedValue = ""
         }
     }
 }

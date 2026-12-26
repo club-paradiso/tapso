@@ -146,4 +146,58 @@ final class BoardingListTests: XCTestCase {
         XCTAssertFalse(CatalogDestinationSearchContent.placeLookupRuns("제"))
         XCTAssertTrue(CatalogDestinationSearchContent.placeLookupRuns("제주"))
     }
+
+    func testPlaceCandidatesUseOnlyOfficialDestinationStopsAndBoundedFallback() throws {
+        // SYNTHETIC: one origin, one eligible nearby destination, one farther destination.
+        let index = DestinationSearchIndex(catalog: JejuTransitCatalog(
+            catalogVersion: "synthetic-v6",
+            generatedAt: "2026-12-15T00:00:00Z",
+            stops: [
+                .init(id: "SYN-0", name: "합성 기점", lat: 33.5, lng: 126.5),
+                .init(id: "SYN-1", name: "합성 내릴 곳", lat: 33.501, lng: 126.5),
+                .init(id: "SYN-2", name: "합성 먼 곳", lat: 33.512, lng: 126.5),
+            ],
+            routes: [.init(routeId: "SYN-A", routeNo: "999", start: "합성 기점", end: "합성 먼 곳", stops: [0, 1, 2])]
+        ))
+        let near = PlaceStopCandidates.make(for: PlaceCandidate(name: "합성", address: "주소 A", latitude: 33.5, longitude: 126.5), index: index)
+        XCTAssertEqual(near.nearby.map(\.place.name), ["합성 내릴 곳"])
+        XCTAssertFalse(near.usesFarRadius)
+
+        let far = PlaceStopCandidates.make(for: PlaceCandidate(name: "합성", address: "주소 B", latitude: 33.491, longitude: 126.5), index: index)
+        XCTAssertEqual(far.nearby.map(\.place.name), ["합성 내릴 곳"])
+        XCTAssertTrue(far.usesFarRadius)
+        XCTAssertGreaterThan(try XCTUnwrap(far.nearby.first).distanceMeters, 800)
+
+        let away = PlaceStopCandidates.make(for: PlaceCandidate(name: "합성", address: nil, latitude: 33.8, longitude: 126.5), index: index)
+        XCTAssertTrue(away.nearby.isEmpty)
+        XCTAssertFalse(away.usesFarRadius)
+        let outside = PlaceStopCandidates.make(for: PlaceCandidate(name: "합성", address: nil, latitude: 37.5, longitude: 127), index: index)
+        XCTAssertTrue(outside.nearby.isEmpty)
+        XCTAssertFalse(outside.usesFarRadius)
+    }
+
+    func testSameNamedPlaceResultsKeepTheirAddressesDistinct() {
+        let a = PlaceCandidate(name: "합성", address: "주소 A", latitude: 33.5, longitude: 126.5)
+        let b = PlaceCandidate(name: "합성", address: "주소 B", latitude: 33.5, longitude: 126.5)
+        XCTAssertNotEqual(a.id, b.id)
+    }
+
+    func testBothManualAndNearbyRouteStopsKeepProviderSequenceAndExcludeUnreachableStops() {
+        // The same pole repeats on a loop. Its occurrences must not collapse by stop ID/name.
+        let pole = Stop(id: StopID(rawValue: "SYN-POLE"), name: "합성 정류장",
+                        coordinate: Coordinate(latitude: 33.5, longitude: 126.5))
+        let a = RouteStop(stop: pole, sequence: 1)
+        let b = RouteStop(stop: pole, sequence: 4)
+        let end = RouteStop(stop: pole, sequence: 7)
+        let all = [a, b, end]
+        XCTAssertEqual(SetupStopSelection.eligible(all, boarding: nil, fixedDestination: end), [a, b])
+        XCTAssertEqual(SetupStopSelection.eligible(all, boarding: b, fixedDestination: nil), [end])
+        XCTAssertEqual(SetupStopSelection.eligible(all, boarding: nil, fixedDestination: nil), [a, b])
+        let eligible = SetupStopSelection.eligible(all, boarding: nil, fixedDestination: end)
+        XCTAssertEqual(SetupStopSelection.nearby(eligible, coordinate: pole.coordinate, surveyed: true).map(\.stop.sequence), [1, 4])
+        XCTAssertTrue(SetupStopSelection.nearby(eligible, coordinate: pole.coordinate, surveyed: false).isEmpty)
+        XCTAssertTrue(SetupStopSelection.nearby(eligible, coordinate: Coordinate(latitude: 33.9, longitude: 126.5), surveyed: true).isEmpty)
+        XCTAssertTrue(SetupStopSelection.nearby(eligible, coordinate: Coordinate(latitude: 37.5, longitude: 127), surveyed: true).isEmpty)
+    }
+
 }

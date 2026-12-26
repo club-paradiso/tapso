@@ -344,3 +344,90 @@ extension View {
         }
     }
 }
+
+/// Common navigation and scrolling for the destination-first and bus-number-first setup.
+/// Keep the source-specific results and trust notices in their own content views.
+struct RideSetupScreen<Content: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView { content }
+            .scrollDismissesKeyboard(.interactively)
+            .background(TapsoColor.backgroundPrimary)
+            .navigationTitle(Text(title))
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Every production setup asks the same stop question first, then shows its context.
+struct RideSetupQuestion<Context: View>: View {
+    let key: LocalizedStringKey
+    @ViewBuilder var context: Context
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+            QuestionTitle(key)
+            context
+        }
+    }
+}
+
+/// One native search control for destination, boarding and route-number entry.
+extension View {
+    func rideSetupSearch(_ query: Binding<String>, prompt: LocalizedStringKey) -> some View {
+        searchable(text: query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(prompt))
+    }
+
+    func rideSetupSearch(_ query: Binding<String>, presented: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
+        searchable(text: query, isPresented: presented, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(prompt))
+    }
+}
+
+/// Same permission and fallback language in both setup entry paths. No location
+/// is required to choose a stop manually, even when the lookup returns nothing.
+struct SetupNearbyContent<Candidate: Equatable, Results: View>: View {
+    let state: SetupNearby<Candidate>
+    let onNearby: () -> Void
+    @ViewBuilder var results: ([Candidate]) -> Results
+
+    var body: some View {
+        switch state {
+        case .idle:
+            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+                Button(action: onNearby) {
+                    Label("boardFirst.nearby.action", systemImage: "location")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("boarding-nearby")
+                NoteLine("boardFirst.nearby.reason", systemImage: "lock")
+            }
+        case .locating:
+            HStack(spacing: TapsoSpace.sm) {
+                ProgressView()
+                Text("boardFirst.nearby.locating")
+                    .font(.tapso(.subheadline))
+                    .foregroundStyle(TapsoColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: TapsoSize.minimumTouch)
+            .accessibilityElement(children: .combine)
+        case .unavailable:
+            VStack(alignment: .leading, spacing: TapsoSpace.xs) {
+                NoteLine("boardFirst.nearby.unavailable", systemImage: "location.slash")
+                Button("boardFirst.nearby.retry", action: onNearby)
+                    .font(.tapso(.subheadline, .semibold))
+                    .frame(minHeight: TapsoSize.minimumTouch)
+            }
+        case .approximateOnly:
+            NoteLine("boardFirst.nearby.approximate", systemImage: "location.slash")
+        case .manualOnly:
+            NoteLine("boardFirst.nearby.manual", systemImage: "location.slash")
+        case let .found(found):
+            if found.isEmpty {
+                NoteLine("boardFirst.nearby.empty", systemImage: "mappin.slash")
+            } else {
+                results(found)
+            }
+        }
+    }
+}

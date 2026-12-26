@@ -44,7 +44,7 @@
 "boarding.explain" = "버스를 타는 정류장만 알려 주세요. 여정 전체의 출발지는 필요 없어요.";
 "boarding.stopsToDestination" = "내릴 곳까지 %ld정거장";
 "boarding.stopsToDestination.one" = "내릴 곳까지 %ld정거장";
-"mapImport.title" = "경로 가져오기";
+"mapImport.title" = "지도 앱에서 가져오기";
 "mapImport.question" = "지도 앱에서 본 경로를 가져와요";
 "mapImport.found" = "샘플 정류장 중에서 찾았어요";
 "mapImport.none.title" = "장소를 찾지 못했어요";
@@ -677,3 +677,7 @@
 "boardFirst.all.showAll" = "%ld곳 모두 보기";
 "boardFirst.nearby.reason" = "지금 위치는 가까운 정류장을 고를 때만 iPhone 안에서 써요.";
 "search.catalog.noStopName" = "이 이름의 정류장은 없어요. 장소나 주소로 찾아볼게요.";
+"boardFirst.nearby.manual" = "위치 권한이 없어요. 정류장 이름으로 찾아 주세요.";
+"boardFirst.nearby.empty" = "800m 안에 탈 수 있는 정류장이 없어요. 이름으로 찾아 주세요.";
+"setup.stops.empty" = "고를 수 있는 정류장이 없어요. 검색어 또는 노선 방향을 확인해 주세요.";
+"search.place.queryPrivacy" = "장소·주소 검색은 입력한 검색어를 지도 서비스에 보내요. 탑서는 현재 위치를 보내지 않아요.";

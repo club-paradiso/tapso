@@ -197,7 +197,9 @@ test("destination guide matches implemented stop-name, address, and building loo
   const serverSearch = readFileSync(repo("services/api/src/placeSearch.ts"), "utf8");
   assert.match(catalogSearch, /index\.search\(trimmed\)/);
   assert.match(catalogSearch, /PlaceLookupSection\(query: query, index: index/);
-  assert.match(placeLookup, /PlaceLookup\.search\(trimmed\)/);
+  // Bind the settled query to the response and suppress obsolete results while typing.
+  assert.match(placeLookup, /let searched = trimmed[\s\S]*?PlaceLookup\.search\(searched\)\s+guard !Task\.isCancelled else \{ return \}\s+phase = \.found\(searched, places, source\)/);
+  assert.match(placeLookup, /case let \.found\(searched, places, source\):\s+if searched != trimmed/);
   assert.match(placeLookup, /index\.places\(nearLatitude: place\.latitude/);
   assert.match(placeLookup, /onChoose\(stop\.place\)/);
   assert.match(serverSearch, /search\/keyword\.json/);
