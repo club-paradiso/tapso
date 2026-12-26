@@ -1,6 +1,6 @@
 # Setup journey measurements
 
-Native setup comparison runs on demand with GitHub-hosted macOS simulators. Use a disposable simulator with no personal data. Run the two versions on separate clean simulators with the same model, locale and runtime. The script stages a git archive, points the API client at the Python loopback fixture, prevents network fallback to Maps, and adds an XCUITest scheme to the staged project. Distribution projects, entitlements and API clients stay unchanged. Neither version should ever start a ride.
+Native setup comparison runs on demand with GitHub-hosted macOS simulators. Use a disposable simulator with no personal data. Run the two versions on separate clean simulators with the same model, locale and runtime. The script stages a git archive, points the API client at the Python loopback fixture, prevents network fallback to Maps, and adds an XCUITest scheme to the staged project. Distribution projects, entitlements and API clients stay unchanged. Vehicle check requests a waiting session. The fixture verifies the route, both sequences and waiting state, then responds with 503. No session or vehicle is ever created.
 
 ```sh
 export SIMULATOR_UDID="your-disposable-simulator-udid"

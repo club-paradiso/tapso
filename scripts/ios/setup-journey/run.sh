@@ -34,5 +34,8 @@ xcodebuild -project Tapso.xcodeproj -scheme SetupJourney \
     exit 1
   }
 grep -E 'TAPSO_|Test Case|TEST SUCCEEDED' "$output/test.log"
-test "$(grep -c 'TAPSO_SETUP entry=' "$output/test.log")" = 4
-! grep -E 'POST|/v1/sessions' "$output/fixture.log"
+xcrun xcresulttool export attachments --path "$output/Run.xcresult" --output-path "$output/attachments"
+test "$(grep -c 'TAPSO_SETUP entry=' "$output/test.log")" = 8
+test "$(grep -c ' VALID_SETUP$' "$output/fixture.log")" = 7
+test "$(grep -c 'POST ' "$output/fixture.log")" = 7
+if grep -E 'INVALID_REQUEST|DELETE |PATCH |PUT |GET /v1/sessions' "$output/fixture.log"; then exit 1; fi

@@ -21,7 +21,7 @@ def replace(path, before, after):
 
 replace(ios / "TapsoApp/TapsoAPIClient.swift", "https://tapso-api.vercel.app", "http://127.0.0.1:8796")
 replace(ios / "TapsoApp/PlaceLookupViews.swift", "return (try await appleSearch(query), .apple)",
-        "throw URLError(.cannotConnectToHost)")
+        'if query == "000" { return ([], .apple) }; throw URLError(.cannotConnectToHost)')
 spec = ios / "project.yml"
 replace(spec, "        ITSAppUsesNonExemptEncryption: false\n        LSRequiresIPhoneOS: true",
         "        ITSAppUsesNonExemptEncryption: false\n"

@@ -20,7 +20,12 @@ final class SetupJourneyTests: XCTestCase {
             count += 1
         }
         let byNumber = entry == "route"
-        tap(app.buttons[byNumber ? "live-ride-entry" : "destination-search"])
+        if entry == "mapManual" {
+            tap(button(app, containing: "지도 앱에서 가져오기"))
+            tap(app.buttons["map-import-search"])
+        } else {
+            tap(app.buttons[byNumber ? "live-ride-entry" : "destination-search"])
+        }
         #if BASELINE
         let field = app.textFields[byNumber ? "live-route-number" : "destination-query"]
         #else
@@ -28,6 +33,14 @@ final class SetupJourneyTests: XCTestCase {
         #endif
         XCTAssertTrue(field.waitForExistence(timeout: 8))
         field.typeText(query)
+        if entry == "noResult" {
+            let empty = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "제주에서 이 이름의 장소")).firstMatch
+            XCTAssertTrue(empty.waitForExistence(timeout: 12))
+            XCTAssertFalse(app.buttons["boarding-Alpha"].exists)
+            print("TAPSO_SETUP entry=\(entry) taps=\(count) end=empty")
+            return
+        }
+        if entry == "retry" { tap(button(app, containing: "다시 시도")) }
         if byNumber {
             tap(button(app, containing: "노선 찾기"))
             tap(button(app, containing: "Omega777"))
@@ -44,6 +57,11 @@ final class SetupJourneyTests: XCTestCase {
                 #endif
             }
             tap(button(app, containing: "Omega777"))
+            if entry == "back" {
+                XCTAssertTrue(app.buttons["boarding-Alpha"].waitForExistence(timeout: 10))
+                tap(app.navigationBars.buttons.firstMatch)
+                tap(button(app, containing: "Omega777"))
+            }
             tap(app.buttons["boarding-Alpha"])
             let trip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "trip-")).firstMatch
             XCTAssertTrue(trip.waitForExistence(timeout: 10))
@@ -64,6 +82,10 @@ final class SetupJourneyTests: XCTestCase {
         print("TAPSO_SETUP entry=\(entry) taps=\(count) end=vehicleCheck")
     }
 
+    func testManualAfterMapEntry() { measureEntry("mapManual", query: "777") }
+    func testEmpty() { measureEntry("noResult", query: "000") }
+    func testLookupRetry() { measureEntry("retry", query: "666") }
+    func testBackAndReselect() { measureEntry("back", query: "777") }
     func testStop() { measureEntry("stop", query: "777") }
     func testOneAddress() { measureEntry("oneAddress", query: "888") }
     func testTwoAddresses() { measureEntry("twoAddresses", query: "999") }

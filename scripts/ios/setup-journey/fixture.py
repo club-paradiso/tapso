@@ -25,6 +25,8 @@ def payload(url):
         return dict(items=[dict(stopId=s["id"], name=s["name"], sequence=i + 1,
                                 latitude=s["lat"], longitude=s["lng"]) for i, s in enumerate(STOPS)])
     if path == "/v1/places":
+        if query.get("q") == ["000"]:
+            return dict(items=[])
         places = [dict(name="Museum", address="East", lat=33.52, lng=126.52)]
         if query.get("q") == ["999"]:
             places.append(dict(name="Museum", address="West", lat=33.50, lng=126.52))
@@ -34,8 +36,34 @@ def payload(url):
     return None
 
 
+def valid_setup(data):
+    return (isinstance(data, dict) and data.get("routeId") == ROUTE["routeId"]
+            and data.get("boardingStopSequence") == 1 and data.get("destinationStopSequence") == 3
+            and data.get("riderState") == "waiting_at_stop")
+
+
 class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        # Vehicle check asks for a waiting session. Verify the choice, then
+        # simulate a provider outage without storing a session or returning an ID.
+        valid = False
+        size = int(self.headers.get("Content-Length", "0"))
+        if self.path == "/v1/sessions" and 0 < size <= 4096:
+            try:
+                valid = valid_setup(json.loads(self.rfile.read(size)))
+            except ValueError:
+                pass
+        self.log_message("VALID_SETUP" if valid else "INVALID_REQUEST")
+        self.send_response(503 if valid else 400)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self):
+        if urlsplit(self.path).path == "/v1/places" and parse_qs(urlsplit(self.path).query).get("q") == ["666"]:
+            if not getattr(self.server, "retry_requested", False):
+                self.server.retry_requested = True
+                self.send_error(503)
+                return
         data = payload(self.path)
         body = json.dumps(data).encode()
         self.send_response(200 if data else 404)
