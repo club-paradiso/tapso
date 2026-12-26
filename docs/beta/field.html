@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>탑서 현장 기록</title>
+<style>
+:root{color-scheme:light dark;--accent:#124858;--back:#f5f6f3;--ink:#122736;--line:#a6b6b8}
+@media(prefers-color-scheme:dark){:root{--back:#111c21;--ink:#f0f7fa;--accent:#bce6e1;--line:#63747a}}
+body{margin:0 auto;padding:1.2rem;max-width:34rem;background:var(--back);color:var(--ink);font:1rem/1.55 system-ui;word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:1.7rem;margin:.3rem 0}h2{font-size:1.15rem}p{margin:.6rem 0 1rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+label{display:block;font-weight:600;margin:.5rem 0}button,input,select{width:100%;box-sizing:border-box;background:var(--back);color:var(--ink);min-height:48px;padding:.65rem;border-radius:.55rem;border:1px solid var(--line);font:inherit;margin:.2rem 0}
+button{cursor:pointer;font-weight:650}.primary{background:var(--accent);color:var(--back);border:none}
+small{font-weight:700;color:var(--accent)}section{border-top:1px solid var(--line);margin-top:1rem}
+#log{white-space:pre-wrap}button:disabled{opacity:.55}summary{padding:.8rem 0;cursor:pointer}
+</style>
+<main>
+<small>TAPSŌ　/　제주 현장 테스트</small>
+<h1>한 번의 탑승 기록</h1>
+<p>안전한 곳에서 기록하세요. 잠금 화면을 볼 때는 두 번째 기기로 시간을 적어 주세요. 이 페이지를 닫으면 저장하지 않은 내용은 사라져요.</p>
+<fieldset id="setup">
+<label>확인할 항목<select id="scenario"></select></label>
+<div aria-live="polite"><p id="how"></p><strong>통과 기준</strong><p id="expect"></p></div>
+<label>테스트 기기<select id="device"><option>iPhone 15</option><option>iPhone 12</option><option>기타 iPhone</option></select></label>
+<label>앱 언어<select id="language"><option>한국어</option><option>English</option><option>日本語</option><option>简体中文</option></select></label>
+<label>앱을 나가도 계속 알려 주기<select id="keep"><option>끔</option><option>켬</option></select></label>
+<label>저전력 모드<select id="power"><option>끔</option><option>켬</option></select></label>
+<label>시작 배터리 % (선택)<input type="number" inputmode="numeric" min="0" max="100" id="before"></label>
+<button id="start" class="primary">테스트 시작</button>
+</fieldset>
+<section id="events" hidden>
+<h2>직접 확인한 순간에 누르세요</h2>
+<button>여정 시작</button><button>승차</button><button>두 정거장 전 알림</button><button>다음 정류장 알림</button><button>도착 알림</button><button class="primary">실제 도착</button>
+<details><summary>앱 전환과 오류 기록</summary>
+<button>다른 앱으로 전환</button><button>화면 잠금</button><button>앱 복귀</button><button>다른 버스를 따라감</button><button>정거장 수 오류</button><button>알림 오류</button><button>갱신 중단</button></details>
+<button id="undo">마지막 기록 취소</button>
+</section>
+<div role="status" id="log"></div>
+<section id="finish" hidden>
+<label>종료 배터리 % (선택)<input type="number" inputmode="numeric" min="0" max="100" id="after"></label>
+<label>직접 관찰한 결과<select id="result"><option>PARTIAL · 일부만 확인</option><option>FAIL · 실패</option><option>PASS · 기준 충족</option></select></label>
+<button id="end" class="primary">테스트 종료</button>
+</section>
+<section id="save" hidden>
+<h2>기록 검토</h2>
+<p id="summary"></p>
+<button class="primary" id="download">익명 기록 저장 (.json)</button>
+<button id="again">새 기록 시작</button>
+</section>
+<p>자동 전송하지 않아요. 날짜(한국 시간), 기기 종류, 설정, 배터리, 선택한 결과와 시작 후 경과 시간만 저장해요. 앱 빌드와 실제 화면 자료는 따로 보관하세요. 이 기록만으로 출시 심사를 통과할 수 없어요.</p>
+</main>
+<script>
+"use strict";
+const cases = {
+  "B-1": [
+    "다이내믹 아일랜드",
+    "다이내믹 아일랜드 기종으로 한 번 탑승: 기다림 → 탑승 → 두 정거장 전 → 다음 정거장 → 도착. 음악을 틀어 최소 표시도 봅니다",
+    "아일랜드(작게, 최소, 길게 눌러 펼침)가 매 순간 앱과 같은 말을 함. 기다리는 동안 \"N정거장 전\"이 보이고, 버스부터 목적지까지의 숫자는 안 보임"
+  ],
+  "B-2": [
+    "잠금 화면",
+    "다이내믹 아일랜드 없는 기종, 잠금화면만",
+    "B-1과 같은 흐름이 잠금화면에서 보임"
+  ],
+  "B-3": [
+    "큰 글자",
+    "설정 › 손쉬운 사용 › 더 큰 텍스트를 최대로",
+    "앱의 큰 숫자, 정류장 이름, 버튼이 잘리지 않음. 잠금화면이 잘리면 사진으로 기록"
+  ],
+  "B-4": [
+    "VoiceOver",
+    "VoiceOver를 켜고 한 번 탑승",
+    "상태 → 숫자 → 목적지 → 할 일 순으로 읽음. 기다리는 중에는 \"탈 정류장에서 N정거장 전\""
+  ],
+  "B-5": [
+    "모션 줄이기",
+    "모션 줄이기 켬",
+    "움직임 없이도 상태를 알 수 있음"
+  ],
+  "B-6": [
+    "30분 연속 사용",
+    "앱을 켠 채 10분 → 다른 앱 10분 → 화면 잠금 10분. \"앱을 나가도 계속 알려 주기\"를 끄고 한 번, 켜고 한 번",
+    "앱이 켜져 있으면 잠금화면 갱신. 켜기를 켰으면 다른 앱이나 잠금 중에도 갱신. 2분 넘게 갱신이 없으면 \"늦게 들어와요\" 표시"
+  ],
+  "B-9": [
+    "실시간 현황 끄기",
+    "설정 › 탑서 › 실시간 현황을 끄고 여정 시작",
+    "여정 화면이 꺼져 있다는 사실과 켜는 방법을 알려 줌"
+  ],
+  "B-10": [
+    "재시동",
+    "여정 중 아이폰 재시동",
+    "앱을 열면 \"여정을 이어가요\"로 돌아오고, 오래된 정보를 새것처럼 보이지 않음"
+  ],
+  "B-11": [
+    "다국어",
+    "설정 › 탑서 › 언어를 English, 简体中文, 日本語로 바꿔 각각 한 번 탑승",
+    "앱, 잠금화면, 아일랜드, 알림이 그 언어. 정류장 이름은 한국어 그대로"
+  ],
+  "B-12": [
+    "저전력 모드",
+    "저전력 모드에서 B-6 반복",
+    "B-6과 같은 결과. 다르면 기록"
+  ],
+  "R-1": [
+    "짧은 구간",
+    "1–3정거장 짧은 구간. 버스가 아직 1–2정거장 전일 때 \"이 버스 확인하기\"",
+    "타기 전에는 기다림으로 보이고, 타기 전에 \"준비하세요\" 알림이 오지 않음. 탄 뒤 알림은 제때"
+  ],
+  "R-2": [
+    "시내버스",
+    "4–10정거장, 배차가 잦은 시내버스",
+    "한 정거장마다 숫자가 줄고, 두 정거장 전·다음 정거장·도착이 서로 다른 화면"
+  ],
+  "R-3": [
+    "긴 구간",
+    "10정거장 넘는 구간 (급행·간선)",
+    "진행 막대가 자연스럽고 알림이 제때"
+  ],
+  "R-4": [
+    "방향 확인",
+    "같은 번호에 방향이 여러 개인 노선",
+    "타기 전에 방향을 구분할 수 있음"
+  ],
+  "R-5": [
+    "같은 번호 두 대",
+    "같은 노선 버스 두 대가 다가올 때",
+    "번호판으로 구분 가능. 앱이 혼자 다른 버스로 바꾸지 않음"
+  ],
+  "R-6": [
+    "데이터 지연",
+    "공공 데이터가 늦거나 버스가 잠시 사라질 때 (생기면 기록)",
+    "상황에 맞는 문구, 숫자에 \"마지막 확인\" 표시"
+  ],
+  "R-7": [
+    "앱 재진입",
+    "여정 중 앱을 다시 열기",
+    "오래된 정보를 새것처럼 보이지 않고 이어짐"
+  ],
+  "R-8": [
+    "잠금 중 도착",
+    "화면을 잠근 채 도착",
+    "도착 알림 한 번. \"내렸어요\"로 끝남"
+  ],
+  "R-9": [
+    "버스 재선택",
+    "일부러 다른 버스를 확인",
+    "앱이 몰래 버스를 바꾸지 않음. \"다른 버스예요\"와 의견 \"다른 버스가 선택됐어요\"가 작동"
+  ],
+  "R-10": [
+    "목적지 통과",
+    "일부러 내릴 정류장을 지나침",
+    "\"안내 마치기\"와 돌아가는 방법이 나옴. 내렸다고 단정하지 않음"
+  ],
+  "B-7": [
+    "APNs 연결 후 · 강제 종료",
+    "푸시 설정을 검증한 뒤 여정 중 앱을 강제로 종료해요.",
+    "잠금 화면 갱신과 하차 알림이 실제로 전달돼요."
+  ],
+  "B-8": [
+    "APNs 연결 후 · 재연결",
+    "푸시 설정을 검증한 뒤 2분간 오프라인으로 두고 다시 연결해요.",
+    "오래된 위치가 최신으로 보이지 않고 연결 후 정상으로 돌아와요."
+  ]
+};
+const el = id => document.getElementById(id);
+for (const key of Object.keys(cases)) el("scenario").add(new Option(key+"　"+cases[key][0],key));
+function showCase(){
+ const [,how,expected]=cases[el("scenario").value];
+ el("how").textContent=how;
+ el("expect").textContent=expected;
+}
+el("scenario").onchange=showCase;
+showCase();
+let start,day,report;
+const events=[];
+const seconds=()=>Math.max(0,Math.round((Date.now()-start)/1000));
+const battery=id=>el(id).value===""?null:Number(el(id).value);
+function showLog(){
+ el("log").textContent=events.map(e=>Math.floor(e.seconds/60)+"분 "+e.seconds%60+"초　"+e.event).join("\n");
+ el("undo").disabled=events.length===0;
+}
+el("start").onclick=()=>{
+ if(!el("before").reportValidity())return;
+ start=Date.now();
+ day=new Date(start+9*3600000).toISOString().slice(0,10);
+ el("setup").disabled=true;
+ el("events").hidden=el("finish").hidden=false;
+ showLog();
+ el("events").querySelector("button").focus();
+};
+el("events").onclick=e=>{
+ if(e.target.tagName!=="BUTTON")return;
+ if(e.target.id==="undo")events.pop();
+ else events.push({event:e.target.textContent,seconds:seconds()});
+ showLog();
+};
+el("end").onclick=()=>{
+ if(!el("after").reportValidity())return;
+ const status=el("result").value.split(" ")[0];
+ const error=events.some(e=>/오류|따라감|중단/.test(e.event));
+ const id=el("scenario").value;
+ if(status==="PASS" && (error || !events.length || (id.startsWith("R-") && !events.some(e=>e.event==="승차")))){
+   alert("기록이 부족하거나 오류가 있어요. 결과를 다시 확인해 주세요.");return;
+ }
+ report={schema:"tapso-field-v1",case:id,day,device:el("device").value,language:el("language").value,
+ keepAlive:el("keep").value,lowPower:el("power").value,batteryStart:battery("before"),batteryEnd:battery("after"),
+ status,durationSeconds:seconds(),events};
+ el("events").hidden=true;
+ el("finish").hidden=true;
+ el("save").hidden=false;
+ el("summary").textContent=day+" · "+id+" · "+status+" · "+report.durationSeconds+"초 · "+events.length+"건";
+ el("download").focus();
+};
+el("download").onclick=()=>{
+ const link=document.createElement("a");
+ link.download=day+"-"+report.case+".json";
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+el("again").onclick=()=>{if(confirm("저장하지 않은 기록이 사라져요. 계속할까요?"))location.reload()};
+</script>
+</html>
