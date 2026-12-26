@@ -4,7 +4,7 @@ import { DEMO_ROUTE, DEMO_TRIP, DESTINATION_STOP, railProgress } from "../demo/r
 import type { Activity, IslandForm } from "../story/beats.ts";
 import { BrandMark } from "./BrandMark";
 import { BellIcon, MomentIcon, TimerIcon } from "./Icons";
-import { CitrusDot, CountOrSymbol, DolBuddy, JourneyRail, RouteBadge, TrustBadge } from "./RideParts";
+import { CitrusDot, CountOrSymbol, DolBuddy, JourneyRail, RouteBadge } from "./RideParts";
 
 /**
  * Web re-drawings of the Live Activity surfaces in
@@ -55,9 +55,7 @@ export function LockScreenActivity({ moment, remaining }: SurfaceProps) {
       <div className="la-lock-top">
         <RouteBadge number={DEMO_ROUTE.number} role={badgeRole} />
         <span className="la-lock-destination">{DESTINATION_STOP}</span>
-        {p.data !== "live" ? (
-          <TrustBadge kind="data" status={p.data} onDark />
-        ) : moment === "riding" ? (
+        {moment === "riding" ? (
           <DolBuddy moment={moment} size={22} />
         ) : null}
       </div>
@@ -126,10 +124,7 @@ function ExpandedContent({ p, remaining }: { p: MomentPresentation; remaining: n
         ) : (
           <span className="island-x-detail">{p.detail}</span>
         )}
-        <span className="island-x-trust">
-          <TrustBadge kind="vehicle" status={p.vehicle} plate={DEMO_TRIP.plate} onDark />
-          <TrustBadge kind="data" status={p.data} onDark />
-        </span>
+        <span className="island-x-detail">{DEMO_TRIP.plate}</span>
       </span>
     </span>
   );

@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { BUS_SCENES, BUS_VIEWS, type BusView, type SceneBus } from "../demo/busScene.ts";
 import { IOS_COPY } from "../demo/rideCopy.ts";
-import { presentMoment, type CountPresentation } from "../demo/rideMoments.ts";
+import { vehicleLabel, dataLabel, presentMoment, type CountPresentation } from "../demo/rideMoments.ts";
 import { BOARDING_STOP, DEMO_TRIP, TRIP_TOTAL_STOPS } from "../demo/rideStory.ts";
 import { islandOnPhone, resolveBeat, type Activity, type Beat, type Stage } from "../story/beats.ts";
 import { storyStore, useStory } from "../story/storyStore.ts";
 import { AppScreen, screenLabel } from "./AppScreens";
 import { BellIcon, BusIcon, CheckIcon } from "./Icons";
 import { HomeScreenPhone, Island, LockScreenActivity, LockScreenPhone, PhoneFrame, islandLabel, surfaceLabel } from "./NativeSurfaces";
-import { TrustBadge } from "./RideParts";
 
 /* Pictures of a beat ---------------------------------------------------------- */
 
@@ -136,13 +135,13 @@ export function TrustTable({ beat }: { beat: Beat }) {
       <div>
         <dt>이 버스가 맞나요?</dt>
         <dd>
-          <TrustBadge kind="vehicle" status={p.vehicle} plate={DEMO_TRIP.plate} onDark />
+          {vehicleLabel(p.vehicle)}{p.vehicle === "confirmed" ? ` · ${DEMO_TRIP.plate}` : ""}
         </dd>
       </div>
       <div>
         <dt>위치가 최신인가요?</dt>
         <dd>
-          <TrustBadge kind="data" status={p.data} onDark />
+          {dataLabel(p.data)}
         </dd>
       </div>
       <div>

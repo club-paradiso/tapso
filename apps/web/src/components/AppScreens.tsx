@@ -13,7 +13,7 @@ import {
   type StoryScreen,
 } from "../demo/rideStory.ts";
 import { BusIcon, CheckIcon, ChevronIcon, MomentIcon, PinIcon, SearchIcon } from "./Icons";
-import { CitrusDot, DolBuddy, JourneyRail, RouteBadge, TrustBadge } from "./RideParts";
+import { CitrusDot, DolBuddy, JourneyRail, RouteBadge } from "./RideParts";
 
 /**
  * The app screens the ride story walks through, re-drawn from the Product V2
@@ -182,9 +182,7 @@ export function CheckScreen({ stage }: { stage: "searching" | "proposed" | "conf
             </span>
             <span className="app-position">{IOS_COPY["check.position.atStop"]}</span>
           </div>
-          {stage === "confirmed" ? (
-            <TrustBadge kind="vehicle" status="confirmed" plate={DEMO_TRIP.plate} />
-          ) : (
+          {stage !== "confirmed" && (
             <>
               <span className="app-button app-button-primary">{IOS_COPY["check.confirm"]}</span>
               <span className="app-button">{IOS_COPY["check.reject"]}</span>
@@ -263,11 +261,8 @@ export function RideScreen({ moment, remaining }: { moment: ScreenMoment; remain
           </>
         )}
       </div>
-      <div className="app-trust-row">
-        <TrustBadge kind="vehicle" status={p.vehicle} plate={DEMO_TRIP.plate} />
-        <TrustBadge kind="data" status={p.data} />
-      </div>
-      {moment !== "arrived" && moment !== "nextStop" ? (
+      <div className="app-vehicle"><BusIcon /> {DEMO_TRIP.plate}</div>
+      {p.count !== "hidden" && moment !== "arrived" && moment !== "nextStop" ? (
         <ol className="app-ladder">
           <li>
             <small>{IOS_COPY["ride.now"]}</small>
