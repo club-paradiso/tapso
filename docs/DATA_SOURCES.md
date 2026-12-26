@@ -132,3 +132,18 @@ The Passive Shadow v3 evidence of record (collection run `36098610702`) came thr
   - Field-validation and beta ride captures submitted through the Railway collector are stored raw (gzip + base64, chunked) with their sanitized report in Upstash Redis under `tapso:field-validation:v1:` (`services/api/src/fieldValidation.ts`). A beta ride in progress is journaled in the same database under `tapso:beta-tester:v1:` (`services/api/src/captureJournal.ts`).
 - Capture request parameters, collection time, provider identity, and schema assumptions for live validation.
 - TAGO snapshot acquisition time is not the same as provider update time. Measure cadence from content changes.
+
+### Airport-origin night express day applicability (2026-12-26)
+
+The 2026-12-21 XLSX refresh contains the new night services, schedule IDs
+405187 (101), 405188 (102), and 405189 (121). No additional timetable rows
+are needed. The raw workbooks omit the day type. [BIS notice 712](https://bus.jeju.go.kr/notice/detail?noticeId=712)
+announces the airport-origin additions from 2026-11-25 with no weekday
+restriction; [Yonhap's report of the provincial announcement](https://www.yna.co.kr/amp/view/AKR20261120068300056)
+specifies one trip per day per route. The runtime supplements day applicability
+only for these exact reviewed XLSX checksums, matching the published start,
+destination, and effective date. The original data is unchanged; the view
+retains separate `dayTypeEvidence` identifying the notice and report. A changed
+workbook or unrecognized service falls back to the normal day-type rules.
+This is a published schedule, not evidence of an actual bus or a cancellation
+check; the normal effective-date, freshness, conflict and midnight gates apply.

@@ -293,7 +293,50 @@ export interface TripEnd {
   from: string;
 }
 
+/** Additional evidence for a day label, distinct from the original XLSX. */
+export interface TimetableDayTypeEvidence {
+  notice: string;
+  dailyFrequencyReport: string;
+  originalDayType: "unstated";
+}
+
+type EvidencedTimetableService = TimetableService & { dayTypeEvidence?: TimetableDayTypeEvidence };
+
+// Notice 712 adds these airport-origin services from Nov 25. The provincial
+// announcement reports one trip per day (Yonhap, Nov 22). The XLSX keeps
+// dayType unstated, so only these exact reviewed workbook versions qualify.
+// Never generalize "심야" to daily or override a stated day type.
+const AIRPORT_NIGHT_DAY_EVIDENCE = {
+  "405187": { route: "101", sha256: "457fc848081c0726b3564adb36fe3df0038368a08d507e833979e94dc8ee9449", departure: "22:40", end: "고성" },
+  "405188": { route: "102", sha256: "b4926181550615cdc213858db7500cbe65bf2b4391685fcbb9e8f1d665cc068a", departure: "22:40", end: "고산" },
+  "405189": { route: "121", sha256: "5941e56ba7b504fd5af5004a2862593a0b865d7150cc3bed9b172fca26a664d5", departure: "22:45", end: "남원읍사무소" },
+} as const;
+
+/** Preserve the raw source unchanged. A changed workbook requires re-review. */
+export function withDayTypeEvidence(dataset: OfficialTimetableDataset, service: TimetableService): EvidencedTimetableService {
+  const id = dataset.source.scheduleId;
+  const evidence = id && Object.hasOwn(AIRPORT_NIGHT_DAY_EVIDENCE, id)
+    ? AIRPORT_NIGHT_DAY_EVIDENCE[id as keyof typeof AIRPORT_NIGHT_DAY_EVIDENCE] : undefined;
+  if (!evidence || dataset.source.sha256 !== evidence.sha256 ||
+      dataset.status !== "parsed" || service.status !== "ok" ||
+      service.dayType !== "unstated" || service.effectiveFrom !== "2026-11-25" ||
+      service.effectiveThrough !== undefined || !service.serviceLabels?.includes("심야") ||
+      service.routeNumbers.length !== 1 || service.routeNumbers[0] !== evidence.route ||
+      service.timepoints[0] !== "공항" || service.timepoints.at(-1) !== evidence.end ||
+      service.trips.length !== 1 || service.trips[0]?.routeNumber !== evidence.route ||
+      service.trips[0]?.firstTime !== evidence.departure || service.trips[0]?.times[0] !== evidence.departure ||
+      service.trips[0]?.conditions?.length || service.trips[0]?.operatesOn?.length) return service;
+  return { ...service, dayType: "daily", dayLabel: "매일 (별도 운행 발표)",
+    dayTypeEvidence: {
+      notice: "https://bus.jeju.go.kr/notice/detail?noticeId=712",
+      dailyFrequencyReport: "https://www.yna.co.kr/amp/view/AKR20261120068300056",
+      originalDayType: "unstated",
+    },
+  };
+}
+
 export interface ServiceView {
+  dayTypeEvidence?: TimetableDayTypeEvidence;
   scheduleId?: string;
   direction: string;
   dayType: TimetableDayType;
@@ -355,7 +398,8 @@ export function routeTimetableView(bundle: TimetableBundle, calendar: HolidayCal
   const views: ServiceView[] = [];
   for (const dataset of bundle.datasets) {
     if (!dataset.routeNumbers.includes(routeNo)) continue;
-    for (const service of dataset.services) {
+    for (const rawService of dataset.services) {
+      const service = withDayTypeEvidence(dataset, rawService);
       if (!service.routeNumbers.includes(routeNo) || !withinPublishedWindow(service, date)) continue;
       if (service.effectiveThrough !== undefined && dayTypeApplies(service.dayType, day) === "does_not_apply") continue;
       const trips = service.trips.filter((trip) => trip.routeNumber === routeNo);
@@ -424,7 +468,7 @@ export function timetableIndex(bundle: TimetableBundle): { routeNo: string; stat
   return [...status].map(([routeNo, value]) => ({ routeNo, status: value })).sort((left, right) => compareRouteNumbers(left.routeNo, right.routeNo));
 }
 
-function serviceView(dataset: OfficialTimetableDataset, service: TimetableService, trips: TimetableTrip[], timepoints: string[], day: ServiceDay): ServiceView {
+function serviceView(dataset: OfficialTimetableDataset, service: EvidencedTimetableService, trips: TimetableTrip[], timepoints: string[], day: ServiceDay): ServiceView {
   const plain = trips.filter((trip) => trip.firstTime !== null && !(trip.conditions?.length));
   const ends = plain.map((trip) => ({ time: trip.firstTime!, from: startPlace(trip, timepoints) }));
   const first = ends.reduce<TripEnd | null>((best, end) => (best === null || end.time < best.time ? end : best), null);
@@ -437,6 +481,7 @@ function serviceView(dataset: OfficialTimetableDataset, service: TimetableServic
     ...(dataset.source.scheduleId ? { scheduleId: dataset.source.scheduleId } : {}),
     direction: service.direction,
     dayType: service.dayType,
+    ...(service.dayTypeEvidence ? { dayTypeEvidence: service.dayTypeEvidence } : {}),
     ...(service.dayLabel ? { dayLabel: service.dayLabel } : {}),
     ...(service.serviceLabels ? { serviceLabels: service.serviceLabels } : {}),
     applicability: dayTypeApplies(service.dayType, day),

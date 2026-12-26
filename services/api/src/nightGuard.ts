@@ -32,7 +32,7 @@
  * - Two applicable tables for one direction on one service date: `uncertain`.
  */
 
-import { timetableFreshness, timetableSourceForRoute, withinPublishedWindow, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
+import { timetableFreshness, timetableSourceForRoute, withinPublishedWindow, withDayTypeEvidence, type TimetableDayTypeEvidence, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
 import { dayTypeApplies, serviceDay, type DayTypeApplicability, type HolidayCalendar } from "./serviceDay.ts";
 
 export const NIGHT_GUARD_SCHEMA_VERSION = "tapso-night-guard-v1";
@@ -93,6 +93,7 @@ export interface NightGuardEntry {
   /** The service day this table is read for; the day before the calendar date after midnight. */
   serviceDate: string;
   dayType: string;
+  dayTypeEvidence?: TimetableDayTypeEvidence;
   dayLabel?: string;
   serviceLabels?: string[];
   applicability: DayTypeApplicability;
@@ -157,10 +158,11 @@ export function nightGuardView(bundle: TimetableBundle, calendar: HolidayCalenda
     } catch {
       continue;
     }
-    const candidates: { dataset: OfficialTimetableDataset; service: TimetableService; trips: TimetableTrip[]; applicability: DayTypeApplicability }[] = [];
+    const candidates: { dataset: OfficialTimetableDataset; service: ReturnType<typeof withDayTypeEvidence>; trips: TimetableTrip[]; applicability: DayTypeApplicability }[] = [];
     for (const dataset of bundle.datasets) {
       if (!dataset.routeNumbers.includes(routeNo)) continue;
-      for (const service of dataset.services) {
+      for (const rawService of dataset.services) {
+        const service = withDayTypeEvidence(dataset, rawService);
         if (!service.routeNumbers.includes(routeNo) || !withinPublishedWindow(service, serviceDate)) continue;
         const trips = service.trips.filter((trip) => trip.routeNumber === routeNo);
         if (trips.length === 0) continue;
@@ -210,7 +212,7 @@ interface EvaluationContext {
 }
 
 function evaluate(
-  candidate: { dataset: OfficialTimetableDataset; service: TimetableService; trips: TimetableTrip[]; applicability: DayTypeApplicability },
+  candidate: { dataset: OfficialTimetableDataset; service: ReturnType<typeof withDayTypeEvidence>; trips: TimetableTrip[]; applicability: DayTypeApplicability },
   context: EvaluationContext,
 ): NightGuardEntry {
   const { dataset, service, trips, applicability } = candidate;
@@ -236,6 +238,7 @@ function evaluate(
     ...(dataset.source.scheduleId ? { scheduleId: dataset.source.scheduleId } : {}),
     serviceDate: context.serviceDate,
     dayType: service.dayType,
+    ...(service.dayTypeEvidence ? { dayTypeEvidence: service.dayTypeEvidence } : {}),
     ...(service.dayLabel ? { dayLabel: service.dayLabel } : {}),
     ...(service.serviceLabels ? { serviceLabels: service.serviceLabels } : {}),
     applicability,
