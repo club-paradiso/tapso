@@ -144,7 +144,7 @@
  "ride.checking.headline": "バスを再確認しています",
  "ride.closeApp": "サンプル乗車はTAPSOを開いている間だけ進みます。ロック画面とDynamic Islandにも同じ案内が表示されます。",
  "ride.closeApp.live": "TAPSOは開いている間バスを確認します。アプリを離れると、ロック画面は最後の確認のままになることがあります。",
- "ride.closeApp.livePush": "TAPSOを閉じても、ロック画面とDynamic Islandは更新され続けます。",
+ "ride.closeApp.livePush": "ロック画面の更新をリクエストしました。更新が遅いときはアプリを開いてください。",
  "ride.delayed.compact": "遅延",
  "ride.delayed.detail": "追跡は続いています。車内の停留所表示も確認してください",
  "ride.delayed.eyebrow": "遅延",

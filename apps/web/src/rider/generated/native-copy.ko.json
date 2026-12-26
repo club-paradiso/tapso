@@ -144,7 +144,7 @@
  "ride.checking.headline": "버스 위치를 다시 확인하고 있어요",
  "ride.closeApp": "샘플 여정은 앱을 켜 둔 동안만 진행돼요. 잠금 화면과 다이나믹 아일랜드에도 같은 안내가 보여요.",
  "ride.closeApp.live": "탑서를 열어 두는 동안 버스 위치를 확인해요. 앱을 나가면 잠금 화면 안내가 마지막으로 확인한 위치에 머물 수 있어요.",
- "ride.closeApp.livePush": "앱을 닫아도 잠금 화면과 다이나믹 아일랜드 안내가 갱신돼요.",
+ "ride.closeApp.livePush": "잠금 화면 업데이트를 요청했어요. 안내가 늦으면 앱을 열어 주세요.",
  "ride.delayed.compact": "위치 늦음",
  "ride.delayed.detail": "마지막으로 받은 위치를 보여 드려요. 차내 안내방송과 정류장 표시를 함께 확인해 주세요.",
  "ride.delayed.eyebrow": "위치 늦음",

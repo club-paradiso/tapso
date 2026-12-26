@@ -1298,6 +1298,7 @@ final class TapsoAppModel {
         stopLivePolling()
         demoPlaybackTask?.cancel()
         pushTokenTask?.cancel()
+        liveActivityPushRegistered = false
         guard var ride = activeRide, let destination = ride.draft.destination else { return }
         endLiveRideSession(ride)
         let finalMoment = ride.guidance.moment
@@ -1326,6 +1327,7 @@ final class TapsoAppModel {
         stopLivePolling()
         demoPlaybackTask?.cancel()
         pushTokenTask?.cancel()
+        liveActivityPushRegistered = false
         guard var ride = activeRide else { return }
         endLiveRideSession(ride)
         ride.session.cancel()
@@ -2132,6 +2134,7 @@ final class TapsoAppModel {
 
     func rideSceneChanged(isActive: Bool) async {
         rideInForeground = isActive
+        if isActive && isLiveRide { updateKeepAlive() }
         trace("lifecycle", detail: isActive ? "active" : "inactive")
         guard isLiveRide else { return }
         if isActive {
@@ -2640,17 +2643,50 @@ final class TapsoAppModel {
         liveActivityPushRegistered = false
         guard !hybridTrackingEnabled, let sessionID = activeRide?.live?.sessionID, let tokens = liveActivity?.pushTokens() else { return }
         let api = self.api
-        pushTokenTask = Task {
+        pushTokenTask = Task { [weak self] in
+            var registered: Data?
             for await token in tokens {
-                guard !Task.isCancelled else { return }
-                let accepted = (try? await api.registerLiveActivityToken(sessionID: sessionID, token: token)) != nil
-                if accepted {
-                    self.liveActivityPushRegistered = true
-                    // The server pushes now; the location service is no longer needed.
-                    self.updateKeepAlive()
-                }
+                guard !Task.isCancelled, let self, self.activeRide?.live?.sessionID == sessionID,
+                      !self.liveRideEndedByServer else { return }
+                guard token != registered else { continue }
+                // A rotated token invalidates the previous delivery address. Never
+                // carry its successful registration through a failed replacement.
+                registered = nil
+                self.liveActivityPushRegistered = false
+                let accepted = await Self.registerActivityToken(
+                    current: { self.activeRide?.live?.sessionID == sessionID && !self.liveRideEndedByServer },
+                    send: { try await api.registerLiveActivityToken(sessionID: sessionID, token: token) }
+                )
+                guard !Task.isCancelled, self.activeRide?.live?.sessionID == sessionID,
+                      !self.liveRideEndedByServer else { return }
+                if accepted { registered = token }
+                self.liveActivityPushRegistered = accepted
+                if accepted || self.rideInForeground { self.updateKeepAlive() }
             }
         }
+    }
+
+    /// The registration PUT is idempotent. Retry bounded transport failures
+    /// only. Never retry a rejected token or guess a rate-limit interval.
+    static func registerActivityToken(
+        current: @MainActor () -> Bool,
+        sleep: @MainActor (Int) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        send: @MainActor () async throws -> Void
+    ) async -> Bool {
+        for delay in [0, 2, 8] {
+            guard !Task.isCancelled, current() else { return false }
+            if delay > 0 {
+                do { try await sleep(delay) } catch { return false }
+                guard !Task.isCancelled, current() else { return false }
+            }
+            do {
+                try await send()
+                return !Task.isCancelled && current()
+            } catch let failure as TransitAPIFailure {
+                guard [.offline, .timedOut, .server].contains(failure) else { return false }
+            } catch { return false }
+        }
+        return false
     }
 
     func contentState() -> TapsoActivityAttributes.ContentState? {

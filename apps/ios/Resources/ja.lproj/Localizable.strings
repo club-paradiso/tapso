@@ -426,7 +426,7 @@
 "live.stops.catalogMoved.title" = "この路線は変更されました";
 "live.stops.catalogMoved.body" = "路線の現在の停留所リストから、停留所を選び直してください。";
 "ride.closeApp.live" = "TAPSOは開いている間バスを確認します。アプリを離れると、ロック画面は最後の確認のままになることがあります。";
-"ride.closeApp.livePush" = "TAPSOを閉じても、ロック画面とDynamic Islandは更新され続けます。";
+"ride.closeApp.livePush" = "ロック画面の更新をリクエストしました。更新が遅いときはアプリを開いてください。";
 "route.timetable.loading" = "公式時刻表を確認しています";
 "route.timetable.failed" = "公式時刻表を読み込めませんでした。リアルタイム情報での乗車はそのまま使えます。";
 "route.timetable.today" = "今日の時刻表";

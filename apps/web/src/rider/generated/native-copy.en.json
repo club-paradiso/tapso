@@ -144,7 +144,7 @@
  "ride.checking.headline": "Rechecking your bus",
  "ride.closeApp": "The sample ride runs only while TAPSO is open. The Lock Screen and Dynamic Island show the same guidance.",
  "ride.closeApp.live": "TAPSO checks the bus while it's open. If you leave the app, the Lock Screen may stay at the last check.",
- "ride.closeApp.livePush": "Even with TAPSO closed, the Lock Screen and Dynamic Island keep updating.",
+ "ride.closeApp.livePush": "Lock Screen updates requested. Open TAPSO if updates are delayed.",
  "ride.delayed.compact": "Delayed",
  "ride.delayed.detail": "Still tracking. Check the bus's own stop display too",
  "ride.delayed.eyebrow": "Delayed",

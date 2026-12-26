@@ -46,7 +46,7 @@ final class LiveActivityClient {
     /// started without push never yields one.
     func pushTokens() -> AsyncStream<Data>? {
         guard let activity else { return nil }
-        return AsyncStream { continuation in
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {
                 for await token in activity.pushTokenUpdates {
                     continuation.yield(token)

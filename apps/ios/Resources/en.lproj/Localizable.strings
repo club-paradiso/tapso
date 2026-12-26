@@ -425,7 +425,7 @@
 "live.stops.catalogMoved.title" = "This route has changed";
 "live.stops.catalogMoved.body" = "Choose your stop again on the route's current stop list.";
 "ride.closeApp.live" = "TAPSO checks the bus while it's open. If you leave the app, the Lock Screen may stay at the last check.";
-"ride.closeApp.livePush" = "Even with TAPSO closed, the Lock Screen and Dynamic Island keep updating.";
+"ride.closeApp.livePush" = "Lock Screen updates requested. Open TAPSO if updates are delayed.";
 "route.timetable.loading" = "Checking the official timetable";
 "route.timetable.failed" = "Couldn't load the official timetable. You can still ride with live data.";
 "route.timetable.today" = "Today's timetable";
