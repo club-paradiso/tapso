@@ -17,7 +17,7 @@
  */
 
 import type { RouteRequest, StopOnRoute, VehicleObservation } from "./domain.ts";
-import type { TransitProvider } from "./provider.ts";
+import { ProviderRateLimitedError, type TransitProvider } from "./provider.ts";
 import type { RideSnapshot } from "./rideCapture.ts";
 import {
   PASSIVE_SHADOW_POLICY_VERSION,
@@ -234,31 +234,51 @@ export async function preflightRoutes(options: {
   routeNumbers: string[];
   maxRoutes: number;
   maxCalls: number;
+  sleep?: (milliseconds: number) => Promise<void>;
 }): Promise<{ selected: RouteRequest[]; preflight: RoutePreflight[]; calls: number; failedCalls: number }> {
   let calls = 0;
   let failedCalls = 0;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  let failuresInARow = 0;
+  let throttled = false;
+  // Only preflight is paced. No extra attempts, and no change to the
+  // observation cadence or time stamps once a window is collecting.
+  async function beforeRead() {
+    if (calls > 0) await sleep(1_000 * 2 ** Math.min(failuresInARow, 3));
+    calls += 1;
+  }
+  function failed(error: unknown) {
+    failedCalls += 1;
+    failuresInARow += 1;
+    throttled = error instanceof ProviderRateLimitedError;
+  }
   const candidates = new Set(options.routeIds);
   for (const routeNumber of options.routeNumbers) {
-    if (!options.discovery || calls >= options.maxCalls) break;
-    calls += 1;
+    if (!options.discovery || throttled || calls >= options.maxCalls) break;
+    await beforeRead();
     try {
       for (const route of await options.discovery.routes(options.cityCode, routeNumber)) candidates.add(route.routeId);
-    } catch {
-      failedCalls += 1;
+      failuresInARow = 0;
+    } catch (error) {
+      failed(error);
     }
   }
   const preflight: RoutePreflight[] = [];
   for (const routeId of candidates) {
-    if (calls >= options.maxCalls) break;
-    calls += 1;
+    if (throttled || calls >= options.maxCalls) break;
+    await beforeRead();
     try {
       const vehicles = await options.provider.vehicles({ routeId, cityCode: options.cityCode });
       preflight.push({ routeId, vehicles: vehicles.length });
+      failuresInARow = 0;
     } catch (error) {
-      failedCalls += 1;
+      failed(error);
       preflight.push({ routeId, vehicles: null, error: safeError(error) });
     }
   }
+  // Keep the observations but never start polling a provider that just
+  // refused the preflight. The CLI records PREFLIGHT_PROVIDER_FAILURE.
+  if (throttled) return { selected: [], preflight, calls, failedCalls };
   const selected = preflight
     .filter((row) => (row.vehicles ?? 0) >= 1)
     .sort((left, right) => (right.vehicles ?? 0) - (left.vehicles ?? 0) || left.routeId.localeCompare(right.routeId))

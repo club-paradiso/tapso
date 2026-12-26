@@ -49,7 +49,7 @@ test("the collector emits a file for empty and failed preflight reads", async (t
   const address = server.address();
   assert.ok(address && typeof address === "object");
   const base = `http://127.0.0.1:${address.port}`;
-  for (const [status, expected, exit] of [[200, "NO_RUNNING_SAMPLE", 4], [503, "PROVIDER_UNAVAILABLE", 5]] as const) {
+  for (const [status, expected, exit] of [[200, "NO_RUNNING_SAMPLE", 4], [503, "PROVIDER_UNAVAILABLE", 5], [429, "PROVIDER_UNAVAILABLE", 5]] as const) {
     providerStatus = status;
     const raw = path.join(workspace, "raw");
     const result = path.join(workspace, `result-${status}.json`);

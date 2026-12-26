@@ -464,7 +464,7 @@ type AttemptOutcome =
   | { kind: "payload"; payload: unknown };
 
 /** TAGO's own Retry-After in whole seconds when it gives one, bounded; otherwise the assumed default. */
-function retryAfterSeconds(header: string | null): number {
+export function retryAfterSeconds(header: string | null): number {
   const seconds = header === null || !/^\d+$/.test(header.trim()) ? Number.NaN : Number(header.trim());
   if (!Number.isFinite(seconds)) return TAGO_RATE_LIMIT_RETRY_AFTER_SECONDS;
   return Math.min(TAGO_RETRY_AFTER_MAX_SECONDS, Math.max(1, seconds));
