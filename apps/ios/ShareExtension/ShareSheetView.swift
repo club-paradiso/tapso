@@ -333,9 +333,9 @@ struct ShareActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(TapsoColor.textOnAccent)
+            .foregroundStyle(TapsoColor.onAction)
             .frame(maxWidth: .infinity, minHeight: TapsoSize.primaryButtonHeight)
-            .background(TapsoColor.journeyActive, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+            .background(TapsoColor.action, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
             .opacity(configuration.isPressed ? 0.82 : 1)
             .contentShape(Rectangle())
     }

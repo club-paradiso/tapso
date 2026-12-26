@@ -30,7 +30,7 @@ struct TapsoRootView: View {
                 }
             }
         }
-        .tint(TapsoColor.mintDeep)
+        .tint(TapsoColor.action)
         .animation(TapsoMotion.animation(TapsoMotion.standard, reduceMotion: reduceMotion), value: model.hasActiveRide)
         .task { await model.resumeIfNeeded() }
         .task { await model.refreshCatalog() }

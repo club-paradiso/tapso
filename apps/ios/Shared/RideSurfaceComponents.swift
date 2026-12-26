@@ -7,7 +7,7 @@ import TapsoTransit
 /// Route number in a rounded capsule. Figma: `RouteBadge / V2`.
 struct RouteBadge: View {
     let number: String
-    var role: RideColorRole = .journeyActive
+    var role: RideColorRole = .neutral
     var compact = false
 
     var body: some View {

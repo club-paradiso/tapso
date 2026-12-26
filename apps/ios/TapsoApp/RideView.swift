@@ -67,7 +67,7 @@ struct RideView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: TapsoSpace.xs) {
-                        RouteBadge(number: model.routeNumber, role: model.guidance?.colorRole ?? .journeyActive, compact: true)
+                        RouteBadge(number: model.routeNumber, role: model.guidance?.colorRole ?? .neutral, compact: true)
                         Text(verbatim: model.destinationName)
                             .font(.tapso(.subheadline, .semibold))
                             .lineLimit(1)
@@ -402,7 +402,7 @@ struct RideContent: View {
                         .font(.tapso(.subheadline, .semibold))
                         .foregroundStyle(TapsoColor.textPrimary)
                 }
-                .tint(TapsoColor.journeyActive)
+                .tint(TapsoColor.systemControl)
                 .accessibilityIdentifier("ride-keep-alive")
                 Text(on ? "ride.keepAlive.on" : "ride.closeApp.live")
                     .font(.tapso(.footnote))

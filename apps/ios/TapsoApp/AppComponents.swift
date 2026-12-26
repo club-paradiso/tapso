@@ -5,8 +5,8 @@ import TapsoTransit
 
 /// One primary action per screen. 56 pt tall for a moving bus. Figma: `Button / V2` (`kind=primary`).
 struct PrimaryButtonStyle: ButtonStyle {
-    var fill: Color = TapsoColor.journeyActive
-    var foreground: Color = TapsoColor.textOnAccent
+    var fill: Color = TapsoColor.action
+    var foreground: Color = TapsoColor.onAction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -187,7 +187,7 @@ struct RideAgainRow: View {
                     } else if !typeSize.isAccessibilitySize {
                         Image(systemName: "arrow.forward.circle.fill")
                             .font(.tapso(.title2))
-                            .foregroundStyle(TapsoColor.journeyActive)
+                            .foregroundStyle(TapsoColor.action)
                             .accessibilityHidden(true)
                     }
                 }

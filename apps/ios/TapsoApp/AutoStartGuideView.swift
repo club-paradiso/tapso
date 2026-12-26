@@ -150,7 +150,7 @@ struct AutoStartGuideContent: View {
                                 .foregroundStyle(TapsoColor.textSecondary)
                         }
                     }
-                    .tint(TapsoColor.journeyActive)
+                    .tint(TapsoColor.systemControl)
                     .disabled(!row.isLive)
                 }
                 if let key = failureKey {

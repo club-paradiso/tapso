@@ -160,7 +160,7 @@ struct PlaceLookupSection: View {
                         } icon: {
                             Image(systemName: "map")
                         }
-                        .foregroundStyle(TapsoColor.mintDeep)
+                        .foregroundStyle(TapsoColor.action)
                         .frame(maxWidth: .infinity, minHeight: TapsoSize.minimumTouch, alignment: .leading)
                         .contentShape(Rectangle())
                     }
@@ -209,7 +209,7 @@ struct PlaceLookupSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button("common.retry") { attempt += 1 }
                     .font(.tapso(.subheadline, .semibold))
-                    .foregroundStyle(TapsoColor.mintDeep)
+                    .foregroundStyle(TapsoColor.action)
                     .frame(minHeight: TapsoSize.minimumTouch)
             }
         case let .found(searched, places, source):

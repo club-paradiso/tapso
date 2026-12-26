@@ -30,6 +30,13 @@ enum TapsoColor {
     /// Text on basalt and the Dynamic Island, which are dark in every appearance.
     static let textOnDarkSurface = Color.white
 
+    // MARK: Actions
+    // Use the existing high-contrast ink pair. Reserve mint for observations.
+    static let action = textPrimary
+    static let onAction = backgroundPrimary
+    /// System controls draw a white label or thumb in either appearance.
+    static let systemControl = Color(hex: 0x66747A)
+
     // MARK: Lines
     static let separator = dynamic(light: 0xE1E6E4, dark: 0x2A373B)
 

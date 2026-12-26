@@ -339,7 +339,7 @@ struct ReturnTripRow: View {
                     .font(.tapso(.footnote, .semibold))
                     .frame(minHeight: TapsoSize.minimumTouch)
             }
-            .foregroundStyle(TapsoColor.mintDeep)
+            .foregroundStyle(TapsoColor.action)
         case .tooEarly, .notOffered:
             EmptyView()
         }
