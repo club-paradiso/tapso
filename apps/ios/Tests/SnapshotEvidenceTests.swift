@@ -1,3 +1,4 @@
+import UIKit
 import UserNotifications
 import SwiftUI
 import XCTest
@@ -631,11 +632,45 @@ final class SnapshotEvidenceTests: XCTestCase {
             .background(background ?? TapsoColor.backgroundPrimary)
             .environment(\.colorScheme, scheme)
             .environment(\.dynamicTypeSize, typeSize)
+        // ImageRenderer substitutes a yellow prohibited sign for UIKit views.
+        // These scenarios contain a Menu, Toggle, progress spinner or Picker.
+        let hosted = ["08b", "13b", "13c", "13d", "28", "29", "31", "33", "44", "46"]
+        if hosted.contains(where: { name.hasPrefix($0 + "-") }) {
+            let png = try renderSystemControls(content, width: width, scheme: scheme)
+            try png.write(to: directory.appendingPathComponent("\(name).png"))
+            return
+        }
         let renderer = ImageRenderer(content: content)
         renderer.scale = 2
         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
         let data = try XCTUnwrap(renderer.uiImage?.pngData(), "\(name) rendered")
         try data.write(to: directory.appendingPathComponent("\(name).png"))
+    }
+
+    private func renderSystemControls(_ content: some View, width: CGFloat, scheme: ColorScheme) throws -> Data {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let controller = UIHostingController(rootView: content)
+        controller.safeAreaRegions = []
+        controller.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        let size = controller.sizeThatFits(in: CGSize(width: width, height: 10_000))
+        XCTAssertGreaterThan(size.height, 0)
+        XCTAssertLessThan(size.height, 10_000)
+        let bounds = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        let window = UIWindow(windowScene: scene)
+        window.frame = bounds
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        controller.view.frame = bounds
+        controller.view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
+            let complete = controller.view.drawHierarchy(in: bounds, afterScreenUpdates: true)
+            XCTAssertTrue(complete, "Incomplete system control snapshot")
+        }
+        return try XCTUnwrap(image.pngData())
     }
 }
 
