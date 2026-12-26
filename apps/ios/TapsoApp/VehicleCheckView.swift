@@ -255,10 +255,17 @@ struct BoardingReadinessView: View {
                     NoteLine(LocalizedStringKey(key))
                 }
                 if !value.activities || value.notifications == .denied || value.notifications == .provisional {
-                    Button("settings.openSystem") {
+                    Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: {
+                        Text("settings.openSystem")
+                            .underline()
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: TapsoSize.minimumTouch, alignment: .leading)
                     }
-                    .frame(minHeight: TapsoSize.minimumTouch)
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -270,11 +277,15 @@ struct BoardingContextCard: View {
     let boardingName: String
     let destinationName: String
     var direction: String? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let header = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xs))
+            : AnyLayout(HStackLayout(spacing: TapsoSpace.sm))
         TapsoCard {
             VStack(alignment: .leading, spacing: TapsoSpace.sm) {
-                HStack {
+                header {
                     RouteBadge(number: routeNumber)
                     if let direction, !direction.isEmpty {
                         Text(String(format: RideText.string("route.headsign"), direction))
@@ -290,6 +301,7 @@ struct BoardingContextCard: View {
 
 /// One candidate bus: the plate as painted on the bus, and where it is. Figma: `ConfirmationCard / V2`.
 struct ConfirmationCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let proposal: VehicleProposal
     let routeNumber: String
     let confirmed: Bool
@@ -301,6 +313,9 @@ struct ConfirmationCard: View {
     private var plateLeads: Bool { plateDistinguishes || proposal.position == .unknown }
 
     var body: some View {
+        let plate = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: TapsoSpace.xs))
         HStack(spacing: TapsoSpace.md) {
             VStack(alignment: .leading, spacing: TapsoSpace.xxs) {
                 RouteBadge(number: routeNumber, role: confirmed ? .journeyActive : .journeyChecking)
@@ -310,20 +325,25 @@ struct ConfirmationCard: View {
                     .font(.tapso(proposal.position == .unknown ? .subheadline : .title, proposal.position == .unknown ? .semibold : .heavy))
                     .foregroundStyle(proposal.position == .unknown ? TapsoColor.textSecondary : TapsoColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .firstTextBaseline, spacing: TapsoSpace.xs) {
+                plate {
                     Text("check.plateHint")
                         .font(.tapso(.footnote))
                         .foregroundStyle(TapsoColor.textTertiary)
                     Text(verbatim: proposal.maskedPlate)
                         .font(.tapso(plateLeads ? .title2 : .subheadline, plateLeads ? .heavy : .semibold))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .layoutPriority(1)
                         .foregroundStyle(plateLeads ? TapsoColor.textPrimary : TapsoColor.textSecondary)
                 }
             }
-            Spacer(minLength: 0)
-            Image(systemName: confirmed ? "checkmark.circle.fill" : (selectable ? "hand.tap" : "bus.doubledecker"))
-                .font(.tapso(.title))
-                .foregroundStyle(confirmed ? TapsoColor.vehicleConfirmed : TapsoColor.vehicleNeedsConfirmation)
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+                Image(systemName: confirmed ? "checkmark.circle.fill" : (selectable ? "hand.tap" : "bus.doubledecker"))
+                    .font(.tapso(.title))
+                    .foregroundStyle(confirmed ? TapsoColor.vehicleConfirmed : TapsoColor.vehicleNeedsConfirmation)
+            }
         }
         .padding(TapsoSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
