@@ -405,6 +405,10 @@ struct CatalogTripsContent: View {
         )))
     }
 
+    private static func approachDistance(_ meters: Int) -> String {
+        String(format: RideText.string("distance.about"), RideText.distance(meters))
+    }
+
     static func sentence(route: String, direction: String, boarding: String, destination: String,
                          detail: String, position: TripArrival, stale: Bool, estimate: String?,
                          nearest: Bool, shortest: String?) -> String {
@@ -415,8 +419,13 @@ struct CatalogTripsContent: View {
         case .notChecked: status = RideText.string("boardFirst.arrival.notChecked")
         case .unavailable: status = RideText.string("boardFirst.arrival.unavailable")
         case let .approaching(bus):
-            status = bus.stopsAway == 0 ? RideText.string("boardFirst.arrival.atStop")
+            let stops = bus.stopsAway == 0 ? RideText.string("boardFirst.arrival.atStop")
                 : String(format: RideText.string(bus.stopsAway == 1 ? "a11y.compact.waiting.one" : "a11y.compact.waiting"), bus.stopsAway)
+            if bus.stopsAway > 0, let meters = bus.metersAway {
+                status = stops + ", " + Self.approachDistance(meters)
+            } else {
+                status = stops
+            }
         }
         let parts: [String?] = [
             String(format: RideText.string("a11y.route"), route),
@@ -492,7 +501,7 @@ struct CatalogTripsContent: View {
                         .font(.tapso(.caption2, .bold))
                     if let meters = approach.metersAway {
                         // What the order is by: the road the bus still has to cover.
-                        Text(String(format: RideText.string("distance.about"), RideText.distance(meters)))
+                        Text(Self.approachDistance(meters))
                             .font(.tapso(.caption2))
                             .monospacedDigit()
                     }
