@@ -39,6 +39,8 @@ export interface ControllerState {
   reading: boolean;
   confirming: boolean;
   restored: boolean;
+  /** Cached positions are last-known until a foreground response arrives. */
+  needsRead: boolean;
 }
 
 export interface ControllerDeps {
@@ -61,8 +63,9 @@ export class RideController {
   private readonly listeners = new Set<(state: ControllerState) => void>();
   private readonly deps: Required<ControllerDeps>;
   private timer: unknown = null;
-  private readSeq = 0;
-  private appliedSeq = 0;
+  private generation = 0;
+  private retryAt = 0;
+  private reading: Promise<void> | null = null;
   private recoveryStartedAt: number | null = null;
   private inflight: AbortController | null = null;
   private createPromise: Promise<ActiveRide | null> | null = null;
@@ -90,6 +93,7 @@ export class RideController {
       reading: false,
       confirming: false,
       restored: ride !== null,
+      needsRead: ride !== null,
     };
   }
 
@@ -108,10 +112,12 @@ export class RideController {
   }
 
   /** The guidance for the current view, or `null` before a bus is confirmed. */
-  guidance(): RideGuidance | null {
-    const { view, ride, isOffline } = this.state;
+  guidance(state = this.state): RideGuidance | null {
+    const { view, ride, isOffline } = state;
     if (!view || !ride || !view.selectedVehicleId) return null;
-    return guidanceForRide(rideSignal(view, isOffline), ride.plan.destination.sequence - ride.plan.boarding.sequence);
+    const signal = rideSignal(view, isOffline);
+    if (state.needsRead || state.lastError) signal.freshness = "stale";
+    return guidanceForRide(signal, ride.plan.destination.sequence - ride.plan.boarding.sequence);
   }
 
   /* -------------------------------------------------------------- creation */
@@ -130,6 +136,7 @@ export class RideController {
   }
 
   private async create(plan: JourneyPlan, options: { riderState?: SessionCreateInput["riderState"]; language?: SessionCreateInput["language"] }): Promise<ActiveRide | null> {
+    const generation = this.generation;
     const input: SessionCreateInput = {
       routeId: plan.routeId,
       cityCode: plan.cityCode,
@@ -142,8 +149,11 @@ export class RideController {
     this.set({ phase: "creating", fatal: null, lastError: null, creationReplaying: false, restored: false });
 
     for (let replay = 0; ; replay += 1) {
+      if (generation !== this.generation) return null;
       try {
         const { session } = await this.deps.api.createSession(input, { secret: attempt.secret, key: attempt.key });
+        if (generation !== this.generation) return null;
+        if (this.adoptReplacement()) return null;
         const token = session.sessionToken;
         if (!token || !/^[0-9a-f]{64}$/.test(token) || !/^r2_[A-Za-z0-9_-]{43}$/.test(session.id)) {
           throw new TransitFailure("unexpectedResponse", 201);
@@ -164,12 +174,12 @@ export class RideController {
         saveActiveRide(this.deps.store, ride);
         clearPendingAttempt(this.deps.store);
         rememberJourney(this.deps.store, plan, now);
-        this.appliedSeq = ++this.readSeq;
-        this.set({ phase: "active", ride, view, viewAt: now, creationReplaying: false, lastError: null });
+        this.set({ phase: "active", ride, view, viewAt: now, creationReplaying: false, lastError: null, needsRead: !this.deps.isVisible() });
         this.schedule(0);
         return ride;
       } catch (error) {
         const failure = error instanceof TransitFailure ? error : new TransitFailure("server");
+        if (generation !== this.generation) return null;
         const canReplay = failure.isAmbiguous && failure.isTransient && replay < CREATE_REPLAYS && isReplayable(attempt, this.deps.now());
         if (!canReplay) {
           // A definitive refusal will be refused again: start the next try fresh.
@@ -185,40 +195,67 @@ export class RideController {
 
   /* ----------------------------------------------------------------- reads */
 
-  /** Reads the session now; overlapping reads are cancelled, late answers dropped. */
+  /** Resume, reconnect and manual refresh share the same in-flight GET. */
   async refresh(): Promise<void> {
     const ride = this.state.ride;
-    if (!ride || this.state.phase !== "active") return;
+    if (!ride || this.state.phase !== "active" || !this.deps.isVisible()) return;
+    if (this.reading) return this.reading;
+    const wait = this.retryAt - this.deps.now();
+    if (wait > 0) {
+      this.schedule(wait);
+      return;
+    }
     this.cancelTimer();
-    this.inflight?.abort();
     const controller = new AbortController();
     this.inflight = controller;
-    const seq = ++this.readSeq;
+    this.reading = this.read(ride, controller);
     this.set({ reading: true });
+    return this.reading;
+  }
+
+  private async read(ride: ActiveRide, controller: AbortController): Promise<void> {
     try {
+      // Include synchronous transport failures in the same cleanup path.
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
       const view = await this.deps.api.readSession(ride.sessionId, ride.token, controller.signal);
-      if (seq <= this.appliedSeq || this.state.ride?.sessionId !== ride.sessionId) return;
-      this.appliedSeq = seq;
+      if (controller.signal.aborted || this.state.ride?.sessionId !== ride.sessionId) return;
       this.apply(view);
     } catch (error) {
-      if (controller.signal.aborted) return;
-      this.onFailure(error);
+      if (!controller.signal.aborted) this.onFailure(error);
     } finally {
       if (this.inflight === controller) {
         this.inflight = null;
+        this.reading = null;
         this.set({ reading: false });
         if (this.state.phase === "active") this.scheduleNext();
       }
     }
   }
 
+  private cancelRead(): void {
+    this.inflight?.abort();
+    this.inflight = null;
+    this.reading = null;
+  }
+
+  /** A storage event can arrive after a network completion. No store is also valid in private mode. */
+  private adoptReplacement(): boolean {
+    const other = loadActiveRide(this.deps.store, this.deps.now());
+    if (!other || other.sessionId === this.state.ride?.sessionId) return false;
+    this.syncFromStore();
+    return true;
+  }
+
   private apply(view: JourneySessionView): void {
+    if (this.adoptReplacement()) return;
     const ride = this.state.ride!;
+    if (view.id !== ride.sessionId) throw new TransitFailure("unexpectedResponse");
     const now = this.deps.now();
     const { sessionToken: _ignored, ...clean } = view;
     const updated: ActiveRide = { ...ride, lastView: clean, lastViewAt: now, expiresAt: Date.parse(view.expiresAt) || ride.expiresAt };
     saveActiveRide(this.deps.store, updated);
-    this.set({ ride: updated, view: clean, viewAt: now, lastError: null, isOffline: false });
+    this.set({ ride: updated, view: clean, viewAt: now, lastError: null, isOffline: false, needsRead: !this.deps.isVisible() });
   }
 
   private onFailure(error: unknown): void {
@@ -227,6 +264,7 @@ export class RideController {
       this.finish(failure);
       return;
     }
+    if (failure.retryAfterSeconds) this.retryAt = this.deps.now() + failure.retryAfterSeconds * 1_000;
     this.set({ lastError: failure, isOffline: failure.failure === "offline" });
   }
 
@@ -237,10 +275,8 @@ export class RideController {
     if (trust === "rechecking") this.recoveryStartedAt ??= now;
     else this.recoveryStartedAt = null;
     const remaining = this.state.view?.progress?.remainingStops ?? -1;
-    let delay = pollInterval(trust, remaining, this.recoveryStartedAt === null ? null : now - this.recoveryStartedAt);
-    const retryAfter = this.state.lastError?.retryAfterSeconds;
-    if (retryAfter) delay = Math.max(delay, retryAfter * 1_000);
-    this.schedule(delay);
+    const delay = pollInterval(trust, remaining, this.recoveryStartedAt === null ? null : now - this.recoveryStartedAt);
+    this.schedule(Math.max(delay, this.retryAt - now));
   }
 
   private schedule(ms: number): void {
@@ -263,11 +299,15 @@ export class RideController {
   /** Page visibility changed. Coming back reads at once. */
   setVisible(visible: boolean): void {
     if (visible && this.state.phase === "active" && !this.state.reading) void this.refresh();
-    if (!visible) this.cancelTimer();
+    if (!visible) {
+      this.cancelTimer();
+      this.cancelRead();
+      this.set({ needsRead: true, reading: false });
+    }
   }
 
   setOnline(online: boolean): void {
-    this.set({ isOffline: !online });
+    this.set({ isOffline: !online, needsRead: this.state.needsRead || !online });
     if (online && this.state.phase === "active" && this.deps.isVisible()) void this.refresh();
   }
 
@@ -276,12 +316,13 @@ export class RideController {
     const stored = loadActiveRide(this.deps.store, this.deps.now());
     if (!stored && this.state.ride) {
       this.stopWork();
-      this.set({ phase: "ended", ride: null, fatal: null });
+      this.set({ phase: "ended", ride: null, fatal: null, confirming: false, reading: false });
       return;
     }
     if (stored && stored.sessionId !== this.state.ride?.sessionId) {
       this.stopWork();
-      this.set({ phase: "active", ride: stored, view: stored.lastView, viewAt: stored.lastViewAt, fatal: null, restored: true });
+      this.set({ phase: "active", ride: stored, view: stored.lastView, viewAt: stored.lastViewAt,
+        fatal: null, lastError: null, restored: true, needsRead: true, confirming: false, reading: false, creationReplaying: false });
       if (this.deps.isVisible()) void this.refresh();
     }
   }
@@ -290,25 +331,27 @@ export class RideController {
 
   async confirm(vehicleId: string): Promise<void> {
     const ride = this.state.ride;
-    if (!ride || this.state.confirming) return;
+    if (!ride || this.state.phase !== "active" || this.state.confirming) return;
+    const generation = this.generation;
     this.set({ confirming: true });
     try {
       const view = await this.deps.api.confirmVehicle(ride.sessionId, ride.token, vehicleId);
-      this.appliedSeq = ++this.readSeq;
+      if (generation !== this.generation) return;
+      this.cancelRead();
+      this.set({ reading: false });
       this.apply(view);
     } catch (error) {
+      if (generation !== this.generation) return;
       const failure = error instanceof TransitFailure ? error : new TransitFailure("server");
-      if (DEFINITIVE_END.has(failure.failure)) {
-        this.finish(failure);
-        return;
-      }
-      this.set({ lastError: failure });
-      // Never assume either way: read what the server holds.
+      this.cancelRead();
+      this.set({ reading: false });
+      this.onFailure(failure);
+      // A GET started before the mutation cannot resolve an ambiguous confirmation.
       if (failure.isAmbiguous) await this.refresh();
     } finally {
-      this.set({ confirming: false });
+      if (generation === this.generation) this.set({ confirming: false });
     }
-    if (this.state.phase === "active") this.scheduleNext();
+    if (generation === this.generation && this.state.phase === "active") this.scheduleNext();
   }
 
   reject(vehicleId: string): void {
@@ -322,9 +365,10 @@ export class RideController {
   /** Ends the ride on the server when it can, and here in every case. */
   async end(): Promise<void> {
     const ride = this.state.ride;
-    if (!ride) return;
-    this.set({ phase: "ending" });
+    if (!ride || this.state.phase !== "active") return;
     this.stopWork();
+    const generation = this.generation;
+    this.set({ phase: "ending", confirming: false, reading: false });
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         await this.deps.api.endSession(ride.sessionId, ride.token);
@@ -335,6 +379,8 @@ export class RideController {
         if (DEFINITIVE_END.has(failure.failure) || !failure.isTransient) break;
       }
     }
+    if (generation !== this.generation) return;
+    if (this.adoptReplacement()) return;
     clearActiveRide(this.deps.store);
     this.set({ phase: "ended", ride: null, lastError: null });
   }
@@ -346,15 +392,17 @@ export class RideController {
   }
 
   private finish(reason: TransitFailure): void {
+    if (this.adoptReplacement()) return;
     this.stopWork();
     clearActiveRide(this.deps.store);
-    this.set({ phase: "ended", ride: null, fatal: reason });
+    this.set({ phase: "ended", ride: null, fatal: reason, confirming: false, reading: false });
   }
 
   private stopWork(): void {
     this.cancelTimer();
-    this.inflight?.abort();
-    this.inflight = null;
+    this.cancelRead();
+    this.generation += 1;
+    this.retryAt = 0;
     this.recoveryStartedAt = null;
   }
 

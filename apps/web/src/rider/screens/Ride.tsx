@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp, useCatalog, useRide } from "../app/context.tsx";
-import { guidanceForRide, proposals, rideSignal, type RideGuidance, type RideMoment } from "../core/guidance.ts";
+import { proposals, type RideGuidance, type RideMoment } from "../core/guidance.ts";
 import type { JourneyPlan } from "../core/rideStore.ts";
 import { IconBus, IconRefresh } from "../ui/Icons.tsx";
 import { ago, Banner, Empty, FailureBanner, Plate, RouteBadge, Sheet, useNow } from "../ui/parts.tsx";
@@ -22,8 +22,8 @@ export function Ride() {
 
   if (ride.ride) {
     return ride.view?.selectedVehicleId
-      ? <Guidance onEnded={(plan, passed) => { setEndedPlan(plan); setEndedPassed(passed); }} />
-      : <VehicleCheck onEnded={(plan) => { setEndedPlan(plan); setEndedPassed(false); }} />;
+      ? <Guidance key={ride.ride.sessionId} onEnded={(plan, passed) => { setEndedPlan(plan); setEndedPassed(passed); }} />
+      : <VehicleCheck key={ride.ride.sessionId} onEnded={(plan) => { setEndedPlan(plan); setEndedPassed(false); }} />;
   }
 
   if (endedPlan) {
@@ -101,7 +101,7 @@ function VehicleCheck({ onEnded }: { onEnded: (plan: JourneyPlan) => void }) {
   const plan = ride.ride!.plan;
   const view = ride.view;
   const rejected = useMemo(() => new Set(ride.ride!.rejected), [ride.ride]);
-  const list = view ? proposals(view, rejected) : [];
+  const list = view && !ride.needsRead && !ride.lastError && !ride.isOffline ? proposals(view, rejected) : [];
   const neverObserved = view?.liveCoverage?.status === "never_observed";
 
   useEffect(() => {
@@ -152,7 +152,7 @@ function VehicleCheck({ onEnded }: { onEnded: (plan: JourneyPlan) => void }) {
         <button
           type="button"
           className="button block"
-          disabled={!picked || ride.confirming}
+          disabled={!list.some(proposal => proposal.vehicleId === picked) || ride.confirming}
           aria-busy={ride.confirming}
           onClick={() => picked && void controller.confirm(picked)}
         >
@@ -202,7 +202,7 @@ function Guidance({ onEnded }: { onEnded: (plan: JourneyPlan, passed: boolean) =
   const plan = ride.ride!.plan;
   const view = ride.view!;
   const rideLength = plan.destination.sequence - plan.boarding.sequence;
-  const guidance = guidanceForRide(rideSignal(view, ride.isOffline), rideLength);
+  const guidance = controller.guidance(ride)!;
   const remaining = view.progress?.remainingStops ?? -1;
   const waiting = guidance.stopsBeforeBoarding !== null;
   const shown = guidance.stopsBeforeBoarding ?? remaining;
