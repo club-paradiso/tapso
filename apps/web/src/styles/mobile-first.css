@@ -58,7 +58,6 @@ details[open] > summary > .disclosure-mark { transform: rotate(225deg); margin-b
   .site-header .site-nav ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .site-header .site-nav a { justify-content: center; width: 100%; min-height: 44px; padding: 0 4px; font-size: 0.875rem; border-radius: 0; }
 }
-}
 @media (max-width: 899px) {
   .section { padding-block: 48px; }
   .section-head { gap: 12px; margin-bottom: 24px; }
