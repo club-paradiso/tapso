@@ -470,6 +470,9 @@ struct IslandExpandedTrailing: View {
             color: TapsoColor.journey(guidance.colorRole)
         )
         .padding(.trailing, 4)
+        // The bottom region speaks the qualified count, including whether
+        // this is a bus approaching the boarding stop or an alighting cue.
+        .accessibilityHidden(true)
     }
 }
 
@@ -510,6 +513,8 @@ struct IslandExpandedBottom: View {
                     CitrusDot(size: 7)
                     Text(verbatim: attributes.destinationName)
                         .lineLimit(1)
+                        .truncationMode(.middle)
+                        .minimumScaleFactor(0.85)
                 }
                 .font(.caption.weight(.medium))
                 .foregroundStyle(TapsoColor.textOnDarkSurface.opacity(0.7))
