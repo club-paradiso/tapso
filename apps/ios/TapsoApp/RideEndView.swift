@@ -101,6 +101,7 @@ struct RideEndContent: View {
                 HStack(spacing: TapsoSpace.xs) {
                     RouteBadge(number: outcome.routeNumber)
                     Text(verbatim: outcome.destination.name)
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.tapso(.headline))
                         .foregroundStyle(TapsoColor.textPrimary)
                 }
@@ -118,6 +119,9 @@ struct RideEndContent: View {
                 self.section(section)
             }
         }
+        // This is the content of a vertical scroll view. Let the entire page
+        // grow so a long return row cannot take height from the heading.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,6 +277,7 @@ struct ReturnTripCard: View {
             TapsoCard {
                 VStack(alignment: .leading, spacing: TapsoSpace.sm) {
                     Label("returnTrip.title", systemImage: "moon.stars")
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.tapso(.headline))
                         .foregroundStyle(TapsoColor.textPrimary)
                     ForEach(rows) { row in
