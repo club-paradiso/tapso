@@ -692,3 +692,5 @@
 "settings.boarding.unknown" = "请检查通知设置";
 "settings.boarding.lock" = "实时活动已关闭";
 "settings.boarding.power" = "已开启低电量模式。请打开应用查看公交位置。";
+"handoff.choose" = "选择地图应用";
+"handoff.noTarget" = "没有可在地图中打开的目的地信息";
