@@ -741,3 +741,21 @@ final class StopNudgePresentationTests: XCTestCase {
         XCTAssertEqual(rows.map(\.isLive), [true, false])
     }
 }
+
+extension RidePresentationTests {
+    func testEndAndRecoveryNoticePriorityAcrossEveryMoment() {
+        for moment in RideMoment.allCases {
+            let guidance = RideGuidancePolicy.guidance(for: signal(for: moment))
+            XCTAssertEqual(RideView.primaryNotice(ended: true, failure: .timedOut, guidance: guidance, resumed: true), .ended)
+            XCTAssertEqual(RideView.primaryNotice(ended: false, failure: .sessionExpired, guidance: guidance, resumed: true), .failure)
+            let notice = RideView.primaryNotice(ended: false, failure: nil, guidance: guidance, resumed: true)
+            switch moment {
+            case .offline, .checking, .vehicleLost, .delayed:
+                XCTAssertEqual(notice, .status)
+                XCTAssertEqual(RideView.primaryNotice(ended: false, failure: .providerTimeout, guidance: guidance, resumed: true), .status)
+            case .riding: XCTAssertEqual(notice, .resumed)
+            default: XCTAssertEqual(notice, .none)
+            }
+        }
+    }
+}

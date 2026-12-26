@@ -34,7 +34,7 @@ NEUTRAL_SURFACES: list[tuple[str, str, str, str]] = [
     ("apps/ios/TapsoApp/HomeView.swift", "", "", "home screen: icons, tiles, intro card and links claim nothing about data"),
     ("apps/ios/TapsoApp/LiveRideSetupViews.swift", "struct LiveBadge", "\n}\n", "the 실시간 · 베타 badge names a feature, it is not a live reading"),
     ("apps/ios/TapsoApp/LiveRideSetupViews.swift", "struct LiveRideEntryCard", "\n}\n", "home's live-ride entry is a door, not data"),
-    ("apps/ios/TapsoApp/RideView.swift", "if snapshot.resumed {", "\n            }\n", "the ride-resumed notice says the app restarted, not that anything was observed"),
+    ("apps/ios/TapsoApp/RideView.swift", "if notice == .resumed {", "\n            }\n", "the ride-resumed notice says the app restarted, not that anything was observed"),
     ("apps/ios/TapsoApp/RideEndView.swift", "case .comfortable: TapsoColor", "\n", "'comfortable' last bus is read from a timetable (OFFICIAL_DATED), never observed"),
 ]
 
