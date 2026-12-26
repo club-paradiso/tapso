@@ -458,9 +458,9 @@ final class SnapshotEvidenceTests: XCTestCase {
     private func pickerPlaceholder(prominent: Bool) -> some View {
         Label(prominent ? "mapImport.shot.action" : "mapImport.shot.another", systemImage: "photo.on.rectangle")
             .font(.headline)
-            .foregroundStyle(prominent ? TapsoColor.textOnAccent : TapsoColor.textPrimary)
+            .foregroundStyle(prominent ? TapsoColor.onAction : TapsoColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: TapsoSize.primaryButtonHeight - (prominent ? 0 : 8))
-            .background(prominent ? TapsoColor.journeyActive : TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+            .background(prominent ? TapsoColor.action : TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
     }
 
     private func sampleLibrary() -> JourneyLibrary {
@@ -637,12 +637,12 @@ final class SnapshotEvidenceTests: XCTestCase {
 }
 
 private extension View {
-    /// The app's PasteButton: `.tint(TapsoColor.journeyActive)`, large, rounded (`MapImportView`).
+    /// The app's PasteButton: `.tint(TapsoColor.systemControl)`, large, rounded (`MapImportView`).
     func buttonStyleLike() -> some View {
         font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(TapsoColor.journeyActive, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+            .background(TapsoColor.systemControl, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
     }
 }
 

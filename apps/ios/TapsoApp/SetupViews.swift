@@ -272,7 +272,7 @@ struct MapImportView: View {
                     }
                     .buttonBorderShape(.roundedRectangle(radius: TapsoRadius.md))
                     .controlSize(.large)
-                    .tint(TapsoColor.journeyActive)
+                    .tint(TapsoColor.systemControl)
                 ),
                 onLive: { model.continueWithLiveRoute() },
                 onChooseDemo: { model.chooseRecentDestination(named: $0) },

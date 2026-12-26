@@ -49,9 +49,9 @@ struct ScreenshotImportSection: View {
             if prominent {
                 Label("mapImport.shot.action", systemImage: "photo.on.rectangle")
                     .font(.tapso(.headline))
-                    .foregroundStyle(TapsoColor.textOnAccent)
+                    .foregroundStyle(TapsoColor.onAction)
                     .frame(maxWidth: .infinity, minHeight: TapsoSize.primaryButtonHeight)
-                    .background(TapsoColor.journeyActive, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
+                    .background(TapsoColor.action, in: RoundedRectangle(cornerRadius: TapsoRadius.md, style: .continuous))
                     .contentShape(Rectangle())
             } else {
                 Label("mapImport.shot.another", systemImage: "photo.on.rectangle")

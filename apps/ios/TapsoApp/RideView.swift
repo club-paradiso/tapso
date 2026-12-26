@@ -402,7 +402,7 @@ struct RideContent: View {
                         .font(.tapso(.subheadline, .semibold))
                         .foregroundStyle(TapsoColor.textPrimary)
                 }
-                .tint(TapsoColor.journeyActive)
+                .tint(TapsoColor.systemControl)
                 .accessibilityIdentifier("ride-keep-alive")
                 Text(on ? "ride.keepAlive.on" : "ride.closeApp.live")
                     .font(.tapso(.footnote))

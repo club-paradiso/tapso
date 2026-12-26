@@ -56,6 +56,14 @@ final class DesignSystemTests: XCTestCase {
         print(table.joined(separator: "\n"))
     }
 
+    func testActionContrastInBothAppearances() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            XCTAssertGreaterThanOrEqual(ratio(TapsoColor.onAction, on: TapsoColor.action, style: style), 4.5)
+            XCTAssertGreaterThanOrEqual(ratio(.white, on: TapsoColor.systemControl, style: style), 4.5)
+            XCTAssertGreaterThanOrEqual(ratio(TapsoColor.action, on: TapsoColor.backgroundSecondary, style: style), 4.5)
+        }
+    }
+
     // MARK: Helpers
 
     private func renderedHeight<V: View>(_ view: V) -> CGFloat {

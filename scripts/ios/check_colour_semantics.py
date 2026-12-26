@@ -44,17 +44,7 @@ ALLOWED: dict[str, tuple[int, str]] = {
     "apps/ios/Shared/RideSurfaceComponents.swift": (2, "active ride role, awake 돌이 on a live ride"),
     "apps/ios/TapsoApp/VehicleCheckView.swift": (2, "the rider-confirmed vehicle"),
     "apps/ios/TapsoApp/BoardingFirstViews.swift": (3, "a current bus position (grey once stale) and 'nearest now', shown only with a current position"),
-    "apps/ios/TapsoApp/RideView.swift": (3, "route badge of the ride under way; the confirmed bus on its way; the keep-awake toggle (control tint)"),
-    "apps/ios/TapsoApp/BetaFeedback.swift": (2, "selected-option checkmark (control state) and the server's sent receipt"),
-    # Controls: the app-wide tint is still mint. Changing it is an open owner decision.
-    "apps/ios/TapsoApp/TapsoRootView.swift": (1, "app control tint"),
-    "apps/ios/TapsoApp/AppComponents.swift": (2, "primary button fill and the row button's forward arrow"),
-    "apps/ios/TapsoApp/SetupViews.swift": (1, "paste button tint"),
-    "apps/ios/TapsoApp/AutoStartGuideView.swift": (1, "toggle tint"),
-    "apps/ios/TapsoApp/PlaceLookupViews.swift": (2, "map-open and retry buttons"),
-    "apps/ios/TapsoApp/RideEndView.swift": (1, "pin button"),
-    "apps/ios/TapsoApp/ScreenshotImportViews.swift": (1, "paste button fill"),
-    "apps/ios/ShareExtension/ShareSheetView.swift": (1, "primary button fill"),
+    "apps/ios/TapsoApp/RideView.swift": (2, "route badge of the ride under way and the confirmed bus on its way"),
 }
 
 EXCLUDED_PARTS = {"Tests"}

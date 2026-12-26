@@ -162,7 +162,7 @@ struct FeedbackView: View {
                         Spacer()
                         if category == option {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(TapsoColor.mintDeep)
+                                .foregroundStyle(TapsoColor.action)
                                 .accessibilityHidden(true)
                         }
                     }
@@ -225,7 +225,7 @@ struct FeedbackView: View {
             VStack(alignment: .leading, spacing: TapsoSpace.sm) {
                 Label("feedback.sent.title", systemImage: "checkmark.circle.fill")
                     .font(.tapso(.headline))
-                    .foregroundStyle(TapsoColor.mintDeep)
+                    .foregroundStyle(TapsoColor.action)
                 Text(String(format: RideText.string("feedback.sent.receipt"), receipt.shortID))
                     .font(.tapso(.body))
                     .textSelection(.enabled)

@@ -51,6 +51,10 @@ class NeutralSurfaces(unittest.TestCase):
 
 
 class Allowance(unittest.TestCase):
+    def test_control_tint_never_claims_an_observation(self):
+        for file in ["TapsoRootView", "AppComponents", "SetupViews", "PlaceLookupViews", "AutoStartGuideView"]:
+            self.assertNotIn(f"apps/ios/TapsoApp/{file}.swift", semantics.ALLOWED)
+
     def test_new_unjustified_mint_fails(self):
         errors = semantics.allowance_errors({"a.swift": "TapsoColor.mintDeep"}, {})
         self.assertEqual(len(errors), 1)
