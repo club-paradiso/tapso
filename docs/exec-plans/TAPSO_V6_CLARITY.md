@@ -110,3 +110,26 @@ xcodebuild -project apps/ios/Tapso.xcodeproj -scheme Tapso \
 On the available iPhone simulator and real device, record the tap/screen counts for exact-stop, one/multiple place matches, no match, route-number, map-share, screenshot destination-only and retry/back paths. Run each in precise, not-determined→grant, not-determined→deny, approximate, denied/restricted and no-fix states. Confirm no extra permission alert on quiet entry, no auto-confirmation, no old search or wrong direction shown, and no stale GPS after cancellation. Check VoiceOver reading order/header and stop labels, native search accessibility, 44pt targets, Dynamic Type AX5, Korean/English/Japanese/Chinese, dark/light, and screenshot/import privacy. Collect true counts and snapshots; compare against the #254 five-tap + typing baseline for precise location. Do not claim unchanged tap count until measured.
 
 Exact next action: build/test on macOS, run the permission and accessibility matrix, address failures, then consider merging part 2 after green CI. Bundle 6 remains separate.
+
+## 8. V6 follow-up, 2026-12-26
+
+The verification notes above describe the earlier branch. #260 recovered bundle 5 onto #259 with the original author. #261–265 implemented bundles 6–10, followed by #270, #272, #275–277, #280 and #283. See [TAPSO_V6_TO_RELEASE.md](TAPSO_V6_TO_RELEASE.md) for the requirements matrix, visual regressions and CI. The older five-tap estimate remains a baseline for comparison only. Device taps, full VoiceOver, Reduce Motion, native language review and approved store captures are still outstanding.
+
+### Setup entry and trip text measurements
+
+VERIFIED on isolated, Korean-language iOS simulators. [XCUITest comparison](https://github.com/club-paradiso/tapso/actions/runs/51946424412) ran eight cases on c349cbf and eight on a5f4337. [Before](https://github.com/club-paradiso/tapso/actions/runs/51946424412/artifacts/17913098284) and [after](https://github.com/club-paradiso/tapso/actions/runs/51946424412/artifacts/17913138107) include the Trips attachment. To repeat after artifact expiry, use two clean simulators and the [measurement script](../../scripts/ios/setup-journey/README.md). The same synthetic stops, places and route are served over loopback on both revisions. The harness verified seven waiting requests per build with the correct boarding and destination sequence. No session was issued.
+
+| Home to vehicle check unless stated | Before | After |
+|---|---:|---:|
+| Exact stop | 4 | 4 |
+| One place address | 4 | 4 |
+| Same place name with two addresses | 5 | 4 |
+| Route number | 5 | 5 |
+| Map import then direct search | 5 | 5 |
+| Back from boarding then reselect | 6 | 6 |
+| Retry after failed lookup | 5 | 5 |
+| No match, ends at empty state | 1 | 1 |
+
+Counts include explicit app taps. Exclude keyboard characters, scrolling, system permission dialogs, passive waits and the final vehicle confirmation. On two addresses, the extra tap previously opened the first result. The new build still required the user to choose the actual stop. No conclusion about precise GPS, Maps share, OCR or physical reach follows from this test.
+
+On the captured one-option trip screen, the rider-visible strings went from 275 to 130 characters, including spaces, punctuation and numbers, with 169 to 69 Hangul syllables. Compared the images with the TAPSO_TRIPS labels, omitting the combined spoken row and the icon-only Info label, retaining the visible button and navigation text. Count each string once without separators or iOS status bar. The 12 visible strings on each screen include a new direct-service heading in place of the long explanation. Total intersecting accessibility label lengths went from 326 to 214, including the combined row. These lengths do not measure actual VoiceOver duration. Verify speech with B-4.

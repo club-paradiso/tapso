@@ -1,7 +1,6 @@
 # Release decision
 
-**2026-10-20: `NOT_READY`.** Next: `READY_FOR_INTERNAL_FIELD_PILOT` once PR #146 is green on CI and merged, and
-the device protocol has hardware (see "What moves it").
+**2026-12-26 • NOT_READY.** The supervised free-team pilot is the next decision. #146 and the V6 recovery are merged. The 2026-12-01 installation is historical. Reinstall and run the current Beta on the paired phones before advancing. Use [the offline checklist](field.html) alongside [the protocol](FREE_TEAM_FIELD_TEST.md). A worksheet entry alone cannot validate an alert.
 
 There are three possible decisions:
 - `READY_FOR_INTERNAL_FIELD_PILOT`: core flows code-verified, instrumentation ready, a supervised pilot with
@@ -23,9 +22,9 @@ A percentage of finished tasks never decides it; one open P0 blocks.
 | P1 | RideKeepAlive background-location workaround: App Review 2.5.4 risk for external testers | Owner decision | Open |
 | P1 | zh-Hans/ja machine-translated | Native reviewers | Open |
 | P1 | Live Activity text built in code (detail line, VoiceOver) now reads the journey language's `.lproj` (`RideText.string(_:language:)`) | Device check | CODE_IMPLEMENTED; device NOT_TESTED |
-| P2 | Mutations need only the session id (bearer capability); the id is no longer logged | Claude, later | Open |
+| P2 | Legacy URL-ID sessions still use a capability. New r2_ sessions require a separate bearer in apiRouter.ts | Engineering | Keep compatibility under review |
 | P2 | Session expiry sends no end push (the activity relies on its stale date) | Claude, later | Open |
-| P2 | Live Activity fonts do not follow Dynamic Type | Claude, later | Open |
+| P2 | Lock Screen limits Dynamic Type to AX2 within the 160 pt presentation. CI renders at requested AX5. Confirm usability and spoken output on hardware | QA | BLOCKED_DEVICE |
 | — | Matching readiness `READY_FOR_SHADOW` (issue #74, CA-5 on real bases) | — | Unchanged by design; automatic matching stays off |
 
 ## Plan (owner decision, 2026-10-20)
@@ -51,5 +50,5 @@ A percentage of finished tasks never decides it; one open P0 blocks.
 1. `docs/beta/HUMAN_ACTION_REQUIRED.md` steps 3–7 done.
 2. APNs delivers to a device with the app force-quit: protocol cases B-7 and B-8 pass.
 3. At least the short and medium ride protocols (R-1, R-2) pass on a Dynamic Island device, with sanitized
-   evidence in `artifacts/device-validation/`.
+   evidence in `artifacts/device-validation/`. R-1 and R-2 each require two successful rides on different days.
 4. Release gates 4 and 5 move from BLOCKED, on evidence only.
