@@ -36,9 +36,9 @@ final class LiveActivityHeightTests: XCTestCase {
         ]
     }
 
-    private func height(_ content: some View, _ size: DynamicTypeSize) -> CGFloat {
-        let renderer = ImageRenderer(content: content.frame(width: 370).environment(\.dynamicTypeSize, size))
-        renderer.proposedSize = ProposedViewSize(width: 370, height: nil)
+    private func height(_ content: some View, _ size: DynamicTypeSize, width: CGFloat = 370) -> CGFloat {
+        let renderer = ImageRenderer(content: content.frame(width: width).environment(\.dynamicTypeSize, size))
+        renderer.proposedSize = ProposedViewSize(width: width, height: nil)
         return renderer.uiImage?.size.height ?? .infinity
     }
 
@@ -68,6 +68,20 @@ final class LiveActivityHeightTests: XCTestCase {
                 for size in DynamicTypeSize.allCases {
                     let view = LockScreenRideView(attributes: attributes, state: state, drawsBackground: true).journeyLocale(attributes)
                     XCTAssertLessThanOrEqual(height(view, size), Self.systemLimit, "\(language.rawValue) \(name) at \(size)")
+                }
+            }
+        }
+    }
+
+    func testNarrowLockScreenAtAX5IncludingSuspendedUpdates() {
+        for language in [JourneyLanguage.ko, .en, .zhHans, .ja] {
+            let attributes = attributes(language)
+            for (name, state) in states {
+                for stale in [false, true] {
+                    let view = LockScreenRideView(attributes: attributes, state: state, isStale: stale, drawsBackground: true)
+                        .journeyLocale(attributes)
+                    XCTAssertLessThanOrEqual(height(view, .accessibility5, width: 320), Self.systemLimit,
+                                             "\(language.rawValue) \(name) stale=\(stale)")
                 }
             }
         }

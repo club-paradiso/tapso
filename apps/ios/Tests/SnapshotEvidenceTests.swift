@@ -215,7 +215,10 @@ final class SnapshotEvidenceTests: XCTestCase {
             ("offline", state(.active, 4, offline: true), false),
             ("checking", state(.nextStopIsDestination, 2), false),
             // Fresh next-stop content past its stale date (app suspended): every surface shows delayed.
-            ("next-stop-stale", state(.nextStopIsDestination, 1), true)
+            ("next-stop-stale", state(.nextStopIsDestination, 1), true),
+            ("pre-boarding", state(.active, 11), false),
+            ("pre-boarding-stale", state(.active, 11), true),
+            ("estimated-boarding", state(.active, 11, estimated: true), false)
         ]
         for (name, state, isStale) in states {
             try render(in: directory,
@@ -241,7 +244,7 @@ final class SnapshotEvidenceTests: XCTestCase {
                 name: "la-lockscreen-\(name)", width: 370, scheme: .dark, background: .black
             )
         }
-        for (name, state, isStale) in states + extra.map({ ($0.0, $0.1, false) }) where ["riding", "prepare", "next-stop", "delayed", "offline", "waiting", "estimated"].contains(name) {
+        for (name, state, isStale) in states + extra.map({ ($0.0, $0.1, false) }) {
             for scheme in [ColorScheme.dark, .light] {
                 try render(in: directory,
                     AnyView(LockScreenRideView(attributes: attributes, state: state, isStale: isStale, drawsBackground: true)
