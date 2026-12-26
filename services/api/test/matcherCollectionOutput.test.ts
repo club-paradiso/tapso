@@ -161,3 +161,44 @@ function artifactCommand(operation: string, arg: string, env = process.env) {
     child.once("close", (code) => resolve({ code, stdout }));
   });
 }
+
+test("empty collection pool fields send no phantom route ID or route number", async (t) => {
+  const workspace = await mkdtemp(path.join(tmpdir(), "tapso-pools-"));
+  t.after(() => rm(workspace, { recursive: true, force: true }));
+  const queries: string[] = [];
+  const server = createServer((request, response) => {
+    const { pathname, searchParams } = new URL(request.url!, "http://127.0.0.1");
+    const number = searchParams.get("routeNo");
+    queries.push(pathname + "/" + (number ?? searchParams.get("routeId")));
+    response.setHeader("content-type", "application/json");
+    response.end(JSON.stringify({ items: number === "365" ? [{ routeId: "SYN-DISCOVERED" }] : [] }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  async function run(args: string[]) {
+    queries.length = 0;
+    const child = spawn(process.execPath, [
+      "--experimental-strip-types", new URL("../../../scripts/passive-shadow/collect.ts", import.meta.url).pathname,
+      "--yes", "--provider=tapso-public-api", `--api-base=http://127.0.0.1:${address.port}`,
+      `--out=${workspace}`, ...args,
+    ], { stdio: "ignore" });
+    return new Promise<number | null>((resolve, reject) => {
+      child.once("error", reject);
+      child.once("close", resolve);
+    });
+  }
+  assert.equal(await run(["--routes=", "--route-numbers=365"]), 4);
+  assert.deepEqual(queries, ["/v1/routes/365", "/v1/vehicles/SYN-DISCOVERED"]);
+  assert.equal(await run(["--routes=SYN-A", "--route-numbers="]), 4);
+  assert.deepEqual(queries, ["/v1/vehicles/SYN-A"]);
+  assert.equal(await run(["--routes=", "--route-numbers="]), 2);
+  assert.deepEqual(queries, []);
+  assert.equal(await run(["--routes", "--route-numbers=365"]), 2);
+  assert.deepEqual(queries, []);
+  assert.equal(await run(["--yes=", "--routes=SYN-A"]), 2);
+  assert.deepEqual(queries, []);
+  assert.equal(await run([]), 4);
+  assert.deepEqual(queries, ["/v1/vehicles/JEB405136521", "/v1/vehicles/JEB405136522"]);
+});

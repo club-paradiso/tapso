@@ -28,7 +28,13 @@ import { PASSIVE_SHADOW_POLICY_VERSION, streamSha256, type PassiveObservationStr
 
 const args = new Map(process.argv.slice(2).map((arg) => {
   const [key, ...rest] = arg.replace(/^--/, "").split("=");
-  return [key!, rest.join("=") || "true"];
+  // collect-window passes both pool fields, one explicitly empty. Only
+  // --yes is a switch. Never send the string "true" as a provider query.
+  if (!rest.length && key !== "yes") {
+    console.error("Collection options other than --yes require --name=value.");
+    process.exit(2);
+  }
+  return [key!, rest.length === 0 ? "true" : rest.join("=")];
 }));
 
 if (args.get("yes") !== "true" || !["tago-direct", "tapso-public-api"].includes(args.get("provider") ?? "")) {
@@ -40,6 +46,10 @@ const providerPath = args.get("provider") as "tago-direct" | "tapso-public-api";
 const cityCode = args.get("city") ?? "39";
 const routeIds = list(args.get("routes") ?? "JEB405136521,JEB405136522");
 const routeNumbers = list(args.get("route-numbers") ?? "");
+if (routeIds.length === 0 && routeNumbers.length === 0) {
+  console.error("Collection requires at least one route ID or route number.");
+  process.exit(2);
+}
 const maxRoutes = integer("max-routes", 3, 1, 8);
 const intervalMs = integer("interval-ms", providerPath === "tago-direct" ? 5_000 : 10_000, 3_000, 60_000);
 const minutes = integer("minutes", 30, 1, 90);
