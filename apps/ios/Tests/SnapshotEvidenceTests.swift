@@ -177,7 +177,13 @@ final class SnapshotEvidenceTests: XCTestCase {
             }
         }
         // Device widths and large text for the screens that carry the most.
-        for (name, view) in screens where ["02-home-recent-favorites", "13-ride-riding", "15-ride-next-stop", "10-check-proposed", "11b-check-choose", "40b-catalog-trips", "40c-transfer-trips"].contains(name) {
+        let critical = [
+            "02-home-recent-favorites", "13-ride-riding", "15-ride-next-stop",
+            "10-check-proposed", "11b-check-choose", "40b-catalog-trips", "40c-transfer-trips"
+        ]
+        let focused = screens.filter { critical.contains($0.0) }
+        XCTAssertEqual(Set(focused.map { $0.0 }), Set(critical), "A field-test screen is missing from the width matrix")
+        for (name, view) in focused {
             try render(in: directory, view, name: "\(name)-375-se", width: 375, scheme: .light)
             try render(in: directory, view, name: "\(name)-440-promax", width: 440, scheme: .light)
             try render(in: directory, view, name: "\(name)-ax3", width: 402, scheme: .light, typeSize: .accessibility3)
@@ -185,6 +191,17 @@ final class SnapshotEvidenceTests: XCTestCase {
                 try render(in: directory, view, name: "\(name)-320-ax5", width: 320, scheme: .light, typeSize: .accessibility5)
             }
             try render(in: directory, view, name: "\(name)-ax5-dark", width: 390, scheme: .dark, typeSize: .accessibility5)
+            // Portrait content widths for the field phones. Keep the original 390 pt
+            // AX5 dark frame above. These are intrinsic heights, without system chrome.
+            for width: CGFloat in [390, 393] {
+                for scheme in [ColorScheme.light, .dark] {
+                    let frame = "\(name)-\(Int(width))-\(scheme == .light ? "light" : "dark")"
+                    try render(in: directory, view, name: frame, width: width, scheme: scheme)
+                    if width != 390 || scheme != .dark {
+                        try render(in: directory, view, name: "\(frame)-ax5", width: width, scheme: scheme, typeSize: .accessibility5)
+                    }
+                }
+            }
         }
     }
 
