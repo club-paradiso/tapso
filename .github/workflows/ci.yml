@@ -215,6 +215,8 @@ jobs:
             work-beta.log
           if-no-files-found: ignore
           retention-days: 7
+      - name: Clean Release build and verify embedded products (unsigned)
+        run: bash scripts/ios/release-check.sh
       - name: XcodeGen spec produces the same source membership
         run: |
           brew install xcodegen > /dev/null
