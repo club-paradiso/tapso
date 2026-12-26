@@ -176,6 +176,21 @@ final class SnapshotEvidenceTests: XCTestCase {
                 try render(in: directory, view, name: "\(name)-\(scheme == .light ? "light" : "dark")", width: 402, scheme: scheme)
             }
         }
+        // High-risk fallbacks at the largest accessibility size. In particular
+        // NightGuard must remain readable even if the full timetable failed.
+        let recovery = [
+            "04b-destination-place-lookup", "40a-catalog-boarding-nearby", "41-stop-picker-fixed-destination",
+            "13b-ride-live-keep-alive-off", "13c-ride-live-keep-alive-on", "13d-ride-live-keep-alive-denied",
+            "18-ride-delayed", "19-ride-vehicle-lost", "20-ride-offline", "22-ride-resumed",
+            "25-end-passed", "28-end-walk-to-place", "29-end-return-trip", "46-end-return-tonight",
+            "48-home-last-bus"
+        ]
+        let fallbacks = screens.filter { recovery.contains($0.0) }
+        XCTAssertEqual(Set(fallbacks.map { $0.0 }), Set(recovery))
+        for (name, view) in fallbacks {
+            try render(in: directory, view, name: "\(name)-390-light-ax5", width: 390, scheme: .light, typeSize: .accessibility5)
+            try render(in: directory, view, name: "\(name)-393-dark-ax5", width: 393, scheme: .dark, typeSize: .accessibility5)
+        }
         // Device widths and large text for the screens that carry the most.
         let critical = [
             "02-home-recent-favorites", "13-ride-riding", "15-ride-next-stop",
