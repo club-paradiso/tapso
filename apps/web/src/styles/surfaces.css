@@ -110,78 +110,6 @@
   right: -0.1em;
 }
 
-.trust-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0.28em 0.65em 0.28em 0.5em;
-  border-radius: var(--radius-pill);
-  color: var(--ink);
-  background: var(--ink-04);
-  border: 1px solid var(--ink-08);
-  font-size: 0.78em;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.trust-badge svg {
-  width: 1.1em;
-  height: 1.1em;
-  flex: none;
-}
-
-.trust-badge.tone-ok svg,
-.trust-badge.tone-ok .live-dot {
-  color: var(--mint-ink);
-}
-.trust-badge.tone-warn {
-  background: rgb(244 184 74 / 22%);
-  border-color: rgb(244 184 74 / 50%);
-}
-.trust-badge.tone-checking {
-  background: rgb(67 137 239 / 12%);
-  border-color: rgb(67 137 239 / 35%);
-}
-.trust-badge.tone-degraded {
-  background: rgb(138 154 163 / 18%);
-  border-color: rgb(138 154 163 / 45%);
-}
-
-.trust-badge.on-dark {
-  color: var(--on-dark-surface);
-  background: var(--white-08);
-  border-color: var(--white-16);
-}
-.trust-badge.on-dark.tone-ok svg,
-.trust-badge.on-dark.tone-ok .live-dot {
-  color: var(--mint);
-}
-.trust-badge.on-dark.tone-warn {
-  color: var(--amber);
-  border-color: rgb(244 184 74 / 45%);
-}
-.trust-badge.on-dark.tone-checking {
-  color: var(--blue-on-dark);
-}
-.trust-badge.on-dark.tone-degraded {
-  color: var(--slate-on-dark);
-}
-
-.trust-plate {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-.live-dot {
-  width: 0.55em;
-  height: 0.55em;
-  margin: 0 0.15em;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 0.2em rgb(47 199 170 / 25%);
-}
-
 .count {
   display: inline-flex;
   flex-direction: column;
@@ -826,9 +754,15 @@
   font-size: 0.82em;
 }
 
-.app-trust-row {
+.app-vehicle svg {
+  width: 1em;
+  height: 1em;
+}
+.app-vehicle {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82em;
   gap: 0.4em;
 }
 
@@ -956,10 +890,6 @@
   opacity: 0.72;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.la-lock .trust-badge {
-  font-size: 0.7em;
 }
 
 .la-lock-main {
@@ -1122,16 +1052,6 @@
 .island-x-detail {
   font-size: 0.76em;
   opacity: 0.78;
-}
-
-.island-x-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em;
-}
-
-.island-x-trust .trust-badge {
-  font-size: 0.68em;
 }
 
 .app-search-placeholder {

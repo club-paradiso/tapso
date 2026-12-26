@@ -232,3 +232,12 @@ test("the story store follows position and picks without duplicating state", () 
   unsubscribe();
   storyStore.reset();
 });
+
+test("marketing phone previews omit retired badges and withhold the ladder for hidden progress", () => {
+  for (const file of ["AppScreens", "NativeSurfaces", "RideParts"]) {
+    const source = readFileSync(repo(`apps/web/src/components/${file}.tsx`), "utf8");
+    assert.doesNotMatch(source, /TrustBadge|trust-badge/);
+  }
+  const screens = readFileSync(repo("apps/web/src/components/AppScreens.tsx"), "utf8");
+  assert.match(screens, /p\.count !== "hidden"[^\n]*\n\s*<ol className="app-ladder"/);
+});

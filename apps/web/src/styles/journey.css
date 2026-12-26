@@ -508,10 +508,6 @@
   text-align: right;
 }
 
-.trust-table .trust-badge {
-  font-size: 0.875rem;
-}
-
 .trust-no::before {
   content: "";
   display: inline-block;

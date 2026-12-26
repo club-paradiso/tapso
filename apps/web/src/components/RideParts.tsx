@@ -1,7 +1,6 @@
-import type { ColorRole, DataStatus, MomentPresentation, RideMoment, VehicleStatus } from "../demo/rideMoments.ts";
-import { dataLabel, vehicleLabel } from "../demo/rideMoments.ts";
+import type { ColorRole, MomentPresentation, RideMoment } from "../demo/rideMoments.ts";
 import { IOS_COPY } from "../demo/rideCopy.ts";
-import { CheckIcon, ClockIcon, MomentIcon, RefreshIcon, SearchIcon, WifiOffIcon } from "./Icons";
+import { MomentIcon } from "./Icons";
 
 /**
  * Web renderings of the Product V2 ride components
@@ -88,52 +87,6 @@ export function JourneyRail({ progress, role }: { progress: number; role: ColorR
       <span className="journey-rail-fill" style={{ width: `${pct}%` }} />
       <span className="journey-rail-bus" style={{ left: `${pct}%` }} />
       <CitrusDot size={9} />
-    </span>
-  );
-}
-
-function VehicleIcon({ status }: { status: VehicleStatus }) {
-  if (status === "confirmed") return <CheckIcon />;
-  if (status === "lost") return <SearchIcon />;
-  return <RefreshIcon />;
-}
-
-function DataIcon({ status }: { status: DataStatus }) {
-  if (status === "live") return <span className="live-dot" aria-hidden="true" />;
-  if (status === "offline") return <WifiOffIcon />;
-  if (status === "delayed") return <ClockIcon />;
-  return <RefreshIcon />;
-}
-
-/** Vehicle identity and data freshness, always as two badges, never merged. */
-export function TrustBadge(
-  props:
-    | { kind: "vehicle"; status: VehicleStatus; plate?: string; onDark?: boolean }
-    | { kind: "data"; status: DataStatus; onDark?: boolean },
-) {
-  const tone =
-    props.kind === "vehicle"
-      ? props.status === "confirmed"
-        ? "ok"
-        : props.status === "lost"
-          ? "degraded"
-          : "checking"
-      : props.status === "live"
-        ? "ok"
-        : props.status === "delayed"
-          ? "warn"
-          : props.status === "offline"
-            ? "degraded"
-            : "checking";
-  return (
-    <span className={`trust-badge tone-${tone}${props.onDark ? " on-dark" : ""}`}>
-      {props.kind === "vehicle" ? <VehicleIcon status={props.status} /> : <DataIcon status={props.status} />}
-      <span>
-        {props.kind === "vehicle" ? vehicleLabel(props.status) : dataLabel(props.status)}
-        {props.kind === "vehicle" && props.status === "confirmed" && props.plate ? (
-          <span className="trust-plate"> {props.plate}</span>
-        ) : null}
-      </span>
     </span>
   );
 }
