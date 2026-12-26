@@ -201,3 +201,26 @@ final class BoardingListTests: XCTestCase {
     }
 
 }
+
+@MainActor
+final class TripSpeechTests: XCTestCase {
+    func testPositionPrecedesStopsAndStalePositionIsNeverAnnouncedAsCurrent() throws {
+        func sentence(stale: Bool) -> String {
+            CatalogTripsContent.sentence(
+                route: "SYN-365", direction: "East", boarding: "Origin", destination: "Museum",
+                detail: "via Hall", position: .approaching(TripApproach(stopsAway: 3, metersAway: nil)),
+                stale: stale, estimate: "ETA", nearest: true, shortest: nil
+            )
+        }
+        let fresh = sentence(stale: false)
+        let position = String(format: RideText.string("a11y.compact.waiting"), 3)
+        var tail = fresh[...]
+        for part in ["SYN-365", "East", position, "ETA", "Origin", "Museum", "via Hall"] {
+            tail = tail[try XCTUnwrap(tail.range(of: part)).upperBound...]
+        }
+        let old = sentence(stale: true)
+        XCTAssertFalse(old.contains(position))
+        XCTAssertFalse(old.contains(RideText.string("boardFirst.trips.soonest")))
+        XCTAssertTrue(old.contains(RideText.string("boardFirst.arrival.unavailable")))
+    }
+}

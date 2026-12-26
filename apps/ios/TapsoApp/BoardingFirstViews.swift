@@ -294,16 +294,20 @@ struct CatalogTripsContent: View {
                 .foregroundStyle(stale ? TapsoColor.textPrimary : TapsoColor.textSecondary)
                 .accessibilityIdentifier("trips-age")
             }
-            // Why the list is in this order, in one line: by observed buses, or by ride length.
-            Label(
-                LocalizedStringKey(orderKey(ranked)),
-                systemImage: "arrow.up.arrow.down"
-            )
-            .font(.tapso(.footnote, .semibold))
-            .foregroundStyle(TapsoColor.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("trips-order")
-            VStack(spacing: TapsoSpace.sm) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: TapsoSpace.xxs) {
+                    Text("boardFirst.trips.direct").font(.tapso(.headline))
+                    NoteLine(LocalizedStringKey(orderKey(ranked)))
+                        .accessibilityIdentifier("trips-order")
+                }
+                InfoButton(title: "boardFirst.trips.direct", topics: [
+                    InfoTopic(id: "position", title: "boardFirst.trips.direct",
+                              paragraphs: [RideText.string("boardFirst.trips.note")]),
+                    InfoTopic(id: "estimate", title: "boardFirst.estimate.title",
+                              paragraphs: [RideText.string("boardFirst.estimate.note")])
+                ])
+            }
+            LazyVStack(spacing: TapsoSpace.sm) {
                 ForEach(ranked) { item in
                     Button { onChoose(item.trip) } label: {
                         // A stale position never earns the "nearest now" highlight (`TripRanking`).
@@ -313,18 +317,7 @@ struct CatalogTripsContent: View {
                     .accessibilityIdentifier("trip-\(item.trip.id)")
                 }
             }
-            Label("boardFirst.trips.note", systemImage: "info.circle")
-                .font(.tapso(.footnote))
-                .foregroundStyle(TapsoColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if !estimates.isEmpty {
-                // Whose number it is, and what it does not tell.
-                Label("boardFirst.estimate.note", systemImage: "clock.badge.questionmark")
-                    .font(.tapso(.footnote))
-                    .foregroundStyle(TapsoColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("trips-estimate-note")
-            }
+
         }
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.lg)
@@ -339,10 +332,21 @@ struct CatalogTripsContent: View {
         return byRoad ? "boardFirst.trips.order.shortestRoad" : "boardFirst.trips.order.shortest"
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private func card(_ item: RankedTrip, stale: Bool, estimate: TripArrivalEstimate?) -> some View {
         let trip = item.trip
         let soonest = item.isBest
-        return HStack(alignment: .center, spacing: TapsoSpace.sm) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: TapsoSpace.sm))
+        let length = detail(trip, rideMeters: item.rideMeters)
+        let position = arrivals[trip.id] ?? .loading
+        let estimateText = estimate.map { value in
+            value.minutes.map { String(format: RideText.string("boardFirst.estimate.minutes"), $0) }
+                ?? RideText.string("boardFirst.estimate.soon")
+        }
+        return layout {
             VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                 // Both claims can hold at once; side by side they were cut to "가장 가까이…",
                 // so when they do not fit beside the badge they take their own line.
@@ -353,33 +357,35 @@ struct CatalogTripsContent: View {
                     }
                     VStack(alignment: .leading, spacing: TapsoSpace.xs) {
                         RouteBadge(number: trip.route.routeNo)
-                        HStack(spacing: TapsoSpace.xs) { chips(item) }
+                        chips(item)
                     }
                 }
                 Text(String(format: RideText.string("route.headsign"), trip.terminus))
                     .font(.tapso(.body, .semibold))
                     .foregroundStyle(TapsoColor.textPrimary)
-                Text(detail(trip, rideMeters: item.rideMeters))
+                Text(length)
                     .font(.tapso(.footnote))
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TapsoColor.textSecondary)
             }
             .multilineTextAlignment(.leading)
-            Spacer(minLength: TapsoSpace.xs)
-            VStack(alignment: .trailing, spacing: 2) {
-                arrival(arrivals[trip.id], stale: stale)
-                if let estimate {
+            if !typeSize.isAccessibilitySize { Spacer(minLength: TapsoSpace.xs) }
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                arrival(stale ? .unavailable : position)
+                if let estimateText {
                     // The provider's estimate: its own line and label, never the mint of an observed bus.
-                    Text(estimate.minutes.map { String(format: RideText.string("boardFirst.estimate.minutes"), $0) } ?? RideText.string("boardFirst.estimate.soon"))
+                    Text(estimateText)
                         .font(.tapso(.caption, .semibold))
                         .monospacedDigit()
                         .foregroundStyle(TapsoColor.textSecondary)
                         .multilineTextAlignment(.trailing)
                 }
             }
-            Image(systemName: "chevron.forward")
-                .font(.tapso(.footnote, .bold))
-                .foregroundStyle(TapsoColor.textTertiary)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "chevron.forward")
+                    .font(.tapso(.footnote, .bold))
+                    .foregroundStyle(TapsoColor.textTertiary)
+            }
         }
         .padding(TapsoSpace.md)
         .background(TapsoColor.backgroundSecondary, in: RoundedRectangle(cornerRadius: TapsoRadius.lg, style: .continuous))
@@ -390,7 +396,36 @@ struct CatalogTripsContent: View {
             }
         }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Self.sentence(
+            route: trip.route.routeNo, direction: trip.terminus, boarding: boardingName,
+            destination: placeName, detail: length, position: position, stale: stale,
+            estimate: estimateText, nearest: soonest, shortest: item.shortestBy != nil
+                ? RideText.string(item.shortestBy == .distance ? "boardFirst.trips.shortestRoad" : "boardFirst.trips.shortest") : nil
+        )))
+    }
+
+    static func sentence(route: String, direction: String, boarding: String, destination: String,
+                         detail: String, position: TripArrival, stale: Bool, estimate: String?,
+                         nearest: Bool, shortest: String?) -> String {
+        let status: String
+        switch stale ? TripArrival.unavailable : position {
+        case .loading: status = RideText.string("boardFirst.arrival.loading")
+        case .noneNearby: status = RideText.string("boardFirst.arrival.none")
+        case .notChecked: status = RideText.string("boardFirst.arrival.notChecked")
+        case .unavailable: status = RideText.string("boardFirst.arrival.unavailable")
+        case let .approaching(bus):
+            status = bus.stopsAway == 0 ? RideText.string("boardFirst.arrival.atStop")
+                : String(format: RideText.string(bus.stopsAway == 1 ? "a11y.compact.waiting.one" : "a11y.compact.waiting"), bus.stopsAway)
+        }
+        let parts: [String?] = [
+            String(format: RideText.string("a11y.route"), route),
+            String(format: RideText.string("route.headsign"), direction),
+            status, estimate,
+            String(format: RideText.string("a11y.stopPair"), boarding, destination),
+            detail, nearest && !stale ? RideText.string("boardFirst.trips.soonest") : nil, shortest
+        ]
+        return parts.compactMap { $0 }.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -438,9 +473,9 @@ struct CatalogTripsContent: View {
     }
 
     @ViewBuilder
-    private func arrival(_ arrival: TripArrival?, stale: Bool) -> some View {
+    private func arrival(_ arrival: TripArrival) -> some View {
         switch arrival {
-        case .loading, .none:
+        case .loading:
             ProgressView()
                 .accessibilityLabel(Text("boardFirst.arrival.loading"))
         case let .approaching(approach):
@@ -463,8 +498,8 @@ struct CatalogTripsContent: View {
                     }
                 }
             }
-            // Mint only while current; an old position is drawn neutral.
-            .foregroundStyle(stale ? TapsoColor.textTertiary : TapsoColor.mintDeep)
+            // Only current positions reach this branch.
+            .foregroundStyle(TapsoColor.mintDeep)
         case .noneNearby:
             Text("boardFirst.arrival.none")
                 .font(.tapso(.caption, .semibold))

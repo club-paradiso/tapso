@@ -681,3 +681,6 @@
 "boardFirst.nearby.empty" = "No eligible boarding stop within 800 m. Find a stop by name.";
 "setup.stops.empty" = "No eligible stops. Check your search or the route direction.";
 "search.place.queryPrivacy" = "Place and address lookup sends your search text to a map service. TAPSO does not send your current location.";
+
+"boardFirst.trips.direct" = "Direct buses";
+"boardFirst.estimate.title" = "Estimated arrival";

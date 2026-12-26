@@ -682,3 +682,6 @@
 "boardFirst.nearby.empty" = "800米内没有可上车的车站。请按站名查找。";
 "setup.stops.empty" = "没有可选车站。请检查搜索内容或线路方向。";
 "search.place.queryPrivacy" = "地点和地址搜索会将输入的搜索词发送给地图服务。TAPSO 不会发送您的当前位置。";
+
+"boardFirst.trips.direct" = "直达公交";
+"boardFirst.estimate.title" = "预计到达时间";

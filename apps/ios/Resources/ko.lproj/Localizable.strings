@@ -681,3 +681,6 @@
 "boardFirst.nearby.empty" = "800m 안에 탈 수 있는 정류장이 없어요. 이름으로 찾아 주세요.";
 "setup.stops.empty" = "고를 수 있는 정류장이 없어요. 검색어 또는 노선 방향을 확인해 주세요.";
 "search.place.queryPrivacy" = "장소·주소 검색은 입력한 검색어를 지도 서비스에 보내요. 탑서는 현재 위치를 보내지 않아요.";
+
+"boardFirst.trips.direct" = "환승 없이 가는 버스";
+"boardFirst.estimate.title" = "도착 예상 시간";
