@@ -185,7 +185,7 @@ jobs:
               -derivedDataPath work/DerivedData \
               -only-testing:TapsoTests/SnapshotEvidenceTests \
               -testLanguage "$language" -testRegion KR \
-              CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 20
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a work-snapshots.log | tail -n 20
           done
           find work/snapshots -name '*.png' | wc -l
       - name: Beta build (what testers install from Xcode, for a device, unsigned)
@@ -213,6 +213,7 @@ jobs:
           path: |
             work-xcodebuild.log
             work-beta.log
+            work-snapshots.log
           if-no-files-found: ignore
           retention-days: 7
       - name: Clean Release build and verify embedded products (unsigned)

@@ -668,7 +668,7 @@ final class SnapshotEvidenceTests: XCTestCase {
         // These scenarios contain a Menu, Toggle, progress spinner or Picker.
         let hosted = ["08b", "13b", "13c", "13d", "28", "29", "31", "33", "44", "46"]
         if hosted.contains(where: { name.hasPrefix($0 + "-") }) {
-            let png = try renderSystemControls(content, width: width, scheme: scheme)
+            let png = try renderSystemControls(content, name: name, width: width, scheme: scheme)
             try png.write(to: directory.appendingPathComponent("\(name).png"))
             return
         }
@@ -679,7 +679,7 @@ final class SnapshotEvidenceTests: XCTestCase {
         try data.write(to: directory.appendingPathComponent("\(name).png"))
     }
 
-    private func renderSystemControls(_ content: some View, width: CGFloat, scheme: ColorScheme) throws -> Data {
+    private func renderSystemControls(_ content: some View, name: String, width: CGFloat, scheme: ColorScheme) throws -> Data {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let controller = UIHostingController(rootView: content)
         controller.safeAreaRegions = []
@@ -688,19 +688,43 @@ final class SnapshotEvidenceTests: XCTestCase {
         XCTAssertGreaterThan(size.height, 0)
         XCTAssertLessThan(size.height, 10_000)
         let bounds = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        // A 3,532 pt AX5 view on a 3× display can exceed the backing surface
+        // supported by drawHierarchy. Keep the same full layout, but scroll
+        // it through a bounded viewport and draw every slice at the same scale.
+        let viewport = CGRect(x: 0, y: 0, width: width, height: min(800, bounds.height))
         let window = UIWindow(windowScene: scene)
-        window.frame = bounds
-        window.rootViewController = controller
-        window.isHidden = false
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
+        let host = UIViewController()
+        host.overrideUserInterfaceStyle = controller.overrideUserInterfaceStyle
+        window.frame = viewport
+        window.rootViewController = host
+        host.addChild(controller)
         controller.view.frame = bounds
+        host.view.addSubview(controller.view)
+        controller.didMove(toParent: host)
+        host.view.clipsToBounds = true
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        window.layoutIfNeeded()
         controller.view.layoutIfNeeded()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
-            let complete = controller.view.drawHierarchy(in: bounds, afterScreenUpdates: true)
-            XCTAssertTrue(complete, "Incomplete system control snapshot")
+            var y: CGFloat = 0
+            while y < bounds.height {
+                autoreleasepool {
+                    controller.view.frame.origin.y = -y
+                    host.view.layoutIfNeeded()
+                    let tile = UIGraphicsImageRenderer(bounds: viewport, format: format).image { _ in
+                        let complete = host.view.drawHierarchy(in: viewport, afterScreenUpdates: true)
+                        XCTAssertTrue(complete, "Incomplete system control snapshot \(name) at \(y)")
+                    }
+                    tile.draw(at: CGPoint(x: 0, y: y))
+                }
+                y += viewport.height
+            }
         }
         return try XCTUnwrap(image.pngData())
     }
