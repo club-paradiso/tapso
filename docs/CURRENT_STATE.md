@@ -1,4 +1,4 @@
-# TAPSO: current state (2026-11-30)
+# TAPSO: current state (2026-12-26)
 
 Start here. This page describes what the app does on `main` today, where each part lives, what is proven and what is blocked, and where to pick up. When this page and an older document disagree, this page and the code win. Finished plans and superseded designs are in `docs/archive/`.
 
@@ -46,7 +46,7 @@ API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/rout
 | Area | State |
 |---|---|
 | Swift core, iOS build and tests | `VERIFIED` in CI on every push (jobs `transit-core`, `ios`; macOS only, no local Swift toolchain in the agent container) |
-| API | `VERIFIED` by Node tests (1,052 on 2026-11-10) and live in production |
+| API | `VERIFIED` by Node tests (1,089 on the 2026-12-26 recovery baseline) and live in production |
 | Live data | TAGO positions have no observation time; TAPSO uses receipt time. TAGO refuses bursts (HTTP 429; at most 4 concurrent reads per instance is `ASSUMED`) |
 | Route 900 (동복리마을버스) | `OBSERVED` in the TAGO feed since 2026-11-17: a weekday probe (12 passes, 11:40–13:33 KST, all reads HTTP 200) saw one bus in 5 passes, on 3 of its 12 variants (`JEB405090002`–`004`). The earlier 14 probes on 2026-11-09 and 11-10 had seen none, so the gaps are `UNKNOWN` (between trips, or buses not always reporting). With that, no route number is on the never-observed list; the app notice (see §1) stays for any number that lands there later |
 | Timetables | `OFFICIAL_DATED` 2026-11-05; first-bus check 2026-11-09: 12 of 13 first departures matched (`docs/validation/TAPSO_V4_FIRST_BUS_CHECK_2026-11-09.md`). Goes stale after 2027-02-03; the release gate warns after 2027-01-04 |
@@ -67,12 +67,12 @@ The Swift copies of the first two, an unused `JourneyStateMachine`, and the neve
 
 ## 4a. Web first (FINAL ASCENT, 2026-11-30)
 
-The release strategy changed to web/PWA first; native release work (TestFlight, APNs, ActivityKit verification) is deferred, not removed. The rider web app ports the native rules (`RideGuidancePolicy`, `LiveSessionInterpreter`, `LivePollingPolicy`, `DestinationSearchIndex`) and the iOS string tables; it guides only while its page is visible and says so. It needs the owner to set `TRANSIT_ALLOWED_ORIGINS=https://tapso-nu.vercel.app` on the API before it can reach production. Ledger: `docs/exec-plans/FINAL_ASCENT.md`.
+The release strategy changed to web/PWA first; native release work (TestFlight, APNs, ActivityKit verification) is deferred, not removed. The rider web app ports the native rules (`RideGuidancePolicy`, `LiveSessionInterpreter`, `LivePollingPolicy`, `DestinationSearchIndex`) and the iOS string tables; it guides only while its page is visible and says so. OBSERVED 2026-12-26. The production API echoes https://tapso-nu.vercel.app on GET /health and reports one allowed origin. This verifies effective CORS for that origin. The private environment variable was not read. Ledger: `docs/exec-plans/FINAL_ASCENT.md`.
 
 ## 5. Open decisions for the owner
 
 1. **The app-wide control tint is still mint** (`TapsoRootView` `.tint(mintDeep)`, primary buttons), so controls read as "live" too. Keep, or move controls to a neutral or brand colour.
-2. **Transit refresh reviews are owner-gated.** The last verified catalog and timetable refresh runs published branches but GitHub denied draft PR creation. Check each workflow summary for the publication and review state.
+2. **Transit refresh reviews are owner-gated.** The last verified catalog and timetable refresh runs published branches but GitHub denied workflow-created draft PRs. The recovery timetable review is #267. Check each workflow summary for the publication and review state.
 3. **Figma drift:** the `TrustBadge / V2` component, the NightGuard placement on `09 Return / Rescue`, the mint home tiles and the live badge still show the old design.
 4. **The website** (`apps/web`) still draws a `TrustBadge` in its mock app screens, a badge the app does not have. Its 7 strings (`trust.vehicle.*`, `trust.data.*`) are kept in the iOS tables only because the website quotes them; drop both together.
 
@@ -83,7 +83,7 @@ The release strategy changed to web/PWA first; native release work (TestFlight, 
 3. With the signed Beta build installed on the owner's iPhone (7-day install; reinstall on ride mornings), ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). Build, signing and install work (2026-12-01).
 4. Live coverage: the never-observed list is empty since route 900 reported on 2026-11-17. It is recomputed from every probe by `scripts/route-coverage/live-coverage.ts` (criterion: at least 10 probes on at least 2 Korean days, `ASSUMED`); most route numbers still have only 2 probes, so more probes are what would put a silent route on it.
 
-The detailed plan and progress log: `docs/exec-plans/TAPSO_V4_IMPLEMENTATION.md`. Audits: `docs/audits/`.
+Use [the V6 recovery ledger](exec-plans/TAPSO_V6_TO_RELEASE.md) and [release materials](beta/STORE_DRAFT.md) for the current review. Audits: `docs/audits/`.
 
 ## 7. How to work on it
 
