@@ -682,3 +682,6 @@
 "boardFirst.nearby.empty" = "800m以内に乗車できる停留所がありません。名前で探してください。";
 "setup.stops.empty" = "選べる停留所がありません。検索語や路線の方向を確認してください。";
 "search.place.queryPrivacy" = "場所・住所の検索語は地図サービスに送信されます。TAPSOは現在地を送信しません。";
+
+"boardFirst.trips.direct" = "乗り換えなし";
+"boardFirst.estimate.title" = "到着予想時刻";
