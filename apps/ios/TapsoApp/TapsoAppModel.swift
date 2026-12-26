@@ -1625,7 +1625,10 @@ final class TapsoAppModel {
     func openMapApp(_ request: MapHandoffRequest) async {
         mapHandoffFailed = nil
         appleMapsFailed = false
-        guard let url = URL(string: request.urlString) else { return }
+        guard let url = URL(string: request.urlString) else {
+            mapHandoffFailed = request.app
+            return
+        }
         let opened = await UIApplication.shared.open(url)
         if !opened { mapHandoffFailed = request.app }
     }

@@ -691,3 +691,5 @@
 "settings.boarding.unknown" = "알림 설정을 확인해 주세요";
 "settings.boarding.lock" = "잠금 화면 표시가 꺼져 있어요";
 "settings.boarding.power" = "저전력 모드예요. 앱을 열어 버스 위치를 확인해 주세요";
+"handoff.choose" = "지도 앱 선택";
+"handoff.noTarget" = "지도에서 열 수 있는 목적지 정보가 없어요";

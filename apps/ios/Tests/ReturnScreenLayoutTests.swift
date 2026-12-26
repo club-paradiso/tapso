@@ -28,3 +28,19 @@ final class ReturnScreenLayoutTests: XCTestCase {
         XCTAssertEqual(ReturnScreenLayout.sections(timetableOffered: false), [.handoff, .returnTrips, .done])
     }
 }
+
+extension ReturnScreenLayoutTests {
+    func testChooserOffersOnlyProvidersWithAValidTarget() {
+        for naver in [true, false] {
+            for kakao in [true, false] {
+                for apple in [true, false] {
+                    let options = WalkMapChoice.options(naver: naver, kakao: kakao, apple: apple)
+                    XCTAssertEqual(options.contains(.naver), naver)
+                    XCTAssertEqual(options.contains(.kakao), kakao)
+                    XCTAssertEqual(options.contains(.apple), apple)
+                    XCTAssertEqual(Set(options).count, options.count)
+                }
+            }
+        }
+    }
+}

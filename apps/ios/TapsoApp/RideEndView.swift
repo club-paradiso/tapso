@@ -124,6 +124,15 @@ struct RideEndContent: View {
     }
 
     @ViewBuilder
+    private func mapButton(_ choice: WalkMapChoice) -> some View {
+        switch choice {
+        case .naver: Button("handoff.continue.naverMap") { onMap(.naverMap) }
+        case .kakao: Button("handoff.continue.kakaoMap") { onMap(.kakaoMap) }
+        case .apple: Button("handoff.show.appleMaps", action: onAppleMaps)
+        }
+    }
+
+    @ViewBuilder
     private func section(_ section: ReturnScreenSection) -> some View {
         switch section {
         case .handoff:
@@ -150,23 +159,23 @@ struct RideEndContent: View {
                             .foregroundStyle(TapsoColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if naverAvailable {
-                        Button { onMap(.naverMap) } label: {
-                            Label("handoff.continue.naverMap", systemImage: "map")
+                    let choices = WalkMapChoice.options(naver: naverAvailable, kakao: kakaoAvailable, apple: appleMapsAvailable)
+                    if let only = choices.first, choices.count == 1 {
+                        mapButton(only).buttonStyle(SecondaryButtonStyle())
+                    } else if !choices.isEmpty {
+                        Menu {
+                            ForEach(choices, id: \.self) { choice in mapButton(choice) }
+                        } label: {
+                            Label("handoff.choose", systemImage: "map")
+                                .font(.tapso(.body, .semibold))
+                                .frame(maxWidth: .infinity, minHeight: TapsoSize.minimumTouch)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(SecondaryButtonStyle())
-                    }
-                    if kakaoAvailable {
-                        Button { onMap(.kakaoMap) } label: {
-                            Label("handoff.continue.kakaoMap", systemImage: "map")
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                    }
-                    if appleMapsAvailable {
-                        Button(action: onAppleMaps) {
-                            Label("handoff.show.appleMaps", systemImage: "map")
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier("walk-map-chooser")
+                    } else {
+                        Text("handoff.noTarget")
+                            .font(.tapso(.footnote))
+                            .foregroundStyle(TapsoColor.textSecondary)
                     }
                     if outcome.place == nil && !kakaoAvailable {
                         Text("handoff.kakao.unavailable")
@@ -418,5 +427,16 @@ struct ReturnTripRow: View {
             parts.append(String(format: RideText.string(key), headway))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+
+/// Availability means a valid destination for the app. Only the OS open result
+/// can establish success. Never redirect a failed launch to a different provider.
+enum WalkMapChoice: Hashable {
+    case naver, kakao, apple
+
+    static func options(naver: Bool, kakao: Bool, apple: Bool) -> [Self] {
+        [naver ? Self.naver : nil, kakao ? Self.kakao : nil, apple ? Self.apple : nil].compactMap { $0 }
     }
 }
