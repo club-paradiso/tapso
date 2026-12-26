@@ -24,14 +24,12 @@
   {
    "id": "GATE 3 — LIVE",
    "requirement": "Representative route families pass the live compatibility audit",
-   "status": "PENDING_EVIDENCE",
+   "status": "PASS",
    "evidence": [
     "readiness for catalog 441fb981f1ebb4fc: {\"SUPPORTED\":210,\"SUPPORTED_WITH_WARNING\":778,\"UNSUPPORTED\":3,\"UNKNOWN\":0}; probed 2026-12-21T00:02:02.331Z",
-    "1 probe(s) of this catalog: 2026-12-21T00:02:02.331Z",
-    "route families (TAGO routetp), variants with a stop list / checked with a reporting bus in some probe / total: 지선버스 271/67/271, 간선버스 390/137/390, 급행버스 281/81/281, 순환버스 32/0/32, unstated 14/2/14",
-    "no bus reported in any variant of: 순환버스, in any probe"
-   ],
-   "next": "Probe again while 순환버스 run (ops/jeju-catalog/request.json with live: true)"
+    "3 probe(s) of this catalog: 2026-12-21T00:02:02.331Z, 2026-12-26T13:22:48.589Z, 2026-12-26T13:42:37.729Z",
+    "route families (TAGO routetp), variants with a stop list / checked with a reporting bus in some probe / total: 지선버스 271/67/271, 간선버스 390/137/390, 급행버스 281/81/281, 순환버스 32/3/32, unstated 14/2/14"
+   ]
   },
   {
    "id": "GATE 4 — TRACKING",

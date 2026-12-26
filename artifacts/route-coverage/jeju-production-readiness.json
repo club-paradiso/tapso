@@ -3,8 +3,8 @@
  "catalogVersion": "441fb981f1ebb4fc",
  "catalogGeneratedAt": "2026-12-20T23:11:46.247Z",
  "probedAt": "2026-12-21T00:02:02.331Z",
- "timetableBundleVersion": "0035ddc1ca65e1d8",
- "timetableAsOf": "2026-11-05",
+ "timetableBundleVersion": "3a9f0dfbd31a41dd",
+ "timetableAsOf": "2026-12-21",
  "totals": {
   "SUPPORTED": 210,
   "SUPPORTED_WITH_WARNING": 778,
@@ -12,13 +12,13 @@
   "UNKNOWN": 0
  },
  "timetableTotals": {
-  "available": 231,
-  "source_conflict": 17,
-  "no_timetable": 2,
-  "not_published": 6
+  "available": 226,
+  "source_conflict": 22,
+  "no_timetable": 4,
+  "not_published": 4
  },
  "routeNumbers": 256,
- "routeNumbersWithServedTimetable": 231,
+ "routeNumbersWithServedTimetable": 226,
  "variants": [
   {
    "routeNo": "43-1",
@@ -2303,7 +2303,7 @@
    "stopCount": 2,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "not_published",
+   "timetable": "no_timetable",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -5309,7 +5309,7 @@
    "stopCount": 19,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "not_published",
+   "timetable": "available",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5325,7 +5325,7 @@
    "stopCount": 50,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "not_published",
+   "timetable": "available",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5468,7 +5468,7 @@
    "stopCount": 47,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5484,7 +5484,7 @@
    "stopCount": 46,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -5498,7 +5498,7 @@
    "stopCount": 48,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -5512,7 +5512,7 @@
    "stopCount": 47,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5528,7 +5528,7 @@
    "stopCount": 27,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5544,7 +5544,7 @@
    "stopCount": 21,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5560,7 +5560,7 @@
    "stopCount": 44,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -5574,7 +5574,7 @@
    "stopCount": 46,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -5588,7 +5588,7 @@
    "stopCount": 45,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5604,7 +5604,7 @@
    "stopCount": 47,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5620,7 +5620,7 @@
    "stopCount": 37,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5636,7 +5636,7 @@
    "stopCount": 18,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -5652,7 +5652,7 @@
    "stopCount": 28,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -7008,7 +7008,7 @@
    "stopCount": 51,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "not_published",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -8856,7 +8856,7 @@
    "stopCount": 75,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -8870,7 +8870,7 @@
    "stopCount": 34,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -8886,7 +8886,7 @@
    "stopCount": 47,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -8902,7 +8902,7 @@
    "stopCount": 77,
    "topology": "linear",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED",
    "reasons": [],
@@ -8916,7 +8916,7 @@
    "stopCount": 51,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -8932,7 +8932,7 @@
    "stopCount": 45,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -10949,7 +10949,7 @@
    "stopCount": 72,
    "topology": "repeating",
    "live": "answered_with_buses",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -10965,7 +10965,7 @@
    "stopCount": 76,
    "topology": "repeating",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -10982,7 +10982,7 @@
    "stopCount": 45,
    "topology": "linear",
    "live": "answered_no_bus",
-   "timetable": "available",
+   "timetable": "source_conflict",
    "geometry": "STOP_COORDINATES_ONLY",
    "tracking": "SUPPORTED_WITH_WARNING",
    "reasons": [
@@ -14651,7 +14651,7 @@
    "stopCount": 0,
    "topology": "unknown",
    "live": "no_stop_list",
-   "timetable": "not_published",
+   "timetable": "no_timetable",
    "geometry": "NONE",
    "tracking": "UNSUPPORTED",
    "reasons": [

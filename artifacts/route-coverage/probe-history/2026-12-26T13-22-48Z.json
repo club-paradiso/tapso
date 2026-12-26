@@ -1,0 +1,120 @@
+{
+  "probedAt": "2026-12-26T13:22:48.589Z",
+  "startedAt": "2026-12-26T13:22:01.243Z",
+  "onlyRoutes": [
+    "3002",
+    "3003",
+    "3004",
+    "3006",
+    "3008"
+  ],
+  "pass": 1,
+  "passes": 1,
+  "base": "https://tapso-api.vercel.app",
+  "catalogVersion": "441fb981f1ebb4fc",
+  "note": "Targeted probe of the listed route numbers only. Vehicle counts only; no vehicle number is recorded. A count of zero means no bus reported at that moment, not that the route is unsupported.",
+  "probes": {
+    "JEB405900201": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900202": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900203": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900204": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900301": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900302": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900303": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900304": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900401": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900402": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900403": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900404": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900601": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900602": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900801": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900802": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900803": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    }
+  }
+}

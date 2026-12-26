@@ -5,6 +5,6 @@
     "minimumProbes": 10,
     "minimumDays": 2
   },
-  "probeFiles": 1,
+  "probeFiles": 3,
   "neverObserved": {}
 }
