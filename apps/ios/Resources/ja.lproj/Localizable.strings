@@ -694,3 +694,7 @@
 "settings.boarding.power" = "低電力モードです。アプリを開いてバスの位置を確認してください";
 "handoff.choose" = "地図アプリを選ぶ";
 "handoff.noTarget" = "地図で開ける目的地情報がありません";
+
+"live.lock.estimate" = "推定位置";
+"live.lock.bell" = "降車ボタンを押す";
+"live.lock.prepare" = "降りる準備を";

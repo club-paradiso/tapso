@@ -20,10 +20,10 @@ final class LiveActivityHeightTests: XCTestCase {
         )
     }
 
-    private func state(_ phase: JourneyState, _ remaining: Int, freshness: DataFreshness = .fresh, passed: Bool = false, offline: Bool = false) -> TapsoActivityAttributes.ContentState {
+    private func state(_ phase: JourneyState, _ remaining: Int, freshness: DataFreshness = .fresh, passed: Bool = false, offline: Bool = false, estimated: Bool = false) -> TapsoActivityAttributes.ContentState {
         TapsoActivityAttributes.ContentState(
             phase: phase, currentStopName: "합성로터리", nextStopName: "합성국립박물관입구", remainingStops: remaining,
-            freshness: freshness, updatedAt: Date(timeIntervalSince1970: 1_800_000_000), destinationPassed: passed, isOffline: offline
+            freshness: freshness, updatedAt: Date(timeIntervalSince1970: 1_800_000_000), destinationPassed: passed, isOffline: offline, isEstimated: estimated
         )
     }
 
@@ -43,6 +43,26 @@ final class LiveActivityHeightTests: XCTestCase {
             XCTAssertEqual(LockScreenRideView.headlineKey(guidance, density: .headlineOnly),
                            urgent ? guidance.copy.headline : guidance.copy.eyebrow, name)
             XCTAssertEqual(LockScreenRideView.headlineKey(guidance, density: .full), guidance.copy.headline)
+        }
+    }
+
+    func testLockScreenActionAndEstimateFitTheShortCopyBudget() {
+        let estimated = guidanceAccountingForStaleness(state(.active, 11, estimated: true), isStale: false, rideLength: 8)
+        XCTAssertEqual(LockScreenRideView.headlineKey(estimated, density: .headlineOnly), "live.lock.estimate")
+        let stale = guidanceAccountingForStaleness(state(.active, 11, estimated: true), isStale: true, rideLength: 8)
+        XCTAssertNotEqual(LockScreenRideView.headlineKey(stale, density: .headlineOnly), "live.lock.estimate")
+        for language in ["ko", "en", "ja", "zh-Hans"] {
+            for (phase, remaining, key) in [
+                (JourneyState.nextStopIsDestination, 1, "live.lock.bell"),
+                (JourneyState.approachingDestination, 2, "live.lock.prepare")
+            ] {
+                let guidance = guidanceAccountingForStaleness(state(phase, remaining), isStale: false, rideLength: 8)
+                let action = LockScreenRideView.detail(guidance, exitStopName: nil, language: language)
+                XCTAssertEqual(action, RideText.string(key, language: language))
+                XCTAssertFalse(action.isEmpty)
+                XCTAssertNotEqual(action, key)
+                XCTAssertLessThanOrEqual(action.count, 14)
+            }
         }
     }
 

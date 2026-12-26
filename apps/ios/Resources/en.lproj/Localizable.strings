@@ -693,3 +693,7 @@
 "settings.boarding.power" = "Low Power Mode is on. Open the app to check the bus position.";
 "handoff.choose" = "Choose a map app";
 "handoff.noTarget" = "No destination is available to open in Maps.";
+
+"live.lock.estimate" = "Estimate";
+"live.lock.bell" = "Press the bell";
+"live.lock.prepare" = "Get ready";
