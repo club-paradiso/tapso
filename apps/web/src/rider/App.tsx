@@ -37,17 +37,19 @@ export function App() {
     void catalogStore.load();
   }, [catalogStore]);
 
-  // After an in-app navigation, focus moves to the new screen's content. Not
-  // on the first load: the skip link must stay the first Tab stop.
-  const firstScreen = useRef(true);
   useEffect(() => {
     document.title = `${title(screen, t)} · 탑서`;
-    if (firstScreen.current) {
-      firstScreen.current = false;
-      return;
-    }
-    main.current?.focus({ preventScroll: true });
   }, [screen, t]);
+
+  // Only a new page takes focus. The search field manages its own focus,
+  // and a query replacement or network update must leave the rider in place.
+  const path = href(screen).split("?")[0];
+  const previousPath = useRef(path);
+  useEffect(() => {
+    if (previousPath.current === path) return;
+    previousPath.current = path;
+    if (screen.name !== "search") main.current?.focus({ preventScroll: true });
+  }, [path, screen.name]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
