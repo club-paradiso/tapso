@@ -1,0 +1,40 @@
+name: Native setup comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/native-setup-measurements]
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    env:
+      EVIDENCE_DIR: ${{ github.workspace }}/measurements
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select an ephemeral iPhone
+        run: |
+          brew install xcodegen > /dev/null
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          print(next(phone["udid"] for devices in json.load(sys.stdin)["devices"].values()
+                     for phone in devices if phone["name"].startswith("iPhone")))'
+          )
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Replay controlled routes to vehicle check
+        run: bash scripts/ios/setup-journey/run.sh "${{ matrix.version }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: setup-${{ matrix.version }}
+          path: measurements/
+          retention-days: 7
