@@ -56,6 +56,11 @@ final class DesignSystemTests: XCTestCase {
         print(table.joined(separator: "\n"))
     }
 
+    func testRouteNumberAloneDoesNotClaimLiveData() {
+        XCTAssertEqual(RouteBadge(number: "SYN-365").role, .neutral)
+        XCTAssertEqual(RouteBadge(number: "SYN-365", role: .journeyActive).role, .journeyActive)
+    }
+
     func testActionContrastInBothAppearances() {
         for style in [UIUserInterfaceStyle.light, .dark] {
             XCTAssertGreaterThanOrEqual(ratio(TapsoColor.onAction, on: TapsoColor.action, style: style), 4.5)

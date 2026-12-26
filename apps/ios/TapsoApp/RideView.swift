@@ -67,7 +67,7 @@ struct RideView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: TapsoSpace.xs) {
-                        RouteBadge(number: model.routeNumber, role: model.guidance?.colorRole ?? .journeyActive, compact: true)
+                        RouteBadge(number: model.routeNumber, role: model.guidance?.colorRole ?? .neutral, compact: true)
                         Text(verbatim: model.destinationName)
                             .font(.tapso(.subheadline, .semibold))
                             .lineLimit(1)
