@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { RouteRequest, StopOnRoute, VehicleObservation } from "../src/domain.ts";
-import { ProviderResponseError, type TransitProvider } from "../src/provider.ts";
+import { ProviderRateLimitedError, ProviderResponseError, type TransitProvider } from "../src/provider.ts";
 import { collectPassiveStreams, preflightRoutes, safeError } from "../src/passiveShadowCollector.ts";
 import { validatePassiveStream } from "../src/passiveShadow.ts";
 import { TapsoPublicApiProvider } from "../src/tapsoPublicApiProvider.ts";
@@ -218,4 +218,61 @@ test("the public API adapter accepts only TAGO-shaped vehicle rows for the reque
   const down = new TapsoPublicApiProvider({ baseUrl: "https://example.invalid", fetchImplementation: jsonFetch({ error: "x" }, 503) });
   await assert.rejects(down.vehicles({ routeId: "SYN-A", cityCode: "999" }), /HTTP 503/);
   assert.throws(() => new TapsoPublicApiProvider({ baseUrl: "http://example.invalid" }), /https/);
+});
+
+test("preflight spaces reads across discovery and candidate boundaries, caps backoff and counts every failure", async () => {
+  const pauses: number[] = [];
+  const provider = fakeProvider({ now: clock().now, fail: call => call <= 3 });
+  const result = await preflightRoutes({
+    provider, cityCode: "999", maxRoutes: 3, maxCalls: 7,
+    routeNumbers: ["001", "002"], routeIds: ["A", "B", "C", "D", "E", "F"],
+    discovery: { async routes(_city, number) {
+      if (number === "002") throw new Error("timeout");
+      return [];
+    } },
+    sleep: async ms => { pauses.push(ms); },
+  });
+  assert.deepEqual(pauses, [1000, 2000, 4000, 8000, 8000, 1000]);
+  assert.equal(result.calls, 7);
+  assert.equal(result.failedCalls, 4);
+  assert.equal(provider.vehicleCalls, 5);
+  assert.deepEqual(result.selected.map(row => row.routeId), ["D", "E"]);
+  assert.deepEqual(result.preflight.map(row => row.vehicles), [null, null, null, 1, 1]);
+});
+
+test("preflight stops on direct throttling even if an earlier route had a usable bus", async () => {
+  const provider = fakeProvider({ now: clock().now });
+  let reads = 0;
+  const result = await preflightRoutes({
+    provider: { ...provider, async vehicles(request) {
+      reads++;
+      if (reads === 2) throw new ProviderRateLimitedError("429", 120);
+      return provider.vehicles(request);
+    } },
+    cityCode: "999", maxRoutes: 2, maxCalls: 10,
+    routeNumbers: [], routeIds: ["A", "B", "C"], sleep: async () => {},
+  });
+  assert.equal(reads, 2);
+  assert.equal(result.failedCalls, 1);
+  assert.deepEqual(result.selected, []);
+  assert.deepEqual(result.preflight.map(row => row.vehicles), [1, null]);
+});
+
+test("public API 429 during discovery prevents subsequent lookups and vehicle polling", async () => {
+  let calls = 0;
+  const provider = new TapsoPublicApiProvider({
+    baseUrl: "https://example.invalid",
+    fetchImplementation: async () => {
+      calls++;
+      return new Response("{}", { status: 429, headers: { "Retry-After": "120" } });
+    },
+  });
+  const result = await preflightRoutes({
+    provider, discovery: provider, cityCode: "999", maxRoutes: 1, maxCalls: 10,
+    routeNumbers: ["001", "002"], routeIds: ["A"], sleep: async () => {},
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.failedCalls, 1);
+  assert.deepEqual(result.selected, []);
+  assert.deepEqual(result.preflight, []);
 });

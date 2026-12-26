@@ -15,7 +15,8 @@
  */
 
 import type { RouteRequest, StopOnRoute, VehicleObservation } from "./domain.ts";
-import { ProviderResponseError, ProviderUnavailableError, providerTransportError, type TransitProvider } from "./provider.ts";
+import { retryAfterSeconds } from "./tagoProvider.ts";
+import { ProviderRateLimitedError, ProviderResponseError, ProviderUnavailableError, providerTransportError, type TransitProvider } from "./provider.ts";
 import type { RouteDiscovery } from "./passiveShadowCollector.ts";
 
 type FetchLike = typeof fetch;
@@ -99,6 +100,9 @@ export class TapsoPublicApiProvider implements TransitProvider, RouteDiscovery {
       });
     } catch (error) {
       throw providerTransportError(error, "TAPSO API");
+    }
+    if (response.status === 429) {
+      throw new ProviderRateLimitedError("TAPSO API returned HTTP 429", retryAfterSeconds(response.headers.get("retry-after")));
     }
     if (!response.ok) throw new ProviderUnavailableError(`TAPSO API returned HTTP ${response.status}`);
     let payload: unknown;
