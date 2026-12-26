@@ -65,6 +65,17 @@ struct LockScreenRideView: View {
     private var secondary: Color { RideSurfacePalette.secondaryText(for: moment) }
     private var accent: Color { RideSurfacePalette.accent(for: moment) }
 
+    // The one-line fallback needs a complete status, even if a full sentence
+    // would start with "Live info is…" or "Your bus is…". Preserve urgent
+    // instructions verbatim. The spoken summary remains unabridged.
+    static func headlineKey(_ guidance: RideGuidance, density: Density) -> String {
+        guard density == .headlineOnly else { return guidance.copy.headline }
+        switch guidance.moment {
+        case .prepare, .nextStop, .arrived: return guidance.copy.headline
+        default: return guidance.copy.eyebrow
+        }
+    }
+
     /// One density's layout at its own ideal height. Internal so a test can measure each.
     func layout(_ density: Density) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -84,11 +95,11 @@ struct LockScreenRideView: View {
 
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(LocalizedStringKey(guidance.copy.headline))
-                        .font(.title3.weight(.heavy))
+                    Text(LocalizedStringKey(Self.headlineKey(guidance, density: density)))
+                        .font(density == .headlineOnly ? .headline.weight(.heavy) : .title3.weight(.heavy))
                         .foregroundStyle(primary)
                         .lineLimit(density == .headlineOnly ? 1 : 2)
-                        .minimumScaleFactor(0.85)
+                        .minimumScaleFactor(density == .headlineOnly ? 0.75 : 0.85)
                     if density != .headlineOnly {
                         Text(verbatim: RideText.detail(guidance, exitStopName: state.nextStopName, language: attributes.language))
                             .font(.footnote.weight(.medium))
@@ -212,6 +223,8 @@ struct RemainingOrSymbol: View {
                     .countTransition()
                 Text(LocalizedStringKey(Self.unitKey(guidance, shown)))
                     .font(.caption2.weight(.bold))
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.trailing)
                     .foregroundStyle(color.opacity(labelOpacity))
             }
         case .hidden:

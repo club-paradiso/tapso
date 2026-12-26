@@ -36,6 +36,16 @@ final class LiveActivityHeightTests: XCTestCase {
         ]
     }
 
+    func testNarrowHeadlineKeepsActionsAndUsesTheCorrectStatus() {
+        for (name, state) in states {
+            let guidance = guidanceAccountingForStaleness(state, isStale: false, rideLength: 8)
+            let urgent = ["prepare", "nextStop", "arrived"].contains(name)
+            XCTAssertEqual(LockScreenRideView.headlineKey(guidance, density: .headlineOnly),
+                           urgent ? guidance.copy.headline : guidance.copy.eyebrow, name)
+            XCTAssertEqual(LockScreenRideView.headlineKey(guidance, density: .full), guidance.copy.headline)
+        }
+    }
+
     private func height(_ content: some View, _ size: DynamicTypeSize, width: CGFloat = 370) -> CGFloat {
         let renderer = ImageRenderer(content: content.frame(width: width).environment(\.dynamicTypeSize, size))
         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
