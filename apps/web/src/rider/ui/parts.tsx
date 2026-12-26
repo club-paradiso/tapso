@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
 import type { TransitFailure } from "../core/api.ts";
 import type { Translate } from "../core/i18n.ts";
 import { IconAlert, IconChevron, IconOffline } from "./Icons.tsx";
@@ -78,7 +78,11 @@ export function Chevron() {
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useEffect(() => {
+  // Parent renders can replace the callback while the dialog is open.
+  // Capture and restore the opener only once per open dialog.
+  const close = useRef(onClose);
+  useLayoutEffect(() => { close.current = onClose; }, [onClose]);
+  useLayoutEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const node = ref.current!;
     const focusables = () => [...node.querySelectorAll<HTMLElement>("button, [href], input, select, [tabindex]:not([tabindex='-1'])")].filter((el) => !el.hasAttribute("disabled"));
@@ -86,7 +90,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        close.current();
       } else if (event.key === "Tab") {
         const list = focusables();
         if (list.length === 0) return;
@@ -109,7 +113,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       document.body.style.overflow = previousOverflow;
       opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="sheet-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>

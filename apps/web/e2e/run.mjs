@@ -431,6 +431,19 @@ await check("dark appearance", async () => {
   await ctx.close();
 });
 
+await check("keyboard: updating the search URL keeps the insertion point", async () => {
+  const ctx = await context();
+  const page = await open(ctx, "/app/search?by=number");
+  const input = page.locator("#rider-search");
+  await input.fill("10");
+  await page.waitForURL((url) => url.searchParams.get("q") === "10");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  assert(await input.evaluate((node) => document.activeElement === node), "focus after query replace");
+  await page.keyboard.type("1");
+  assert(await input.inputValue() === "101", "next digit reaches input");
+  await ctx.close();
+});
+
 await check("keyboard: skip link, visible focus, dialog traps and returns focus", async () => {
   const ctx = await context();
   const page = await open(ctx, "/app/");
@@ -445,6 +458,13 @@ await check("keyboard: skip link, visible focus, dialog traps and returns focus"
   await page.keyboard.press("Enter");
   await page.getByRole("dialog").waitFor();
   assert(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")), "focus inside dialog");
+  const secondary = page.getByRole("dialog").getByRole("button").last();
+  await secondary.focus();
+  for (const event of ["offline", "online"]) {
+    await page.evaluate((name) => window.dispatchEvent(new Event(name)), event);
+    await page.getByText("오프라인이에요").waitFor({ state: event === "offline" ? "visible" : "hidden" });
+    assert(await secondary.evaluate((node) => document.activeElement === node), `dialog keeps selection on ${event}`);
+  }
   for (let i = 0; i < 5; i += 1) await page.keyboard.press("Tab");
   assert(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")), "focus trapped");
   await page.keyboard.press("Escape");
