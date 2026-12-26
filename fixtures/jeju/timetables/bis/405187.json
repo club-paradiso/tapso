@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "tapso-jeju-timetable-v3",
+  "label": "OFFICIAL_DATED",
+  "source": {
+    "publisher": "제주특별자치도 (bus.jeju.go.kr)",
+    "dataset": "data.go.kr 3043887",
+    "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
+    "file": "405187.xlsx",
+    "sha256": "457fc848081c0726b3564adb36fe3df0038368a08d507e833979e94dc8ee9449",
+    "scheduleId": "405187",
+    "listedName": "101(새벽심야)"
+  },
+  "retrievedOn": "2026-12-21",
+  "parser": {
+    "name": "jeju-bis-xlsx",
+    "version": "3"
+  },
+  "routeNumbers": [
+    "101"
+  ],
+  "serviceLabels": [
+    "심야"
+  ],
+  "status": "parsed",
+  "services": [
+    {
+      "sheets": [
+        "101 (심야)공항-조천-김녕-성산"
+      ],
+      "routeNumbers": [
+        "101"
+      ],
+      "dayType": "unstated",
+      "serviceLabels": [
+        "심야"
+      ],
+      "direction": "공항 → 일주동로→ 성산",
+      "effectiveFrom": "2026-11-25",
+      "summary": "관광지순환버스(064-746-7310)",
+      "timepoints": [
+        "공항",
+        "제주 버스터미널",
+        "함덕",
+        "김녕",
+        "세화",
+        "성산",
+        "고성"
+      ],
+      "trips": [
+        {
+          "routeNumber": "101",
+          "times": [
+            "22:40",
+            "22:49",
+            "23:26",
+            "23:41",
+            "23:57",
+            "24:15",
+            "24:22"
+          ],
+          "firstTime": "22:40"
+        }
+      ],
+      "crossesMidnight": true,
+      "status": "ok"
+    }
+  ]
+}

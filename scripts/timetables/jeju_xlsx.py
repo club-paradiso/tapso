@@ -295,6 +295,10 @@ def parse_title(text: str, where: str) -> dict:
             index = end
     # Prefixes and suffixes naming the service: "수요맞춤형 111-1번", "임시 590번",
     # "921 우도마을버스", "동복리마을버스(N번)".
+    # BIS 2026-12-21 uses e.g. 심야101번, without parentheses.
+    if re.fullmatch(r"심야[0-9]{1,4}번", route_text.strip()):
+        service_labels.append("심야")
+        route_text = route_text.strip()[2:]
     for pattern in (r"수요맞춤형", r"임시", r"(\S*마을버스)"):
         for match in re.finditer(pattern, route_text):
             service_labels.append(squash(match.group(0)))
@@ -908,7 +912,13 @@ def parse_file(path: Path, retrieved_on: str, file_name: str | None = None, list
     routes = list(dict.fromkeys(route for item in services + suspended for route in item["routes" if item.get("suspended") else "routeNumbers"]))
     if listed_name is not None:
         listed = set(ROUTE_TOKEN.findall(listed_name))
-        if listed and listed != set(routes):
+        # Reviewed BIS group listings. Keep only the numbered variants the
+        # sheets actually name. Never invent trips for a bare 810 or 820.
+        variants = {
+            ("405098", "810"): {"810-1", "810-2"},
+            ("405099", "820"): {"820-1", "820-2", "820-3"},
+        }.get((schedule_id, listed_name))
+        if listed and listed != set(routes) and variants != set(routes):
             raise TimetableParseError(f"the titles name routes {sorted(routes)} but the site lists {listed_name!r}", "route_mapping")
     if not services:
         raise SuspendedNotice(f"every sheet is a suspension notice ({', '.join(item['sheet'] for item in suspended)})")

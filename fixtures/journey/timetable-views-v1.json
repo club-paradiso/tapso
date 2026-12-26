@@ -2,7 +2,7 @@
  "schemaVersion": "tapso-timetable-views-v1",
  "label": "OFFICIAL_DATED",
  "generatedBy": "scripts/journey/timetable-views.ts",
- "bundleVersion": "824fd5d4f4cf5518",
+ "bundleVersion": "3a9f0dfbd31a41dd",
  "views": [
   {
    "name": "dated-weekday",
@@ -3163,7 +3163,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -6329,7 +6329,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -9543,7 +9543,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -9987,7 +9987,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -10049,7 +10049,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -10077,7 +10077,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   },
@@ -13213,7 +13213,7 @@
       "name": "jeju-bis-xlsx",
       "version": "3"
      },
-     "bundleVersion": "824fd5d4f4cf5518"
+     "bundleVersion": "3a9f0dfbd31a41dd"
     }
    }
   }

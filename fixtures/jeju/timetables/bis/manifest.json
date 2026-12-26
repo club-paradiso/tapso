@@ -25,9 +25,8 @@
     "16"
   ],
   "counts": {
-    "parsed": 182,
+    "parsed": 187,
     "source_conflict": 29,
-    "parse_refused": 5,
     "no_timetable": 5
   },
   "timetables": [
@@ -1552,9 +1551,12 @@
       "file": "raw/405098.xlsx",
       "bytes": 9604,
       "sha256": "71d9102d9adce268a69cc0a5964e5aaeccf5204915b22aeffac5b26f26a928fa",
-      "outcome": "parse_refused",
-      "reason": "the titles name routes ['810-1', '810-2'] but the site lists '810'",
-      "family": "route_mapping"
+      "outcome": "parsed",
+      "routeNumbers": [
+        "810-1",
+        "810-2"
+      ],
+      "services": 2
     },
     {
       "id": "405099",
@@ -1565,9 +1567,13 @@
       "file": "raw/405099.xlsx",
       "bytes": 13292,
       "sha256": "c75864451005c8b342835b12138066542f28b54132dea4a4e76a5779e1e0661d",
-      "outcome": "parse_refused",
-      "reason": "the titles name routes ['820-1', '820-2', '820-3'] but the site lists '820'",
-      "family": "route_mapping"
+      "outcome": "parsed",
+      "routeNumbers": [
+        "820-1",
+        "820-2",
+        "820-3"
+      ],
+      "services": 4
     },
     {
       "id": "405100",
@@ -2409,9 +2415,11 @@
       "file": "raw/405187.xlsx",
       "bytes": 4593,
       "sha256": "457fc848081c0726b3564adb36fe3df0038368a08d507e833979e94dc8ee9449",
-      "outcome": "parse_refused",
-      "reason": "sheet '101 (심야)공항-조천-김녕-성산' cell B2: title has unread text '심야'",
-      "family": "title_text"
+      "outcome": "parsed",
+      "routeNumbers": [
+        "101"
+      ],
+      "services": 1
     },
     {
       "id": "405188",
@@ -2422,9 +2430,11 @@
       "file": "raw/405188.xlsx",
       "bytes": 4525,
       "sha256": "b4926181550615cdc213858db7500cbe65bf2b4391685fcbb9e8f1d665cc068a",
-      "outcome": "parse_refused",
-      "reason": "sheet '102 (심야)제주터미널-공항-애월-한림-한경' cell B2: title has unread text '심야'",
-      "family": "title_text"
+      "outcome": "parsed",
+      "routeNumbers": [
+        "102"
+      ],
+      "services": 1
     },
     {
       "id": "405189",
@@ -2435,9 +2445,11 @@
       "file": "raw/405189.xlsx",
       "bytes": 4560,
       "sha256": "5941e56ba7b504fd5af5004a2862593a0b865d7150cc3bed9b172fca26a664d5",
-      "outcome": "parse_refused",
-      "reason": "sheet '121 (심야)공항-동광양-대천동-성읍-표선-남원' cell B2: title has unread text '심야'",
-      "family": "title_text"
+      "outcome": "parsed",
+      "routeNumbers": [
+        "121"
+      ],
+      "services": 1
     },
     {
       "id": "405190",

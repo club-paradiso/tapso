@@ -30,8 +30,8 @@ const catalog = buildCatalog({
     { routeId: "SYN-C", routeNumber: "9999" },
     { routeId: "SYN-D", routeNumber: "201" },
     { routeId: "SYN-E", routeNumber: "325" },
-    // 369: every sheet is a suspension notice (census 2026-10-03 and 2026-11-05); 888 gained a timetable on 2026-11-05.
-    { routeId: "SYN-F", routeNumber: "369" },
+    // December BIS 405123 still carries a suspension notice. 369 is no longer listed.
+    { routeId: "SYN-F", routeNumber: "1112" },
   ],
   stopsByRoute: new Map<string, StopOnRoute[] | { error: string }>([
     ["SYN-A", stops("a", 5)],
