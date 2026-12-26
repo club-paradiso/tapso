@@ -200,6 +200,9 @@ export class DestinationSearchIndex {
   readonly catalog: TransitCatalog;
   readonly places: DestinationPlace[];
   private readonly keys: Array<{ normalized: string; initials: string }>;
+  // For pole i, route indexes occupy [routeOffsets[i], routeOffsets[i+1]).
+  private readonly routeOffsets: Uint32Array;
+  private readonly reachingRoutes: Uint32Array;
   private readonly numbersByStopList: Map<string, Set<string>>;
 
   constructor(catalog: TransitCatalog) {
@@ -227,6 +230,15 @@ export class DestinationSearchIndex {
     catalog.routes.forEach((route, routeIndex) => {
       for (let position = 1; position < route.stops.length; position += 1) reachingRoutes[route.stops[position]!]!.push(routeIndex);
     });
+    // Compact once so thousands of growable arrays can be reclaimed on phones.
+    this.routeOffsets = new Uint32Array(reachingRoutes.length + 1);
+    let entries = 0;
+    reachingRoutes.forEach((routes, i) => {
+      entries += routes.length;
+      this.routeOffsets[i + 1] = entries;
+    });
+    this.reachingRoutes = new Uint32Array(entries);
+    reachingRoutes.forEach((routes, i) => this.reachingRoutes.set(routes, this.routeOffsets[i]));
     // Two provider route IDs may share one variant's stop list but never one route ID: count by ID.
     const routeIdIndex = new Map<string, number>();
     const routeKey = catalog.routes.map((route) => {
@@ -298,7 +310,16 @@ export class DestinationSearchIndex {
     const targets = new Set(place.stopIndexes);
     const options: DestinationRouteOption[] = [];
     const { stops } = this.catalog;
-    for (const route of this.catalog.routes) {
+    // Reuse the reverse index built for routeCount. A variant may reach
+    // several poles here or return to one pole. Scan it once, keep every visit.
+    const candidates = new Set<number>();
+    for (const target of targets) {
+      for (let i = this.routeOffsets[target]!; i < this.routeOffsets[target + 1]!; i++) {
+        candidates.add(this.reachingRoutes[i]!);
+      }
+    }
+    for (const routeIndex of candidates) {
+      const route = this.catalog.routes[routeIndex]!;
       for (let position = 1; position < route.stops.length; position += 1) {
         const stopIndex = route.stops[position]!;
         if (!targets.has(stopIndex)) continue;
