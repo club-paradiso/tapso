@@ -356,12 +356,14 @@ jobs:
       - run: npm ci
       - name: Install transit API runtime dependencies
         run: npm install --prefix ../../services/api --omit=optional --no-audit --no-fund
-      - name: Install Playwright and Chromium (test-only, not saved to package.json)
+      - name: Install Playwright, Chromium and WebKit (test-only)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Browser tests (screenshots and results as an artifact)
         run: node e2e/run.mjs --shots=e2e/out
+      - name: WebKit rider and offline PWA on the same synthetic build
+        run: node e2e/run.mjs --no-build --webkit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

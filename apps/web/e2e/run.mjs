@@ -7,8 +7,10 @@
  *   node e2e/run.mjs --no-build      reuse dist/ (must be built with VITE_TAPSO_API_BASE=http://127.0.0.1:8790)
  *   node e2e/run.mjs --shots=DIR     also write the screenshot matrix to DIR
  *
- * Chromium only: Playwright WebKit is not installed in this environment, and
- * emulation is not a real iPhone either way. Every vehicle is SYNTHETIC.
+ * Add --webkit to run the same checks in WebKit. Both engines use
+ * synthetic vehicles and emulation. Mobile Safari requires device validation.
+ * Keep --shots on Chromium. Playwright injects inline CSS when taking a
+ * WebKit screenshot, which violates our CSP. Never loosen CSP for tests.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -18,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { startStaticServer } from "./static-server.mjs";
 
 const require = createRequire(import.meta.url);
-const { chromium, devices } = require("playwright");
+const { chromium, webkit, devices } = require("playwright");
 
 const web = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const api = join(web, "..", "..", "services", "api");
@@ -34,13 +36,24 @@ if (!args.has("--no-build")) {
   if (built.status !== 0) process.exit(built.status ?? 1);
 }
 
+// Refuse stale or production dist before any network access, even with --no-build.
+const rider = readFileSync(join(web, "dist/app/index.html"), "utf8");
+const connect = rider.match(/connect-src ([^;"]+)/)?.[1]?.split(/\s+/) ?? [];
+if (!connect.includes(API) || connect.some((origin) => !["'self'", API, "https://cdn.jsdelivr.net"].includes(origin))) {
+  throw new Error("Rebuild the rider against the loopback SYNTHETIC API before running E2E");
+}
+const engine = args.has("--webkit") ? webkit : chromium;
 const synthetic = spawn(process.execPath, ["--experimental-strip-types", "scripts/synthetic-rider-server.ts", "--port=8790", `--origin=${APP}`], { cwd: api, stdio: ["ignore", "pipe", "inherit"] });
 await new Promise((resolve, reject) => {
   synthetic.stdout.on("data", (chunk) => { if (String(chunk).includes("SYNTHETIC rider API")) resolve(); });
   synthetic.on("exit", (code) => reject(new Error(`synthetic API exited ${code}`)));
 });
 const staticServer = await startStaticServer(4173);
-const browser = await chromium.launch();
+const browser = await engine.launch().catch((error) => {
+  synthetic.kill();
+  staticServer.close();
+  throw error;
+});
 
 const control = (path, body = {}) => fetch(API + path, { method: "POST", body: JSON.stringify(body) }).then((response) => response.json());
 const results = [];
@@ -97,7 +110,12 @@ async function noOverflow(page) {
 
 /** Opens a ride on a real catalog variant: search → place → variant → boarding → start. */
 async function startRide(page, { place = "제주대학교", busBefore = 2, boardingFromEnd = 4 } = {}) {
-  await page.goto(`${APP}/app/search?q=${encodeURIComponent(place)}`, { waitUntil: "networkidle" });
+  if (new URL(page.url()).pathname === "/app/") {
+    await page.locator("a.search-launch").click();
+    await page.fill("#rider-search", place);
+  } else {
+    await page.goto(`${APP}/app/search?q=${encodeURIComponent(place)}`, { waitUntil: "networkidle" });
+  }
   await page.getByRole("button", { name: new RegExp(`^${place}\\s`) }).first().click();
   const first = page.locator("main .list > li").first();
   if (await first.locator("details").count()) {
@@ -179,7 +197,7 @@ await check("route number search, variants, official timetable and NightGuard", 
   await page.getByText("공식 시간표(", { exact: false }).waitFor();
   await page.getByText("실시간 정보가 아니에요", { exact: false }).waitFor();
   await shot(page, "route-365-ko-390", { screen: "Route detail + timetable + NightGuard", viewport: "390×844", appearance: "light", language: "ko", scenario: "route 365, real official timetable bundle", fullPage: true });
-  await page.fill("#rider-search", "").catch(() => {});
+  if (await page.locator("#rider-search").count()) await page.fill("#rider-search", "");
   await page.goto(`${APP}/app/search?by=number&q=9999`, { waitUntil: "networkidle" });
   await page.getByText("그 번호로 시작하는 제주 버스 노선이 없어요").waitFor();
   assert(page.problems.length === 0, page.problems.join("; "));
@@ -200,8 +218,8 @@ await check("full ride: duplicate start, confirm, waiting, riding, prepare, next
   await control("/__synthetic/reset");
   const ctx = await context();
   const page = await open(ctx, "/app/");
-  // A double tap on start opens one ride.
-  await page.goto(`${APP}/app/search?q=${encodeURIComponent("제주대학교")}`, { waitUntil: "networkidle" });
+  // Follow the in-app search link. Two back-to-back document loads
+  // would abort the first catalog fetch and worker registration on WebKit.
   await startRide(page);
   const before = (await control("/__synthetic/advance", { seconds: 0, stops: 0 })).stats;
   created = before.created;
@@ -384,12 +402,14 @@ await check("saved journeys: recent ride appears, can be saved, re-opens boardin
   await ctx.close();
 });
 
-for (const [language, locale, heading] of [["en", "en-US", "Where are you getting off?"], ["ja", "ja-JP", null], ["zh-Hans", "zh-CN", null]]) {
+for (const [language, locale, heading] of [["en", "en-US", "Where are you getting off?"], ["ja", "ja-JP", "どこで降りますか？"], ["zh-Hans", "zh-CN", "您要在哪里下车？"]]) {
   await check(`language ${language}: shared copy and layout`, async () => {
     const ctx = await context({ locale });
     const page = await open(ctx, "/app/");
+    await page.getByRole("heading", { name: heading }).waitFor();
+    // The initial HTML is Korean. React updates lang after rendering the translated page.
+    await page.waitForFunction((lang) => document.documentElement.lang === lang, language, { timeout: 5_000 });
     assert(await page.evaluate(() => document.documentElement.lang) === language, "html lang");
-    if (heading) await page.getByRole("heading", { name: heading }).waitFor();
     await noOverflow(page);
     await shot(page, `home-${language}-light-390`, { screen: "Home", viewport: "390×844", appearance: "light", language, scenario: "first visit" });
     await ctx.close();
@@ -533,12 +553,30 @@ await check("PWA: manifest, service worker scope, offline start with the device 
   await page.goto(`${APP}/app/search?q=%EC%A0%9C%EC%A3%BC`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /^제주/ }).first().waitFor();
   await page.reload({ waitUntil: "networkidle" });
-  await ctx.setOffline(true);
-  await page.goto(`${APP}/app/search?q=%EC%8B%9C%EC%B2%AD`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /시청/ }).first().waitFor({ timeout: 10_000 });
-  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-  await page.getByText("오프라인이에요").waitFor();
-  await shot(page, "search-offline-ko-390", { screen: "Search offline (device catalog)", viewport: "390×844", appearance: "light", language: "ko", scenario: "offline start via service worker" });
+  // WebKit's offline emulation blocks the navigation before it reaches
+  // the service worker. Disconnect the actual origin and API instead.
+  if (engine === webkit) {
+    await ctx.route(API + "/**", (route) => route.abort());
+    await new Promise((resolve) => {
+      staticServer.close(resolve);
+      staticServer.closeAllConnections();
+    });
+  } else {
+    await ctx.setOffline(true);
+  }
+  try {
+    const navigation = await page.goto(`${APP}/app/search?q=%EC%8B%9C%EC%B2%AD`, { waitUntil: "domcontentloaded" });
+    assert(navigation?.fromServiceWorker(), "offline document came from the rider worker");
+    await page.getByRole("button", { name: /시청/ }).first().waitFor({ timeout: 10_000 });
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await page.getByText("오프라인이에요").waitFor();
+    await shot(page, "search-offline-ko-390", { screen: "Search offline (device catalog)", viewport: "390×844", appearance: "light", language: "ko", scenario: "offline start via service worker" });
+  } finally {
+    if (engine === webkit) {
+      await new Promise((resolve) => staticServer.listen(4173, "127.0.0.1", resolve));
+      await ctx.unroute(API + "/**");
+    }
+  }
   const marketing = await ctx.newPage().then(async (other) => {
     await ctx.setOffline(false);
     await other.goto(`${APP}/`, { waitUntil: "networkidle" });
@@ -572,7 +610,7 @@ await check("PWA update: a waiting worker is announced and never forces a reload
   await ctx.close();
 });
 
-await check("emulated iPhone 15 (Chromium, not WebKit): home and ride render", async () => {
+await check(`emulated iPhone 15 (${engine.name()}): home and ride render`, async () => {
   await control("/__synthetic/reset");
   const ctx = await browser.newContext({ ...devices["iPhone 15"], locale: "ko-KR" });
   await ctx.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
@@ -581,7 +619,7 @@ await check("emulated iPhone 15 (Chromium, not WebKit): home and ride render", a
   await startRide(page);
   await confirmFirstBus(page);
   await poll(page, 3);
-  await shot(page, "ride-waiting-iphone15-emulated", { screen: "Ride (iPhone 15 emulation, Chromium)", viewport: "393×659 @3x", appearance: "light", language: "ko", scenario: "SYNTHETIC" });
+  await shot(page, "ride-waiting-iphone15-emulated", { screen: `Ride (iPhone 15 emulation, ${engine.name()})`, viewport: "393×659 @3x", appearance: "light", language: "ko", scenario: "SYNTHETIC" });
   await page.getByRole("button", { name: "여정 끝내기" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "여정 끝내기" }).click();
   await ctx.close();
@@ -593,7 +631,7 @@ await browser.close();
 staticServer.close();
 synthetic.kill();
 const failed = results.filter((result) => !result.ok);
-const summary = { when: new Date().toISOString(), browser: `chromium ${browser.version?.() ?? ""}`.trim(), passed: results.length - failed.length, failed: failed.length, results, screenshots: shots, sessionsCreatedInFullRide: created };
+const summary = { when: new Date().toISOString(), browser: `${engine.name()} ${browser.version?.() ?? ""}`.trim(), passed: results.length - failed.length, failed: failed.length, results, screenshots: shots, sessionsCreatedInFullRide: created };
 if (SHOTS) writeFileSync(join(SHOTS, "e2e-results.json"), `${JSON.stringify(summary, null, 2)}\n`);
 console.log(`\n${summary.passed} passed, ${summary.failed} failed`);
 for (const failure of failed) console.log(`\n--- ${failure.name}\n${failure.error}`);
