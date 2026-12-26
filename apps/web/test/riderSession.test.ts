@@ -298,3 +298,170 @@ test("the HTTP client never puts credentials in the URL and classifies transport
   const expired = new TransitApiClient({ baseUrl: "https://x.test", fetchImpl: async () => new Response(JSON.stringify({ error: "SESSION_EXPIRED" }), { status: 410 }) });
   await assert.rejects(expired.readSession("r2_a", "a".repeat(64)), (error: TransitFailure) => error.failure === "sessionExpired" && !error.isAmbiguous);
 });
+
+function pendingResponse<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  return { resolve, reject, promise };
+}
+
+const NEXT_STOP: Partial<JourneySessionView> = {
+  state: "tracking", selectedVehicleId: "V9",
+  progress: { currentStopSequence: 9, remainingStops: 1, phase: "next_stop", source: "provider_stop_sequence" },
+};
+
+test("a restored, hidden or failed read cannot repeat a live next-stop announcement", async () => {
+  const fake = fakeApi({ read: [NEXT_STOP, new TransitFailure("providerTimeout", 504), NEXT_STOP] });
+  const { c, store } = controller(fake.api);
+  await c.start(PLAN);
+  await c.refresh();
+  assert.equal(c.guidance()?.milestone, "nextStop");
+  const restored = controller(fake.api, store).c;
+  assert.equal(restored.guidance()?.milestone, null);
+  assert.equal(restored.guidance()?.count, "lastKnown");
+  await c.refresh();
+  assert.equal(c.guidance()?.milestone, null);
+  assert.equal(c.guidance()?.moment, "delayed");
+  await c.refresh();
+  assert.equal(c.guidance()?.milestone, "nextStop");
+  c.setVisible(false);
+  assert.equal(c.guidance()?.milestone, null);
+});
+
+test("simultaneous visibility, reconnect and taps share one read and respect Retry-After", async () => {
+  let now = Date.parse("2026-11-30T12:00:00.000Z");
+  const fake = fakeApi({ read: [new TransitFailure("rateLimited", 429, "RATE_LIMITED", 60), NEXT_STOP] });
+  const { c, timers } = controller(fake.api, memoryStore(), { now: () => now });
+  await c.start(PLAN);
+  c.setVisible(true);
+  c.setOnline(true);
+  await Promise.all(Array.from({ length: 10 }, () => c.refresh()));
+  const reads = () => fake.calls.filter(call => call.op === "read").length;
+  assert.equal(reads(), 1);
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0]!.ms, 60_000);
+  c.setVisible(false);
+  now += 52_000;
+  c.setVisible(true);
+  await c.refresh();
+  assert.equal(reads(), 1);
+  assert.deepEqual(timers.map(t => t.ms), [8000]);
+  now += 8_000;
+  await c.refresh();
+  assert.equal(reads(), 2);
+  assert.equal(c.guidance()?.milestone, "nextStop");
+});
+
+test("late confirmation from another ride cannot overwrite or expire the new ride", async () => {
+  for (const stale of ["ok", "gone"]) {
+    const fake = fakeApi({});
+    const { c, store } = controller(fake.api);
+    const old = (await c.start(PLAN))!;
+    const gate = pendingResponse<void>();
+    fake.api.confirmVehicle = async (id) => {
+      await gate.promise;
+      if (stale === "gone") throw new TransitFailure("sessionExpired", 410);
+      return sessionView(id, NEXT_STOP);
+    };
+    const pending = c.confirm("V9");
+    store.remove(ACTIVE_RIDE_STORAGE_KEY);
+    const other = controller(fakeApi({}).api, store).c;
+    const replacement = (await other.start(PLAN))!;
+    assert.notEqual(replacement.sessionId, old.sessionId);
+    c.syncFromStore();
+    gate.resolve();
+    await pending;
+    assert.equal(c.snapshot.view?.id, replacement.sessionId);
+    assert.equal(c.snapshot.ride?.sessionId, replacement.sessionId);
+    assert.equal(c.snapshot.confirming, false);
+    assert.equal(c.guidance(), null);
+    assert.equal(loadActiveRide(store, Date.parse("2026-11-30T12:00:00.000Z"))?.sessionId, replacement.sessionId);
+  }
+});
+
+test("a late end of a previous session leaves the new tab's ride intact", async () => {
+  const fake = fakeApi({});
+  const { c, store } = controller(fake.api);
+  await c.start(PLAN);
+  const gate = pendingResponse<void>();
+  fake.api.endSession = () => gate.promise;
+  const pending = c.end();
+  store.remove(ACTIVE_RIDE_STORAGE_KEY);
+  const replacement = (await controller(fakeApi({}).api, store).c.start(PLAN))!;
+  c.syncFromStore();
+  gate.resolve();
+  await pending;
+  assert.equal(c.snapshot.ride?.sessionId, replacement.sessionId);
+  assert.equal(loadActiveRide(store, Date.parse("2026-11-30T12:00:00.000Z"))?.sessionId, replacement.sessionId);
+});
+
+test("response headers alone cannot cancel the body timeout", async () => {
+  const client = new TransitApiClient({
+    baseUrl: "https://x.test", timeoutMs: 20,
+    fetchImpl: async (_url, options) => new Response(new ReadableStream({
+      start(controller) {
+        const fallback = setTimeout(() => controller.close(), 250);
+        options!.signal!.addEventListener("abort", () => {
+          clearTimeout(fallback);
+          controller.error(options!.signal!.reason);
+        });
+      },
+    })),
+  });
+  await assert.rejects(client.readSession("r2_a", "a".repeat(64)), (error: TransitFailure) => error.failure === "timedOut");
+});
+
+test("an old confirmation cannot reuse a vehicle from another session response", async () => {
+  const fake = fakeApi({});
+  const { c } = controller(fake.api);
+  const ride = (await c.start(PLAN))!;
+  fake.api.confirmVehicle = async () => sessionView("r2_" + "b".repeat(43), NEXT_STOP);
+  await c.confirm("V9");
+  assert.equal(c.snapshot.view?.id, ride.sessionId);
+  assert.equal(c.guidance(), null);
+});
+
+test("a read overlapping a successful confirmation cannot end the ride on a late failure", async () => {
+  const fake = fakeApi({});
+  const { c } = controller(fake.api);
+  const ride = (await c.start(PLAN))!;
+  const pending = pendingResponse<JourneySessionView>();
+  fake.api.readSession = () => pending.promise;
+  const read = c.refresh();
+  await c.confirm("V9");
+  pending.reject(new TransitFailure("sessionExpired", 410));
+  await read;
+  assert.equal(c.snapshot.ride?.sessionId, ride.sessionId);
+  assert.equal(c.snapshot.view?.selectedVehicleId, "V9");
+});
+
+test("a replacement persisted before the storage event wins over an old read", async () => {
+  const fake = fakeApi({});
+  const { c, store } = controller(fake.api);
+  await c.start(PLAN);
+  const pending = pendingResponse<JourneySessionView>();
+  const read = fake.api.readSession;
+  fake.api.readSession = (...args) => {
+    fake.api.readSession = read;
+    return pending.promise;
+  };
+  const inflight = c.refresh();
+  store.remove(ACTIVE_RIDE_STORAGE_KEY);
+  const replacement = (await controller(fakeApi({}).api, store).c.start(PLAN))!;
+  pending.resolve(sessionView(fake.lastId(), NEXT_STOP));
+  await inflight;
+  assert.equal(c.snapshot.ride?.sessionId, replacement.sessionId);
+  assert.equal(c.guidance(), null);
+});
+
+test("a browser without storage can still confirm a bus and finish", async () => {
+  const store = memoryStore();
+  store.set = () => false;
+  const { c } = controller(fakeApi({}).api, store);
+  await c.start(PLAN);
+  await c.confirm("V9");
+  assert.equal(c.snapshot.view?.selectedVehicleId, "V9");
+  await c.end();
+  assert.equal(c.snapshot.phase, "ended");
+});

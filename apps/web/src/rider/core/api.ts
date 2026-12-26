@@ -208,6 +208,8 @@ export class TransitApiClient {
     const onAbort = () => controller.abort(options.signal?.reason);
     options.signal?.addEventListener("abort", onAbort, { once: true });
     let response: Response;
+    let parsed: unknown = null;
+    let parseFailed = false;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: options.method ?? "GET",
@@ -223,6 +225,15 @@ export class TransitApiClient {
         cache: options.cache ?? "no-store",
         referrerPolicy: "no-referrer",
       });
+      // Fetch resolves on headers. Keep both deadline and cancellation through the body.
+      if (response.status === 204 || response.status === 304) return { status: response.status, body: null };
+      try {
+        const text = await response.text();
+        parsed = text ? JSON.parse(text) : null;
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+        parseFailed = true;
+      }
     } catch (error) {
       if (options.signal?.aborted) throw error;
       if (controller.signal.aborted) throw new TransitFailure("timedOut");
@@ -232,15 +243,6 @@ export class TransitApiClient {
       options.signal?.removeEventListener("abort", onAbort);
     }
 
-    if (response.status === 204 || response.status === 304) return { status: response.status, body: null };
-    let parsed: unknown = null;
-    let parseFailed = false;
-    try {
-      const text = await response.text();
-      parsed = text ? JSON.parse(text) : null;
-    } catch {
-      parseFailed = true;
-    }
     if (response.ok) {
       if (parseFailed || parsed === null || typeof parsed !== "object") throw new TransitFailure("unexpectedResponse", response.status);
       return { status: response.status, body: parsed as T };
