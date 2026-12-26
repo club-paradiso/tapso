@@ -56,3 +56,11 @@ Computed weekly by hand from the sources above. Each line names its denominator.
 | Suspected data exposure | Rotate `RIDE_CAPTURE_OPERATOR_TOKEN` (Vercel and Railway) and the Upstash token | — |
 
 Every change to production configuration is logged in the PR or issue that motivated it.
+
+## Daily read-only check
+
+[Production health](../../.github/workflows/production-health.yml) runs daily at 12:42 KST or manually on main. Pull requests exercise offline contracts only. For local use run `node --experimental-strip-types scripts/operations/production.mjs`. The three default GETs cover the web shell, manifest and API health. To include the Railway collector, set the optional Actions variable or local environment variable `COLLECTOR_HEALTH_URL` to its public HTTPS Railway domain with path `/health`. Do not include an operator token. No session is created. No raw response is logged.
+
+- FAIL requires investigation. Compare the checked-out revision with the actual Vercel deployment. Check the two project builds, API CORS, service policy, data refresh jobs, provider and collector logs. If versions diverge during deployment, verify the latest main and rerun. For an actual regression pause rollout and revert the offending PR through normal green CI. Retain snapshots, the journal and the previous deployment.
+- WARN reports the existing timetable refresh warning or recent provider errors from one API instance. A quiet instance gives no fleet-wide guarantee. For throttling respect Retry-After and check request fan-out before retrying. The health check never requests TAGO itself.
+- BLOCKED for APNs is expected during free testing. SKIP means the collector was not observed. Neither is a pass for the corresponding capability. The ticker check includes the documented five-minute pause when APNs is off, with two tick intervals and a network timeout of slack. A current heartbeat alone cannot prove an active capture, device receipt, absence of duplicate alerts or power usage.
