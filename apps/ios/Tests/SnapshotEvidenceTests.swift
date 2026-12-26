@@ -26,6 +26,19 @@ final class SnapshotEvidenceTests: XCTestCase {
 
     // MARK: Screens
 
+    func testReturnDeadlinesKeepTheirFullHeightAtAX5() throws {
+        for row in returnRows + unknownReturnRows {
+            let view = ReturnTripRow(row: row).environment(\.dynamicTypeSize, .accessibility5)
+            let renderer = ImageRenderer(content: view)
+            renderer.proposedSize = ProposedViewSize(width: 290, height: nil)
+            let height = try XCTUnwrap(renderer.uiImage?.size.height)
+            XCTAssertGreaterThan(height, 72)
+            renderer.proposedSize = ProposedViewSize(width: 290, height: 72)
+            let compressed = try XCTUnwrap(renderer.uiImage?.size.height)
+            XCTAssertEqual(compressed, height, accuracy: 1, "The return row must grow in its scroll view")
+        }
+    }
+
     func testRenderScreens() throws {
         let directory = try outputDirectory()
         let library = sampleLibrary()
@@ -687,7 +700,7 @@ final class SnapshotEvidenceTests: XCTestCase {
         let size = controller.sizeThatFits(in: CGSize(width: width, height: 10_000))
         XCTAssertGreaterThan(size.height, 0)
         XCTAssertLessThan(size.height, 10_000)
-        let bounds = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
+        var bounds = CGRect(x: 0, y: 0, width: width, height: ceil(size.height))
         // A 3,532 pt AX5 view on a 3× display can exceed the backing surface
         // supported by drawHierarchy. Keep the same full layout, but scroll
         // it through a bounded viewport and draw every slice at the same scale.
@@ -708,6 +721,13 @@ final class SnapshotEvidenceTests: XCTestCase {
             window.rootViewController = nil
         }
         window.layoutIfNeeded()
+        // The attached scene can change font metrics and menu layout. Capture
+        // the final intrinsic height, including the last button in long views.
+        let attached = controller.sizeThatFits(in: CGSize(width: width, height: 10_000))
+        XCTAssertGreaterThan(attached.height, 0)
+        XCTAssertLessThan(attached.height, 10_000)
+        bounds.size.height = ceil(attached.height)
+        controller.view.frame = bounds
         controller.view.layoutIfNeeded()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2

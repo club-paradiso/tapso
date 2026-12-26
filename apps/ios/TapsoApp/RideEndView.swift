@@ -101,6 +101,7 @@ struct RideEndContent: View {
                 HStack(spacing: TapsoSpace.xs) {
                     RouteBadge(number: outcome.routeNumber)
                     Text(verbatim: outcome.destination.name)
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.tapso(.headline))
                         .foregroundStyle(TapsoColor.textPrimary)
                 }
@@ -118,6 +119,9 @@ struct RideEndContent: View {
                 self.section(section)
             }
         }
+        // This is the content of a vertical scroll view. Let the entire page
+        // grow so a long return row cannot take height from the heading.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, TapsoSpace.gutter)
         .padding(.vertical, TapsoSpace.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,6 +277,7 @@ struct ReturnTripCard: View {
             TapsoCard {
                 VStack(alignment: .leading, spacing: TapsoSpace.sm) {
                     Label("returnTrip.title", systemImage: "moon.stars")
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.tapso(.headline))
                         .foregroundStyle(TapsoColor.textPrimary)
                     ForEach(rows) { row in
@@ -304,6 +309,7 @@ struct ReturnTripCard: View {
 }
 
 struct ReturnTripRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let row: ReturnServiceRow
     var pin: TapsoAppModel.ReturnPinAvailability = .notOffered
     var onPin: () -> Void = {}
@@ -315,6 +321,9 @@ struct ReturnTripRow: View {
                 .accessibilityElement(children: .combine)
             pinControl
         }
+        // The parent scrolls. Never compress the departure deadline to make
+        // the first direction fit beside the rest of tonight's information.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, TapsoSpace.xxs)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -346,20 +355,24 @@ struct ReturnTripRow: View {
     }
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: TapsoSpace.xs) {
+        let direction = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: TapsoSpace.xs))
+        return VStack(alignment: .leading, spacing: 4) {
+            direction {
                 RouteBadge(number: row.route.routeNumber)
                 Text(String(format: RideText.string("returnTrip.direction"), row.route.startStopName ?? "—", row.route.endStopName ?? "—"))
                     .font(.tapso(.subheadline, .semibold))
                     .foregroundStyle(TapsoColor.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if row.ridden {
                     Text("returnTrip.ridden")
                         .font(.tapso(.caption2, .bold))
                         .foregroundStyle(TapsoColor.textSecondary)
-                        .padding(.horizontal, 6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, typeSize.isAccessibilitySize ? 0 : 6)
                         .padding(.vertical, 2)
-                        .background(TapsoColor.backgroundElevated, in: Capsule())
+                        .background(typeSize.isAccessibilitySize ? Color.clear : TapsoColor.backgroundElevated, in: Capsule())
                 }
             }
             // The level's colour sits on its symbol; the words stay in ink, so the tangerine
@@ -372,10 +385,12 @@ struct ReturnTripRow: View {
                     .foregroundStyle(levelColor)
             }
             .font(.tapso(.subheadline, .bold))
+            .fixedSize(horizontal: false, vertical: true)
             if let detail = detailText {
                 Text(verbatim: detail)
                     .font(.tapso(.footnote))
                     .foregroundStyle(TapsoColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

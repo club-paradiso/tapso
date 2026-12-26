@@ -114,7 +114,7 @@ struct CatalogDestinationSearchContent: View {
     /// The route count; for a curated tourist stop outside Korean, the spot's name in the
     /// rider's language first. The official Korean stop name stays the row's title.
     private func detail(for place: DestinationPlace) -> String {
-        let routes = String(format: RideText.string(RideText.countKey("search.catalog.routes", place.routeCount)), place.routeCount)
+        let routes = RideText.routeCount(place.routeCount)
         guard language != .ko, let guide = index.touristGuide(for: place) else { return routes }
         return "\(guide.spotName(for: language)) · \(routes)"
     }

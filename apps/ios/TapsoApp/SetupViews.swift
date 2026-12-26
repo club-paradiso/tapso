@@ -224,21 +224,33 @@ struct BoardingStopContent: View {
 
 /// The destination chosen so far. Figma: no Figma component yet; drawn inside the screens.
 struct DestinationRecap: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let destinationName: String
 
     var body: some View {
-        HStack(spacing: TapsoSpace.xs) {
-            CitrusDot(size: 10)
-            Text("recap.getOffAt")
-                .font(.tapso(.footnote, .semibold))
-                .foregroundStyle(TapsoColor.textSecondary)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TapsoSpace.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: TapsoSpace.xs))
+        layout {
+            HStack(spacing: TapsoSpace.xs) {
+                CitrusDot(size: 10)
+                Text("recap.getOffAt")
+                    .font(.tapso(.footnote, .semibold))
+                    .foregroundStyle(TapsoColor.textSecondary)
+            }
             Text(verbatim: destinationName)
                 .font(.tapso(.subheadline, .bold))
                 .foregroundStyle(TapsoColor.textPrimary)
         }
         .padding(.horizontal, TapsoSpace.sm)
         .padding(.vertical, TapsoSpace.xs)
-        .background(TapsoColor.tangerine.opacity(0.12), in: Capsule())
+        .background {
+            if typeSize.isAccessibilitySize {
+                RoundedRectangle(cornerRadius: TapsoRadius.md).fill(TapsoColor.tangerine.opacity(0.12))
+            } else {
+                Capsule().fill(TapsoColor.tangerine.opacity(0.12))
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

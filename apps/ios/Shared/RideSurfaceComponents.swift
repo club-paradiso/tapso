@@ -700,6 +700,11 @@ enum RideText {
         return Bundle(path: path)
     }
 
+    /// The catalog counts route variants, never vehicles currently approaching.
+    static func routeCount(_ count: Int, language: String? = nil) -> String {
+        String(format: string(countKey("search.catalog.routes", count), language: language), count)
+    }
+
     /// A published `HH:MM` as a wall clock: "24:30" reads "다음날 00:30", never a 24th hour.
     static func clock(_ time: String, language: String? = nil) -> String {
         let shown = TimetableClock.display(time)
