@@ -198,3 +198,18 @@ test("search answers within budget on the real catalog", () => {
   const perQuery = (performance.now() - started) / (queries.length * 10);
   assert.ok(perQuery < 20, `search took ${perQuery.toFixed(2)} ms per query`);
 });
+
+test("same-name poles on a loop keep every visit and never scan unrelated variants after indexing", () => {
+  const data = catalog();
+  data.routes.push({ routeId: "SYNLOOP", routeNo: "440", topology: "repeating",
+    stops: [1, 2, 1, 2, 3], sequences: [1, 3, 7, 9, 11] });
+  const index = new DestinationSearchIndex(data);
+  const place = index.placeByName("합성시청")!;
+  const unrelated = data.routes.find(r => r.routeId === "SYN1100")!;
+  let visits = 0;
+  const stops = unrelated.stops;
+  Object.defineProperty(unrelated, "stops", { get() { visits++; return stops; } });
+  const options = index.routeOptions(place).flatMap(g => g.options);
+  assert.deepEqual(options.filter(o => o.route.routeId === "SYNLOOP").map(o => o.destinationSequence), [3, 7, 9]);
+  assert.equal(visits, 0);
+});
