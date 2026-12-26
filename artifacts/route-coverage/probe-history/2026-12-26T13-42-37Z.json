@@ -1,0 +1,70 @@
+{
+  "probedAt": "2026-12-26T13:42:37.729Z",
+  "startedAt": "2026-12-26T13:42:00.663Z",
+  "onlyRoutes": [
+    "3001",
+    "3005",
+    "3007"
+  ],
+  "pass": 1,
+  "passes": 1,
+  "base": "https://tapso-api.vercel.app",
+  "catalogVersion": "441fb981f1ebb4fc",
+  "note": "Targeted probe of the listed route numbers only. Vehicle counts only; no vehicle number is recorded. A count of zero means no bus reported at that moment, not that the route is unsupported.",
+  "probes": {
+    "JEB405900101": {
+      "status": 200,
+      "vehicles": 2,
+      "withStopSequence": 2,
+      "sequenceInRange": 2
+    },
+    "JEB405900102": {
+      "status": 200,
+      "vehicles": 1,
+      "withStopSequence": 1,
+      "sequenceInRange": 1
+    },
+    "JEB405900103": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900104": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900105": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900106": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900501": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900502": {
+      "status": 200,
+      "vehicles": 0,
+      "withStopSequence": 0,
+      "sequenceInRange": 0
+    },
+    "JEB405900701": {
+      "status": 200,
+      "vehicles": 1,
+      "withStopSequence": 1,
+      "sequenceInRange": 1
+    }
+  }
+}
