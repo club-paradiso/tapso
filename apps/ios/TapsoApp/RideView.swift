@@ -15,17 +15,17 @@ struct RideView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                // One root condition, one message. A transient failure (a slow answer, a
-                // provider hiccup) already ages the ride into its calm rechecking banner,
-                // so it is not repeated above it; only a failure the ride cannot recover
-                // from, or one that left the guidance healthy, gets its own notice.
-                if model.isLiveRide, let failure = model.liveFailure,
-                   RideView.showsFailureNotice(failure, trust: model.guidance?.trust) {
+                let notice = Self.primaryNotice(
+                    ended: model.liveRideEndedByServer,
+                    failure: model.isLiveRide ? model.liveFailure : nil,
+                    guidance: model.guidance, resumed: model.resumedAfterRelaunch
+                )
+                if notice == .failure, let failure = model.liveFailure {
                     LiveFailureNotice(failure: failure)
                         .padding(.horizontal, TapsoSpace.gutter)
                         .padding(.top, TapsoSpace.md)
                 }
-                if model.liveRideEndedByServer {
+                if notice == .ended {
                     NoticeCard(
                         systemImage: "stop.circle",
                         title: "live.ride.ended.title",
@@ -36,8 +36,7 @@ struct RideView: View {
                     )
                     .padding(.horizontal, TapsoSpace.gutter)
                     .padding(.top, TapsoSpace.md)
-                }
-                if let guidance = model.guidance {
+                } else if let guidance = model.guidance {
                     RideContent(
                         snapshot: RideSnapshot(model: model, guidance: guidance),
                         onFinish: { Task { await model.finishRide() } },
@@ -46,7 +45,8 @@ struct RideView: View {
                             Task { await model.openMapApp(request) }
                         },
                         onDismissResume: { model.dismissResumeNotice() },
-                        onKeepAlive: { model.setRideKeepAlive($0) }
+                        onKeepAlive: { model.setRideKeepAlive($0) },
+                        primaryNotice: notice
                     )
                     .animation(TapsoMotion.animation(TapsoMotion.emphasis, reduceMotion: reduceMotion), value: guidance.moment)
                 }
@@ -160,6 +160,22 @@ struct RideView: View {
 }
 
 extension RideView {
+    enum PrimaryNotice: Equatable { case ended, failure, status, resumed, none }
+
+    /// Terminal sessions have no current progress. Guidance already describes a
+    /// transient outage. A resume confirmation must never push an alighting cue down.
+    static func primaryNotice(ended: Bool, failure: TransitAPIFailure?,
+                              guidance: RideGuidance?, resumed: Bool) -> PrimaryNotice {
+        if ended { return .ended }
+        if let failure, showsFailureNotice(failure, trust: guidance?.trust) { return .failure }
+        guard let guidance else { return .none }
+        switch guidance.moment {
+        case .delayed, .vehicleLost, .offline, .checking: return .status
+        case .prepare, .nextStop, .arrived, .passedDestination, .ended: return .none
+        default: return resumed ? .resumed : .none
+        }
+    }
+
     /// Whether a live failure deserves its own notice beside the guidance.
     /// Never when the guidance already carries a rechecking or unavailable word
     /// for a transient failure: that would be the same problem said twice.
@@ -284,11 +300,16 @@ struct RideContent: View {
     let onDismissResume: () -> Void
     var onKeepAlive: (Bool) -> Void = { _ in }
 
+    var primaryNotice: RideView.PrimaryNotice? = nil
+
     private var guidance: RideGuidance { snapshot.guidance }
 
     var body: some View {
         VStack(alignment: .leading, spacing: TapsoSpace.lg) {
-            if snapshot.resumed {
+            let notice = primaryNotice ?? RideView.primaryNotice(
+                ended: false, failure: nil, guidance: guidance, resumed: snapshot.resumed
+            )
+            if notice == .resumed {
                 NoticeCard(
                     systemImage: "arrow.clockwise.circle",
                     title: "ride.resumed.title",
@@ -299,11 +320,18 @@ struct RideContent: View {
                 )
             }
 
-            if [.delayed, .vehicleLost, .offline, .checking].contains(guidance.moment) {
+            if notice == .status {
                 StatusBanner(guidance: guidance)
             }
 
             RideHeroCard(snapshot: snapshot, onFinish: onFinish, onMapSearch: onMapSearch)
+            if snapshot.resumed && notice != .resumed {
+                Button(action: onDismissResume) {
+                    Label("ride.resumed.title", systemImage: "arrow.clockwise.circle")
+                        .frame(minHeight: TapsoSize.minimumTouch)
+                }
+                .accessibilityHint(Text("common.ok"))
+            }
 
             if let plate = snapshot.plate {
                 // The bus the rider confirmed, named as such rather than a loose number between cards.
