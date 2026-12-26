@@ -24,17 +24,19 @@ async function exercise(modify = () => {}, source = collector) {
   const options = { cors: "https://tapso-nu.vercel.app", shell: 200 };
   modify(h, c, options);
   const urls = [];
+  let elapsed = 0;
   const fetchImpl = async (url, init) => {
     assert.equal(init.method, undefined);
     assert.equal(init.redirect, "error");
     urls.push(url);
+    elapsed += options.latency ?? 0;
     if (url.endsWith("/app/")) return new Response('href="/app/manifest.webmanifest" https://tapso-api.vercel.app', { status: options.shell });
     if (url.endsWith("webmanifest")) return Response.json({ scope: "/app/", start_url: "/app/", display: "standalone" });
     if (url === collector) return Response.json(c);
     if (url !== "https://tapso-api.vercel.app/health") throw Error("unrecognized");
     return Response.json(h, { headers: { "access-control-allow-origin": options.cors } });
   };
-  const rows = await probe({ fetchImpl, now, expected, collector: source });
+  const rows = await probe({ fetchImpl, clock: () => now + elapsed, expected, collector: source });
   return { rows, urls, failed: rows.filter(row => row.status === "FAIL").map(row => row.label) };
 }
 
@@ -86,4 +88,12 @@ test("optional collector configuration cannot redirect a read to another endpoin
     assert.ok(!JSON.stringify(rows).includes("secret"));
     if (!source) assert.ok(rows.some(row => row.status === "SKIP"));
   }
+});
+
+test("a fresh heartbeat during earlier slow reads is not from the future", async () => {
+  const { failed } = await exercise((_h, c, options) => {
+    options.latency = 6_000;
+    c.liveActivityTicker.last.at = new Date(now + 20_000).toISOString();
+  });
+  assert.deepEqual(failed, []);
 });

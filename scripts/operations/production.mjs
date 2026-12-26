@@ -22,7 +22,7 @@ export function checkedData() {
   };
 }
 
-export async function probe({ fetchImpl = fetch, now = Date.now(), expected = checkedData(), collector } = {}) {
+export async function probe({ fetchImpl = fetch, clock = Date.now, expected = checkedData(), collector } = {}) {
   const signals = [];
   const report = (status, label) => signals.push({ status, label });
   const check = (ok, label) => report(ok ? "PASS" : "FAIL", label);
@@ -48,7 +48,6 @@ export async function probe({ fetchImpl = fetch, now = Date.now(), expected = ch
     check(manifest.start_url === "/app/" && manifest.scope === "/app/" && manifest.display === "standalone", "PWA scope and start");
   });
 
-  const today = new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
   let push;
   await read("Transit API", api + "/health", async res => {
     const h = await res.json();
@@ -62,6 +61,7 @@ export async function probe({ fetchImpl = fetch, now = Date.now(), expected = ch
       catalog.routes === expected.routes && catalog.stops === expected.stops, "Catalog version, route and stop counts");
     check(timetables?.available === true && timetables.bundleVersion === expected.bundleVersion &&
       timetables.retrievedOn === expected.retrievedOn && timetables.datasets === expected.datasets, "Official timetable version and coverage");
+    const today = new Date(clock() + 9 * 3600_000).toISOString().slice(0, 10);
     const notice = timetableRefreshNotice(timetables?.retrievedOn ?? "", today);
     report(({ none: "PASS", warning: "WARN", error: "FAIL" })[notice.level], "Timetable age in KST days " + (notice.ageDays ?? "unknown"));
     check(holidays?.available === true && /^\d{4}-\d{2}-\d{2}$/.test(holidays.validThrough) &&
@@ -82,7 +82,7 @@ export async function probe({ fetchImpl = fetch, now = Date.now(), expected = ch
     check(c.ok === true && c.service === "tapso-ride-collector" && c.liveTransitConfigured === true, "Collector and transit configuration");
     check(c.fieldValidationStorage === "upstash" && c.betaRestartRecovery === "durable_journal", "Beta recovery journal configuration");
     const tick = c.liveActivityTicker;
-    const age = now - Date.parse(tick?.last?.at);
+    const age = clock() - Date.parse(tick?.last?.at);
     const waiting = push === false && tick?.apnsPush === "disabled" && tick?.last?.outcome === "push_unavailable";
     const active = push === true && tick?.apnsPush === "enabled" && tick?.last?.outcome === "ok";
     // Allow the documented APNs-off pause, one tick and the network deadline.
