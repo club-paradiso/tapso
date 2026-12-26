@@ -6,11 +6,11 @@
     "dataset": "data.go.kr 3043887",
     "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
     "file": "405156.xlsx",
-    "sha256": "6415d3b8343b3a8063de6346cd816f5b04619ab4e4d869829874f16a28ab12be",
+    "sha256": "39e56560131c10dfe8646b5b3a2c592f1ddafe2267c861ae726a657c38968a2d",
     "scheduleId": "405156",
     "listedName": "1100-1"
   },
-  "retrievedOn": "2026-11-05",
+  "retrievedOn": "2026-12-21",
   "parser": {
     "name": "jeju-bis-xlsx",
     "version": "3"
@@ -25,17 +25,18 @@
   "services": [
     {
       "sheets": [
-        "1100-1 서귀포등기소-어리목-서귀포등기소"
+        "1100-1 서귀포등기소-어리목-서귀포등기소(휴일)"
       ],
       "routeNumbers": [
         "1100-1"
       ],
-      "dayType": "unstated",
+      "dayType": "saturday_sunday_holiday",
+      "dayLabel": "주말/공휴일",
       "serviceLabels": [
         "한라눈꽃버스"
       ],
       "direction": "서귀포등기소 → 어리목 → 서귀포등기소",
-      "effectiveFrom": "2026-01-01",
+      "effectiveFrom": "2026-12-19",
       "summary": "관광지순환버스(064-746-7310)",
       "timepoints": [
         "어리목",
@@ -179,6 +180,7 @@
           "firstTime": "16:50"
         }
       ],
+      "note": "주말/공휴일 운행",
       "status": "ok"
     }
   ]

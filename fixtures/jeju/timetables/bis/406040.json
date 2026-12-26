@@ -6,11 +6,11 @@
     "dataset": "data.go.kr 3043887",
     "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
     "file": "406040.xlsx",
-    "sha256": "1a9634dafd1f5a18974091378a4987a123344f199cde86cf693610177ee1815f",
+    "sha256": "22f80bbd624be17b0a96e350e9705683c1a9e69cc739712084cc976d52b74c8a",
     "scheduleId": "406040",
     "listedName": "751-2"
   },
-  "retrievedOn": "2026-11-05",
+  "retrievedOn": "2026-12-21",
   "parser": {
     "name": "jeju-bis-xlsx",
     "version": "3"
@@ -20,132 +20,6 @@
   ],
   "status": "source_conflict",
   "services": [
-    {
-      "sheets": [
-        "751-2 대평-안덕농협-(국제학교)-신평-운진항(평일)"
-      ],
-      "routeNumbers": [
-        "751-2"
-      ],
-      "dayType": "weekday",
-      "dayLabel": "평일",
-      "direction": "대평리 → 대정(운진항)",
-      "effectiveFrom": "2026-04-20",
-      "summary": "서귀포공영버스(064-760-3111~3)",
-      "timepoints": [
-        "대평리",
-        "안덕농협",
-        "서광서리",
-        "한국국제학교",
-        "인성리",
-        "모슬포남항(운진항)"
-      ],
-      "trips": [
-        {
-          "routeNumber": "751-2",
-          "times": [
-            "06:40",
-            "06:55",
-            "07:12",
-            "07:29",
-            "07:45",
-            "07:58"
-          ],
-          "firstTime": "06:40"
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            "07:53",
-            "08:08",
-            "08:25",
-            null,
-            "08:44",
-            "08:57"
-          ],
-          "firstTime": "07:53"
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            "09:39",
-            "09:54",
-            "10:11",
-            "10:28",
-            "10:44",
-            "10:57"
-          ],
-          "firstTime": "09:39"
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            "11:33",
-            "11:48",
-            "12:05",
-            null,
-            "12:24",
-            "12:37"
-          ],
-          "firstTime": "11:33"
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-          ],
-          "window": {
-            "from": "14:00",
-            "to": "21:30",
-            "label": "실시간 호출형"
-          },
-          "note": "출",
-          "firstTime": null,
-          "conditions": [
-            "demand_responsive"
-          ]
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            "17:59",
-            "18:14",
-            "18:31",
-            "18:48",
-            "19:04",
-            "19:17"
-          ],
-          "firstTime": "17:59"
-        },
-        {
-          "routeNumber": "751-2",
-          "times": [
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-          ],
-          "window": {
-            "from": "14:00",
-            "to": "21:30",
-            "label": "실시간 호출형"
-          },
-          "note": "출",
-          "firstTime": null,
-          "conditions": [
-            "demand_responsive"
-          ]
-        }
-      ],
-      "status": "ok"
-    },
     {
       "sheets": [
         "751-2 운진항-신평-(국제학교)-안덕농협-대평(평일)"
@@ -278,31 +152,29 @@
     },
     {
       "sheets": [
-        "751-2 대평리-대정(운진항)(휴일))"
+        "751-2 대평-안덕농협-(국제학교)-신평-운진항(평일)"
       ],
       "routeNumbers": [
         "751-2"
       ],
-      "dayType": "saturday_sunday_holiday",
-      "dayLabel": "토.공휴일",
+      "dayType": "weekday",
+      "dayLabel": "평일",
       "direction": "대평리 → 대정(운진항)",
-      "effectiveFrom": "2026-02-25",
+      "effectiveFrom": "2026-04-20",
       "summary": "서귀포공영버스(064-760-3111~3)",
       "timepoints": [
         "대평리",
-        "안덕계곡",
         "안덕농협",
         "서광서리",
-        "한국 국제학교",
+        "한국국제학교",
         "인성리",
-        "모슬포남항 (운진항)"
+        "모슬포남항(운진항)"
       ],
       "trips": [
         {
           "routeNumber": "751-2",
           "times": [
             "06:40",
-            "06:50",
             "06:55",
             "07:12",
             "07:29",
@@ -314,8 +186,19 @@
         {
           "routeNumber": "751-2",
           "times": [
+            "07:53",
+            "08:08",
+            "08:25",
+            null,
+            "08:44",
+            "08:57"
+          ],
+          "firstTime": "07:53"
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
             "09:39",
-            "09:49",
             "09:54",
             "10:11",
             "10:28",
@@ -327,7 +210,18 @@
         {
           "routeNumber": "751-2",
           "times": [
+            "11:33",
+            "11:48",
+            "12:05",
             null,
+            "12:24",
+            "12:37"
+          ],
+          "firstTime": "11:33"
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
             null,
             null,
             null,
@@ -340,6 +234,40 @@
             "to": "21:30",
             "label": "실시간 호출형"
           },
+          "note": "출",
+          "firstTime": null,
+          "conditions": [
+            "demand_responsive"
+          ]
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
+            "17:59",
+            "18:14",
+            "18:31",
+            "18:48",
+            "19:04",
+            "19:17"
+          ],
+          "firstTime": "17:59"
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "window": {
+            "from": "14:00",
+            "to": "21:30",
+            "label": "실시간 호출형"
+          },
+          "note": "출",
           "firstTime": null,
           "conditions": [
             "demand_responsive"
@@ -393,6 +321,78 @@
         {
           "routeNumber": "751-2",
           "times": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "window": {
+            "from": "14:00",
+            "to": "21:30",
+            "label": "실시간 호출형"
+          },
+          "firstTime": null,
+          "conditions": [
+            "demand_responsive"
+          ]
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "sheets": [
+        "751-2 대평리-대정(운진항)(휴일))"
+      ],
+      "routeNumbers": [
+        "751-2"
+      ],
+      "dayType": "saturday_sunday_holiday",
+      "dayLabel": "토.공휴일",
+      "direction": "대평리 → 대정(운진항)",
+      "effectiveFrom": "2026-02-25",
+      "summary": "서귀포공영버스(064-760-3111~3)",
+      "timepoints": [
+        "대평리",
+        "안덕계곡",
+        "안덕농협",
+        "서광서리",
+        "한국 국제학교",
+        "인성리",
+        "모슬포남항 (운진항)"
+      ],
+      "trips": [
+        {
+          "routeNumber": "751-2",
+          "times": [
+            "06:40",
+            "06:50",
+            "06:55",
+            "07:12",
+            "07:29",
+            "07:45",
+            "07:58"
+          ],
+          "firstTime": "06:40"
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
+            "09:39",
+            "09:49",
+            "09:54",
+            "10:11",
+            "10:28",
+            "10:44",
+            "10:57"
+          ],
+          "firstTime": "09:39"
+        },
+        {
+          "routeNumber": "751-2",
+          "times": [
+            null,
+            null,
             null,
             null,
             null,

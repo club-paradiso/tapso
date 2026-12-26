@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "tapso-jeju-timetable-v3",
+  "label": "OFFICIAL_DATED",
+  "source": {
+    "publisher": "제주특별자치도 (bus.jeju.go.kr)",
+    "dataset": "data.go.kr 3043887",
+    "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
+    "file": "405189.xlsx",
+    "sha256": "5941e56ba7b504fd5af5004a2862593a0b865d7150cc3bed9b172fca26a664d5",
+    "scheduleId": "405189",
+    "listedName": "121(새벽심야)"
+  },
+  "retrievedOn": "2026-12-21",
+  "parser": {
+    "name": "jeju-bis-xlsx",
+    "version": "3"
+  },
+  "routeNumbers": [
+    "121"
+  ],
+  "serviceLabels": [
+    "심야"
+  ],
+  "status": "parsed",
+  "services": [
+    {
+      "sheets": [
+        "121 (심야)공항-동광양-대천동-성읍-표선-남원"
+      ],
+      "routeNumbers": [
+        "121"
+      ],
+      "dayType": "unstated",
+      "serviceLabels": [
+        "심야"
+      ],
+      "direction": "공항 → 번영로 → 표선 → 남원",
+      "effectiveFrom": "2026-11-25",
+      "summary": "관광지순환버스(064-746-7310)",
+      "timepoints": [
+        "공항",
+        "제주터미널",
+        "봉개(대기고)",
+        "대천동사거리",
+        "성읍1리사무소",
+        "표선면사무소",
+        "남원읍사무소"
+      ],
+      "trips": [
+        {
+          "routeNumber": "121",
+          "times": [
+            "22:45",
+            "22:54",
+            "23:11",
+            "23:26",
+            "23:35",
+            "23:44",
+            "24:04"
+          ],
+          "firstTime": "22:45"
+        }
+      ],
+      "crossesMidnight": true,
+      "status": "ok"
+    }
+  ]
+}

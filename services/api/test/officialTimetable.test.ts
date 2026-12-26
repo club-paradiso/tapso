@@ -141,12 +141,16 @@ test("a conflicting table is withheld: no trips, no first or last bus", () => {
 });
 
 test("status for routes the census has no timetable for, or never listed", () => {
-  // 369: every sheet is a suspension notice in each census so far (888 gained a timetable on 2026-11-05).
-  assert.equal(routeTimetableView(realBundle.bundle, calendar, "369", "2026-10-07").status, "no_timetable");
+  // BIS removed schedule 405120 (369) from the Dec 21 census. 405123
+  // (1112) still carries a suspension notice. Absence is not suspension.
+  assert.ok(realBundle.bundle.census.noTimetable.some(item =>
+    item.scheduleId === "405123" && item.name === "1112" && item.reason.startsWith("suspension_notice:")));
+  assert.equal(routeTimetableView(realBundle.bundle, calendar, "369", "2026-12-21").status, "not_published");
+  assert.equal(routeTimetableView(realBundle.bundle, calendar, "1112", "2026-12-21").status, "no_timetable");
   assert.equal(routeTimetableView(realBundle.bundle, calendar, "9999", "2026-10-07").status, "not_published");
   const index = timetableIndex(realBundle.bundle);
   assert.equal(index.find((entry) => entry.routeNo === "365")?.status, "available");
-  assert.equal(index.find((entry) => entry.routeNo === "369")?.status, "no_timetable");
+  assert.equal(index.find((entry) => entry.routeNo === "1112")?.status, "no_timetable");
 });
 
 test("first and last ignore conditional trips, which are reported after the last", () => {

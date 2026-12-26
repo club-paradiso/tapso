@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "tapso-jeju-timetable-v3",
+  "label": "OFFICIAL_DATED",
+  "source": {
+    "publisher": "제주특별자치도 (bus.jeju.go.kr)",
+    "dataset": "data.go.kr 3043887",
+    "page": "https://bus.jeju.go.kr/publicTrafficInformation/generalBusSchedule",
+    "file": "405188.xlsx",
+    "sha256": "b4926181550615cdc213858db7500cbe65bf2b4391685fcbb9e8f1d665cc068a",
+    "scheduleId": "405188",
+    "listedName": "102(새벽심야)"
+  },
+  "retrievedOn": "2026-12-21",
+  "parser": {
+    "name": "jeju-bis-xlsx",
+    "version": "3"
+  },
+  "routeNumbers": [
+    "102"
+  ],
+  "serviceLabels": [
+    "심야"
+  ],
+  "status": "parsed",
+  "services": [
+    {
+      "sheets": [
+        "102 (심야)제주터미널-공항-애월-한림-한경"
+      ],
+      "routeNumbers": [
+        "102"
+      ],
+      "dayType": "unstated",
+      "serviceLabels": [
+        "심야"
+      ],
+      "direction": "공항 → 서일주로 → 한경(고산1리)",
+      "effectiveFrom": "2026-11-25",
+      "summary": "관광지순환버스(064-746-7310)",
+      "timepoints": [
+        "공항",
+        "오일시장",
+        "하귀하나로마트",
+        "애월",
+        "한림",
+        "신창",
+        "고산"
+      ],
+      "trips": [
+        {
+          "routeNumber": "102",
+          "times": [
+            "22:40",
+            "22:48",
+            "23:01",
+            "23:15",
+            "23:31",
+            "23:47",
+            "23:55"
+          ],
+          "firstTime": "22:40"
+        }
+      ],
+      "status": "ok"
+    }
+  ]
+}

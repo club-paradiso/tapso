@@ -171,6 +171,26 @@ def sheet(title: str, header: list[str], rows: list[list[str]], summary: str = "
 
 
 class FormatFamilies(unittest.TestCase):
+    def test_explicit_night_prefix_retains_the_route_and_service(self) -> None:
+        title = jeju_xlsx.parse_title("심야101번", "B2")
+        self.assertEqual(title["serviceLabels"], ["심야"])
+        self.assertEqual(title["routes"], ["101"])
+        for malformed in ["심야특별101번", "101심야2번", "심야101번미확인"]:
+            with self.assertRaises(jeju_xlsx.TimetableParseError):
+                jeju_xlsx.parse_title(malformed, "B2")
+
+    def test_grouped_schedules_require_exact_reviewed_title_sets(self) -> None:
+        for schedule, group, variants in [("405098", "810", ["810-1", "810-2"]),
+                                          ("405099", "820", ["820-1", "820-2", "820-3"])]:
+            raw = CENSUS / "raw" / f"{schedule}.xlsx"
+            result = jeju_xlsx.parse_file(raw, "2026-12-21", listed_name=group, schedule_id=schedule)
+            self.assertEqual(sorted(result["routeNumbers"]), variants)
+            with self.assertRaises(jeju_xlsx.TimetableParseError):
+                jeju_xlsx.parse_file(raw, "2026-12-21", listed_name=group, schedule_id="other")
+            with self.assertRaises(jeju_xlsx.TimetableParseError):
+                jeju_xlsx.parse_file(raw, "2026-12-21", listed_name="999", schedule_id=schedule)
+
+
     """One SYNTHETIC sheet per layout read in the real census; the real example is named in each test."""
 
     def test_multi_route_workbook_with_a_route_column_and_per_route_summary(self) -> None:
