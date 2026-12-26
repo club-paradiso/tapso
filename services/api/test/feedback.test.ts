@@ -71,13 +71,24 @@ test("the store keeps nothing that identifies the caller", async () => {
   assert.deepEqual(Object.keys(stored!).sort(), ["appVersion", "build", "buildConfiguration", "category", "deviceModel", "gitCommit", "id", "language", "message", "osVersion", "receivedAt"]);
 });
 
-test("a caller is limited to a few reports a minute", async () => {
+test("a caller is limited to a few reports a minute", async (t) => {
+  let now = 59_999;
+  t.mock.method(Date, "now", () => now);
   const h = handler(new MemoryFeedbackStore(), 2);
   assert.equal((await post(h, report)).status, 201);
   assert.equal((await post(h, report)).status, 201);
   const third = await post(h, report);
   assert.equal(third.status, 429);
   assert.ok(Number(third.headers.get("retry-after")) >= 1);
+  assert.equal(third.headers.get("retry-after"), "1");
+  // The limiter uses fixed windows. Crossing a minute mid-test in CI
+  // used to move the third request into a new bucket (201).
+  now = 60_000;
+  assert.equal((await post(h, report)).status, 201);
+  assert.equal((await post(h, report)).status, 201);
+  const next = await post(h, report);
+  assert.equal(next.status, 429);
+  assert.equal(next.headers.get("retry-after"), "60");
 });
 
 test("only the operator reads reports", async () => {
