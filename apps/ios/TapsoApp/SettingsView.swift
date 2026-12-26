@@ -143,7 +143,7 @@ struct PermissionSnapshot: Equatable {
 
     /// `UNNotificationSettings` is not Sendable, so it must not cross into the main actor under
     /// Swift 6. Only the authorization status (a Sendable enum) leaves the completion handler.
-    private static func notificationAuthorizationStatus() async -> UNAuthorizationStatus {
+    static func notificationAuthorizationStatus() async -> UNAuthorizationStatus {
         await withCheckedContinuation { continuation in
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 continuation.resume(returning: settings.authorizationStatus)

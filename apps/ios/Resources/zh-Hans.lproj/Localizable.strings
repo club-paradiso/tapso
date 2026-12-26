@@ -685,3 +685,10 @@
 
 "boardFirst.trips.direct" = "直达公交";
 "boardFirst.estimate.title" = "预计到达时间";
+"settings.boarding.quiet" = "通知会静默送达";
+"settings.boarding.temporary" = "通知已获临时授权";
+"settings.boarding.notAsked" = "尚未请求通知权限";
+"settings.boarding.off" = "通知已关闭";
+"settings.boarding.unknown" = "请检查通知设置";
+"settings.boarding.lock" = "实时活动已关闭";
+"settings.boarding.power" = "已开启低电量模式。请打开应用查看公交位置。";

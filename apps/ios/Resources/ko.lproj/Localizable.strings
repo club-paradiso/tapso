@@ -684,3 +684,10 @@
 
 "boardFirst.trips.direct" = "환승 없이 가는 버스";
 "boardFirst.estimate.title" = "도착 예상 시간";
+"settings.boarding.quiet" = "알림이 조용히 전달돼요";
+"settings.boarding.temporary" = "알림이 일시적으로 허용돼요";
+"settings.boarding.notAsked" = "아직 알림 권한을 요청하지 않았어요";
+"settings.boarding.off" = "알림이 꺼져 있어요";
+"settings.boarding.unknown" = "알림 설정을 확인해 주세요";
+"settings.boarding.lock" = "잠금 화면 표시가 꺼져 있어요";
+"settings.boarding.power" = "저전력 모드예요. 앱을 열어 버스 위치를 확인해 주세요";

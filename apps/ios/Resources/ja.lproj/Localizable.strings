@@ -685,3 +685,10 @@
 
 "boardFirst.trips.direct" = "乗り換えなし";
 "boardFirst.estimate.title" = "到着予想時刻";
+"settings.boarding.quiet" = "通知は静かに届きます";
+"settings.boarding.temporary" = "通知は一時的に許可されています";
+"settings.boarding.notAsked" = "通知の許可はまだ求めていません";
+"settings.boarding.off" = "通知はオフです";
+"settings.boarding.unknown" = "通知設定を確認してください";
+"settings.boarding.lock" = "ライブアクティビティはオフです";
+"settings.boarding.power" = "低電力モードです。アプリを開いてバスの位置を確認してください";
