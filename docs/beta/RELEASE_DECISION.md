@@ -1,6 +1,6 @@
 # Release decision
 
-**2026-12-26 • NOT_READY.** The supervised free-team pilot is the next decision. #146 and the V6 recovery are merged. The 2026-12-01 installation is historical. Reinstall and run the current Beta on the paired phones before advancing. Use [the offline checklist](field.html) alongside [the protocol](FREE_TEAM_FIELD_TEST.md). A worksheet entry alone cannot validate an alert.
+**2026-12-27 • NOT_READY.** The supervised free-team pilot is the next decision. #146 and the V6 recovery are merged. The 2026-12-01 installation is historical. Reinstall and run the current Beta on the paired phones before advancing. Use [the offline checklist](field.html) alongside [the protocol](FREE_TEAM_FIELD_TEST.md). A worksheet entry alone cannot validate an alert.
 
 There are three possible decisions:
 - `READY_FOR_INTERNAL_FIELD_PILOT`: core flows code-verified, instrumentation ready, a supervised pilot with
@@ -25,7 +25,7 @@ A percentage of finished tasks never decides it; one open P0 blocks.
 | P2 | Legacy URL-ID sessions still use a capability. New r2_ sessions require a separate bearer in apiRouter.ts | Engineering | Keep compatibility under review |
 | P2 | Session expiry sends no end push (the activity relies on its stale date) | Claude, later | Open |
 | P2 | Lock Screen limits Dynamic Type to AX2 within the 160 pt presentation. CI renders at requested AX5. Confirm usability and spoken output on hardware | QA | BLOCKED_DEVICE |
-| — | Matching readiness `READY_FOR_SHADOW` (issue #74, CA-5 on real bases) | — | Unchanged by design; automatic matching stays off |
+| — | Matching readiness `READY_FOR_SHADOW` (issue #74, CA-5 on real bases) | — | [Full CA-5 replay](../validation/F23_RECOVERY.md) failed on 182 counterfactual selections including 34 at S−2. Require rider confirmation. Keep hybrid tracking off. |
 
 ## Plan (owner decision, 2026-10-20)
 

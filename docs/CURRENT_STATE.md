@@ -1,4 +1,4 @@
-# TAPSO: current state (2026-12-26)
+# TAPSO: current state (2026-12-27)
 
 Start here. This page describes what the app does on `main` today, where each part lives, what is proven and what is blocked, and where to pick up. When this page and an older document disagree, this page and the code win. Finished plans and superseded designs are in `docs/archive/`.
 
@@ -6,7 +6,7 @@ Reality labels as everywhere in the repository: `VERIFIED` (checked against the 
 
 ## 1. What the app does
 
-TAPSO (탑서) is an iPhone app for Jeju buses. The rider says where they get off, TAPSO finds the physical bus, the rider confirms it, and the ride is followed on the Lock Screen and in the Dynamic Island until the stop.
+TAPSO (탑서) is an iPhone app for Jeju buses. The rider chooses where to get off and confirms a vehicle from the observed buses. The app follows the chosen vehicle and can show progress on the Lock Screen and Dynamic Island. Remote updates with the app closed still need APNs and device validation.
 
 | Flow | Screens (`apps/ios/TapsoApp`) | Data |
 |---|---|---|
@@ -46,15 +46,16 @@ API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/rout
 | Area | State |
 |---|---|
 | Swift core, iOS build and tests | `VERIFIED` in CI on every push (jobs `transit-core`, `ios`; macOS only, no local Swift toolchain in the agent container) |
-| API | `VERIFIED` by Node tests (1,102 including the Dec 21 catalog) and live in production |
+| API | `VERIFIED` by Node tests (1,105 including passive preflight backoff) and live in production |
 | Live data | TAGO positions have no observation time; TAPSO uses receipt time. TAGO refuses bursts (HTTP 429; at most 4 concurrent reads per instance is `ASSUMED`) |
 | Route 900 (동복리마을버스) | `OBSERVED` in the TAGO feed since 2026-11-17: a weekday probe (12 passes, 11:40–13:33 KST, all reads HTTP 200) saw one bus in 5 passes, on 3 of its 12 variants (`JEB405090002`–`004`). The earlier 14 probes on 2026-11-09 and 11-10 had seen none, so the gaps are `UNKNOWN` (between trips, or buses not always reporting). These were observations on the previous catalog. Recheck the new version independently. |
-| Catalog | Production build c5ec60ae09cd confirmed version 441fb981f1ebb4fc on Dec 26, with 988 usable variants and 4,338 stops. Three variants lacked a usable list. Of 4,338 stops, 4,293 have an exact crosswalk match. Keep ambiguous, missing and conflicting matches out of the verified set. |
+| Catalog | Production build 8f1ce8f80b83 confirmed version 441fb981f1ebb4fc on Dec 27 KST, with 988 usable variants and 4,338 stops. Three variants lacked a usable list. Of 4,338 stops, 4,293 have an exact crosswalk match. Keep ambiguous, missing and conflicting matches out of the verified set. |
 | Timetables | `OFFICIAL_DATED` 2026-12-21, bundle 3a9f0dfbd31a41dd. Recheck after 2027-02-19, stale after 2027-03-21. Census of 221 entries includes 187 parsed, 29 conflicts and 5 with no timetable. The deployed base has 214 datasets after filtering the two obsolete snow-bus records. The bounded supplement for 1100 and 1100-1 remains separate. [Airport night service evidence](DATA_SOURCES.md) covers three reviewed workbooks. The Nov 9 first-bus observation was for an earlier download. |
 | Release gates (`artifacts/release-gates/jeju-v1.md`) | 1 data, 2 search, 3 live, 6 data quality: PASS. 4 tracking: BLOCKED by a physical device. 5 background push: BLOCKED by a paid Apple account. 7 release: decided by CI. Gate 3 passes per route family: every family has a variant seen with a bus in some probe |
+| Passive collection | [Dec 26 run](https://github.com/club-paradiso/tapso/actions/runs/51963874668) failed with 12 timeouts. #292 paces preflight and stops on 429. Check the next scheduled result independently of Railway health. |
 | On a real iPhone | `UNVERIFIED`. 2026-12-01: the `Tapso Beta` build signs with the free Personal Team (app and both extensions, existing bundle ids) and installs on the owner's iPhone 15 (iOS 27.0.1); it launches, route search loads production data and the build reads `BETA` (owner report). No ride yet ([setup record](../artifacts/device-validation/2026-12-01-setup.md)) |
 | APNs push, TestFlight | `BLOCKED_BY_APPLE_ACCOUNT`: needs the paid Apple Developer Program |
-| Automatic matching | Off, `READY_FOR_SHADOW`. [F23 audit](validation/F23_RECOVERY.md) found 34 wrong first commits at S−2 in the vault-wide counterfactual. #74 remains open. The production matcher lives in services/api/src/matching.ts. |
+| Automatic matching | Off, `READY_FOR_SHADOW`. [F23 audit](validation/F23_RECOVERY.md) found 34 wrong first commits at S−2. Across all 33 counterfactual families CA-5 failed with 182 wrong selections in 6,481,715 applicable evaluations. Unmodified feed replay had zero wrong selections against replay truth. #74 remains open. The production matcher lives in services/api/src/matching.ts. |
 
 ## 4. Specified but not built into the app
 
@@ -81,7 +82,7 @@ The release strategy changed to web/PWA first; native release work (TestFlight, 
 
 1. Review the NightGuard and return accessibility matrix from #286 and #289. Verify spoken order, map choices and missed-stop recovery on both field phones.
 2. Repeat the first-bus check on two more weekdays before changing the 365 06:00 한라대 row (`CONFLICTED` in the official file).
-3. With the signed Beta build installed on the owner's iPhone (7-day install; reinstall on ride mornings), ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). Build, signing and install work (2026-12-01).
+3. With the signed Beta build installed on the owner's iPhone (7-day install; reinstall on ride mornings), ride B-1, R-1/R-2 and B-6 (`docs/beta/FREE_TEAM_FIELD_TEST.md`). The Dec 1 installation is historical. Verify the new install on both phones.
 4. Recompute live coverage with fresh count-only probes on this catalog. The three files cover the Dec 21 morning and two targeted Dec 26 night windows. Most variants only have one read. No number currently meets the evidence threshold for a never-observed warning. This cannot establish universal coverage. Keep the existing threshold of ten probes across at least two Korean days.
 
 Use [the V6 recovery ledger](exec-plans/TAPSO_V6_TO_RELEASE.md) and [release materials](beta/STORE_DRAFT.md) for the current review. Audits: `docs/audits/`.
