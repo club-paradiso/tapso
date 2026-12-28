@@ -6,9 +6,9 @@
    "requirement": "Complete route catalog; timetable census complete with a deterministic status per entry",
    "status": "PASS",
    "evidence": [
-    "catalog 441fb981f1ebb4fc: 988 variants, 4338 stops, 3 without a stop list, built 2026-12-20T23:11:46.247Z",
-    "discovery: 266 queries",
-    "every discovery query answered HTTP 200",
+    "catalog 441fb981f1ebb4fc: 988 variants, 4338 stops, 3 without a stop list, built 2026-12-28T00:12:08.006Z",
+    "discovery: 265 queries",
+    "4 discovery queries failed (all_routes HTTP 504, number_search 1 HTTP 504, number_search 2 HTTP 504, number_search 3 HTTP 504); the catalog's route IDs come from the queries that answered, so a route reachable only through a failed query would be missing",
     "timetable census: 221 entries, {\"parsed\":187,\"source_conflict\":29,\"no_timetable\":5}",
     "timetable bundle downloaded 2026-12-21: aging after 2027-01-20, refresh warning after 2027-02-19, stale after 2027-03-21"
    ]
@@ -26,9 +26,9 @@
    "requirement": "Representative route families pass the live compatibility audit",
    "status": "PASS",
    "evidence": [
-    "readiness for catalog 441fb981f1ebb4fc: {\"SUPPORTED\":210,\"SUPPORTED_WITH_WARNING\":778,\"UNSUPPORTED\":3,\"UNKNOWN\":0}; probed 2026-12-21T00:02:02.331Z",
-    "3 probe(s) of this catalog: 2026-12-21T00:02:02.331Z, 2026-12-26T13:22:48.589Z, 2026-12-26T13:42:37.729Z",
-    "route families (TAGO routetp), variants with a stop list / checked with a reporting bus in some probe / total: 지선버스 271/67/271, 간선버스 390/137/390, 급행버스 281/81/281, 순환버스 32/3/32, unstated 14/2/14"
+    "readiness for catalog 441fb981f1ebb4fc: {\"SUPPORTED\":192,\"SUPPORTED_WITH_WARNING\":796,\"UNSUPPORTED\":3,\"UNKNOWN\":0}; probed 2026-12-28T00:52:39.923Z",
+    "4 probe(s) of this catalog: 2026-12-21T00:02:02.331Z, 2026-12-26T13:22:48.589Z, 2026-12-26T13:42:37.729Z, 2026-12-28T00:52:39.923Z",
+    "route families (TAGO routetp), variants with a stop list / checked with a reporting bus in some probe / total: 지선버스 271/90/271, 간선버스 390/176/390, 급행버스 281/91/281, 순환버스 32/3/32, unstated 14/2/14"
    ]
   },
   {
