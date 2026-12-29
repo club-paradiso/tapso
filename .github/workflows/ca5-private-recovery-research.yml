@@ -1,0 +1,193 @@
+# Research branch only; never dispatch a deployment or mutate the vault.
+name: CA-5 private recovery research (aggregate only)
+on:
+  push:
+    branches: [research/ca5-recovery-veto-20261229]
+    paths:
+      - '.github/workflows/ca5-private-recovery-research.yml'
+      - 'scripts/matcher-evidence/recovery-vault-*'
+permissions:
+  contents: read
+concurrency:
+  group: ca5-private-recovery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  focused:
+    if: github.repository == 'club-paradiso/tapso' && github.ref == 'refs/heads/research/ca5-recovery-veto-20261229'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      # As in matcher-evidence.yml: draft release visibility requires write scope.
+      # The token is passed only to the acquisition step; no writes are made.
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and verify pinned private vault partitions (raw never logged)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p="$RUNNER_TEMP/ca5-private"
+          mkdir -p "$p/zips" "$p/raw"
+          # Redirect even errors to private ephemeral logs; publish only status.
+          if ! (
+            id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "passive-evidence-vault" and .draft == true) | .id')"
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" > "$p/assets.json"
+            python3 scripts/matcher-evidence/recovery-vault-shards.py plan "$p/assets.json" "$SHARD" "$p/plan.json"
+            mapfile -t names < <(python3 -c 'import json,sys; print("\n".join(sorted({i["archive"][0] for i in json.load(open(sys.argv[1]))["units"]})))' "$p/plan.json")
+            args=()
+            for name in "${names[@]}"; do args+=(--pattern "$name" --pattern "$name.sha256"); done
+            gh release download passive-evidence-vault "${args[@]}" --dir "$p/zips"
+            python3 scripts/matcher-evidence/recovery-vault-shards.py extract "$p/plan.json" "$p/zips" "$p/raw"
+          ) > "$p/acquisition.log" 2>&1; then
+            echo "::error::Pinned draft-vault acquisition or checksum verification failed (private details suppressed)."
+            exit 1
+          fi
+          echo "Shard $SHARD: private archives and paired checksums verified"
+      - name: Two independent focused offline comparisons
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p="$RUNNER_TEMP/ca5-private"
+          mkdir -p "$RUNNER_TEMP/ca5-aggregate"
+          for pass in 1 2; do
+            if ! node --experimental-strip-types scripts/matcher-evidence/recovery-vault-replay.ts "$p/plan.json" focused > "$p/pass-$pass.json" 2> "$p/replay-$pass.log"; then
+              echo "::error::Offline replay refused or failed; private details suppressed."
+              exit 1
+            fi
+          done
+          cmp -s "$p/pass-1.json" "$p/pass-2.json"
+          cp "$p/pass-1.json" "$RUNNER_TEMP/ca5-aggregate/shard-$SHARD.json"
+          echo "Shard $SHARD: both focused passes agree"
+      - name: Erase private runner files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ca5-private"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ca5-focused-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/ca5-aggregate/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+  focused-summary:
+    needs: focused
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ca5-focused-shard-*
+          path: ${{ runner.temp }}/focused-shards
+      - name: Reconcile all 74 archives and original 2+6 failures
+        run: |
+          python3 scripts/matcher-evidence/recovery-vault-shards.py merge focused "$RUNNER_TEMP/focused-shards" "$RUNNER_TEMP/focused-summary.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ca5-focused-summary
+          path: ${{ runner.temp }}/focused-summary.json
+          if-no-files-found: error
+          retention-days: 30
+  full:
+    # Do not spend hours on the wider replay unless the focused stock baseline reconciles.
+    needs: focused-summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and verify identical pinned private vault partitions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p="$RUNNER_TEMP/ca5-private"
+          mkdir -p "$p/zips" "$p/raw"
+          if ! (
+            id="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "passive-evidence-vault" and .draft == true) | .id')"
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" > "$p/assets.json"
+            python3 scripts/matcher-evidence/recovery-vault-shards.py plan "$p/assets.json" "$SHARD" "$p/plan.json"
+            mapfile -t names < <(python3 -c 'import json,sys; print("\n".join(sorted({i["archive"][0] for i in json.load(open(sys.argv[1]))["units"]})))' "$p/plan.json")
+            args=()
+            for name in "${names[@]}"; do args+=(--pattern "$name" --pattern "$name.sha256"); done
+            gh release download passive-evidence-vault "${args[@]}" --dir "$p/zips"
+            python3 scripts/matcher-evidence/recovery-vault-shards.py extract "$p/plan.json" "$p/zips" "$p/raw"
+          ) > "$p/acquisition.log" 2>&1; then
+            echo "::error::Pinned draft-vault acquisition or checksum verification failed (private details suppressed)."
+            exit 1
+          fi
+          echo "Shard $SHARD: private archives and paired checksums verified"
+      - name: Full 56-transform stock versus missing-only comparison
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          umask 077
+          p="$RUNNER_TEMP/ca5-private"
+          mkdir -p "$RUNNER_TEMP/ca5-aggregate"
+          if ! node --experimental-strip-types scripts/matcher-evidence/recovery-vault-replay.ts "$p/plan.json" full > "$p/result.json" 2> "$p/replay.log"; then
+            echo "::error::Offline replay refused or failed; private details suppressed."
+            exit 1
+          fi
+          cp "$p/result.json" "$RUNNER_TEMP/ca5-aggregate/shard-$SHARD.json"
+          echo "Shard $SHARD: full paired comparison completed"
+      - name: Erase private runner files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ca5-private"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ca5-full-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/ca5-aggregate/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+  full-summary:
+    needs: full
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ca5-full-shard-*
+          path: ${{ runner.temp }}/full-shards
+      - name: Reconcile stock CA-5 baseline and paired full comparison
+        run: |
+          python3 scripts/matcher-evidence/recovery-vault-shards.py merge full "$RUNNER_TEMP/full-shards" "$RUNNER_TEMP/full-summary.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ca5-full-summary
+          path: ${{ runner.temp }}/full-summary.json
+          if-no-files-found: error
+          retention-days: 30
