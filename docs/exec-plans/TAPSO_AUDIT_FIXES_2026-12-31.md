@@ -27,3 +27,7 @@ Reproduced the 00:30 vs 22:00 error. 443 Swift tests pass after ordering by serv
 ## 5 · Search and direction selection
 
 Real catalog count: 52 destination numbers when the separately named entrance is included, 48 terminal drop-off numbers. Two more numbers (810-1, 820-2) start only. Excluded checkpoint and don't treat an origin as a destination. Added alternate official stops for the terminal, folk village and Cheonjiyeon only. Same-name poles for other guides already group together. Changed the single canonical guide test to require a verified guide for every additional pole. Swift 443 and web catalog 17 passed including shared cases after two initial search failures. Added cached number/import transport tests. Also fixed the offline generator type and nowrap overflow reported on first remote run.
+
+## 6 · Refresh
+
+Inspected fetcher and run 52183955100. TLS chain missing on all three attempts before Python started, network cause unproven. Run 52182490796 hit createPullRequest permission. Read-only comparison with snapshot 44e73af5 matched catalog 441fb981f1ebb4fc including 988 variants, 4,338 stops and 3 unavailable. Added bash scripts/refresh/jeju-local.sh. Initial missing command test now passes TLS and rate assertions. Attempted full import, sandbox DNS error on first GET after retries. --reparse passed parser tests, 42 API tests and enforced gates without updating the download date. No fresh source commit, settings or schedule. Next step is a networked rerun and review before February 19.
