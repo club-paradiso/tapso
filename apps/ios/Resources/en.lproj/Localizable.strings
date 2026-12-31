@@ -689,6 +689,7 @@
 "live.lock.bell" = "Press the bell";
 "live.lock.prepare" = "Get ready";
 "route.timetable.to" = "to %@";
-"route.timetable.through" = "Last departure to %1$@ at %2$@";
+"route.timetable.through" = "Last bus to %1$@ leaves %3$@ at %2$@";
 "home.lastBus.published" = "%1$@ · Listed last bus %2$@ · Check service days";
 "home.lastBus.noDay" = "No service days are listed. Alerts and countdowns are unavailable for these times.";
+"route.timetable.extra" = "Extra night bus · %1$@ from %2$@";

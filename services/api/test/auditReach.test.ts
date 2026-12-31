@@ -51,3 +51,27 @@ test("a run starting downstream cannot cover the origin, a gap is not a turn", a
   assert.deepEqual(reach.runs.map(r => [r.time,r.start,r.end]), [["21:00",1,2],["20:00",0,2]]);
   assert.equal(reach.lastByPoint[0].time, "20:00");
 });
+
+test("airport extras reach the named interchange and do not extend to the main terminus", () => {
+  const catalog = data.catalog().value;
+  for (const [route,id,start,end,time] of [
+    ["101","JEB405410151",0,19,"22:40"], ["102","JEB405410231",1,11,"22:40"],
+    ["121","JEB405412151",0,11,"22:45"]
+  ]) {
+    const entries = nightGuardView(bundle,calendar,route,new Date("2027-01-04T18:00:00+09:00"),{catalog}).entries;
+    const extra = entries.find(e=>e.evidence === "OFFICIAL_DATED").last;
+    assert.ok(extra.spans.some(s=>s.routeId === id && s.board === start && s.alight === end && s.time === time),route);
+    if (route === "101") assert.ok(extra.spans.every(s => s.alight < 22));
+  }
+});
+
+test("synthetic replacement endings cannot overrule contradictory ordered evidence", async () => {
+  const { rideSpans } = await import("../src/nightGuard.ts");
+  const catalog = {routes:[{routeId:"SYN",routeNo:"900",topology:"linear",stops:[0,1,2,3]}],
+    stops:["A","B","C","D"].map(name => ({name}))};
+  const base = {time:"21:50",start:0,end:2,from:"A",to:"B"};
+  const proof = {points:["A","B","C","D"],terminal:3,runs:[base]};
+  assert.deepEqual(rideSpans(catalog,"900",proof),[]);
+  const repeated = {...proof,points:["A","B","B","D"],runs:[{...base,end:3,to:"B"}]};
+  assert.deepEqual(rideSpans(catalog,"900",repeated),[]);
+});

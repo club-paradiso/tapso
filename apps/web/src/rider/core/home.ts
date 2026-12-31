@@ -8,6 +8,9 @@ type Departure = { time: string; from: string; to: string; date: number; kind: "
 export function homeLastBus(routeNo: string, paths: HomePath[], version: string, view: NightGuardWire, now: Date): Departure | null {
   if (!version || view.routeNo !== routeNo || view.label !== "OFFICIAL_DATED" ||
       !["fresh", "aging"].includes(view.freshness) || !nightGuardIsCurrent(view, now)) return null;
+  const today = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0,10);
+  if (view.localDate !== today || !view.validUntil) return null;
+  const yesterday = new Date(now.getTime() - 15 * 3600_000).toISOString().slice(0,10);
   const candidates: Departure[] = [];
   for (const entry of view.entries) {
     const last = entry.last;
@@ -24,6 +27,7 @@ export function homeLastBus(routeNo: string, paths: HomePath[], version: string,
       if (!paths.some(p => p.routeId === span.routeId && p.board < p.home && span.board <= p.board && p.home <= span.alight)) continue;
       const { time, from, to } = span;
       if (!/^([0-2]?\d):[0-5]\d$/.test(time)) continue;
+      if (entry.serviceDate !== today && (entry.serviceDate !== yesterday || Number(time.split(":")[0]) < 24)) continue;
       const date = midnight + (Number(time.split(":")[0]) * 60 + Number(time.slice(-2))) * 60_000;
       candidates.push({ time, from, to, date, kind: advisory ? "published" : date > now.getTime() ? "scheduled" : "passed" });
     }

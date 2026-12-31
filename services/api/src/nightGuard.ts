@@ -146,6 +146,13 @@ interface RideSpan {
 // These equivalent labels are present on the same ordered catalog corridors.
 function stopKey(name: string, routeNo: string) {
   const key = name.replace(/\[[동서남북]\]|\s/g, "").replace(/\((아라방면|광양방면|노형|종점|하차전용|가상정류소|동광로방향)\)$/, "");
+  // Exact, direction-specific transfer names from the airport corridors.
+  // Do not use substring matching (e.g. 성산고등학교 vs 성산항입구).
+  if (routeNo === "101" && key === "고성환승정류장(고성리한국물류)") return "고성";
+  if (routeNo === "101" && key === "남원환승정류장(남원읍사무소)") return "남원";
+  if (routeNo === "102" && key === "고산환승정류장(고산1리)") return "고산";
+  if (routeNo === "102" && key === "모슬포남항여객선터미널(운진항)") return "모슬포남항(운진항)";
+  if (routeNo === "121" && key === "남원환승정류장(남원읍사무소)") return "남원읍사무소";
   if (routeNo === "320" && key === "수산(하귀)") return "수산회차지";
   if (routeNo === "320" && key === "하귀하나로") return "하귀하나로마트";
   if (routeNo === "360" && key === "제주대병원") return "제주대학교병원";
@@ -174,13 +181,15 @@ export function rideSpans(catalog: TransitCatalog, routeNo: string, reach: NonNu
       if (ambiguous) {
         // On a loop require an explicit complete trip, never a short turn.
         if (run.start !== 0 || reach.terminal < 1 || run.end < reach.terminal ||
-            points[0] !== stops[0] || points[reach.terminal] !== stops.at(-1)) continue;
+            points[0] !== stops[0] || points[reach.terminal] !== stops.at(-1) ||
+            stopKey(run.to, routeNo) !== points[run.end]) continue;
       } else if (start < 0) continue;
       const board = ambiguous ? 0 : start;
       // A timed point after home is sufficient. The extra destination
       // printed in a replacement column cannot prove the original endpoint.
       const served = positions.slice(run.start, run.end + 1).filter(i => i >= 0);
       const end = unique(stopKey(run.to, routeNo));
+      if (!ambiguous && end >= 0 && end < Math.max(...served)) continue;
       const alight = ambiguous ? stops.length - 1 : Math.max(...served, end);
       if (alight <= board || (!ambiguous && served.length < 2 && end <= board)) continue;
       if (!ambiguous && terminal >= 0 && run.end < reach.terminal && alight >= terminal) continue;

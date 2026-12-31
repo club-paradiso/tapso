@@ -562,7 +562,9 @@ export function tripReach(service: TimetableService, trips: TimetableTrip[]): Pi
       if (stop <= start) continue;
       end = Math.min(end, stop);
     }
-    const span = start + ":" + end;
+    // Two short turns can share the final timed column but end at
+    // different off-table stops. Keep the earlier trip to the farther one.
+    const span = JSON.stringify([start, end, from, to]);
     const run = { time: trip.firstTime, from, to, start, end };
     if (!bySpan.has(span) || bySpan.get(span)!.time < run.time) bySpan.set(span, run);
   }

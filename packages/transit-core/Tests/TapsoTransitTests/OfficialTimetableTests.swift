@@ -37,6 +37,26 @@ final class OfficialTimetableTests: XCTestCase {
         XCTAssertNil(HomeReturn.lastChance([row]))
     }
 
+    func testAirportExtraStopsOnEachCorridor() throws {
+        for (number, routeID, board, end, expected) in [
+            ("101","JEB405410151",0,19,"22:40"), ("102","JEB405410231",1,11,"22:40"), ("121","JEB405412151",0,11,"22:45")
+        ] {
+            let night = try XCTUnwrap(record("audit-" + number).night)
+            let now = try XCTUnwrap(NightGuardInstant.parse(night.evaluatedAt))
+            let version = try XCTUnwrap(night.entries.last?.last?.catalogVersion)
+            let row = HomeReturn.lastBus(routeNo: number, paths: [.init(routeID:routeID, board:board, home:end)], version: version, view:night, now:now)
+            guard case let .scheduled(trip) = row.advice else { return XCTFail(number) }
+            XCTAssertEqual(trip.table, expected)
+        }
+    }
+
+    func testNoBareNumberFallbackForKnownShortTurns() throws {
+        let night = try XCTUnwrap(record("audit-360").night)
+        let now = try XCTUnwrap(NightGuardInstant.parse(night.evaluatedAt))
+        let noPath = HomeReturn.lastBus(routeNo: "360", terminus: "제주대", view: night, now: now)
+        XCTAssertEqual(noPath.advice, .unknown)
+    }
+
     func testHomeCoverageAndAlarm() throws {
         for (name, route, end, expected) in [("audit-360","JEB405136001",39,"21:47"), ("audit-360","JEB405136001",24,"22:02"),
                 ("holiday-360","JEB405136001",39,"21:52"), ("audit-320","JEB405132002",65,"20:23"), ("holiday-320","JEB405132002",65,"20:15")] {

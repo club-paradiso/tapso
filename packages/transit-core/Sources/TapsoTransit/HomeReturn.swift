@@ -99,7 +99,9 @@ public enum HomeReturn {
         func result(_ advice: HomeLastBus.Advice) -> HomeLastBus {
             HomeLastBus(routeNo: routeNo, advice: advice, directionAmbiguous: false, asOf: view?.asOf)
         }
-        guard let view, let version, view.routeNo == routeNo, view.label == "OFFICIAL_DATED",
+        guard let view, let version, !version.isEmpty, view.routeNo == routeNo, view.label == "OFFICIAL_DATED",
+              view.validUntil != nil, let today = NightGuardInstant.parse(view.localDate + "T00:00:00+09:00"),
+              today <= now, now < today.addingTimeInterval(86400),
               ["fresh","aging"].contains(view.freshness), view.isCurrent(at: now) else { return result(.unknown) }
         var departures: [Departure] = []
         var published: [Departure] = []
@@ -111,8 +113,12 @@ public enum HomeReturn {
             for span in spans where paths.contains(where: {
                 $0.routeID == span.routeId && $0.board < $0.home && span.board <= $0.board && $0.home <= span.alight
             }) {
-                let parts = span.time.split(separator: ":").compactMap { Int($0) }
+                let fields = span.time.split(separator: ":", omittingEmptySubsequences: false)
+                guard fields.count == 2, (1...2).contains(fields[0].count), fields[1].count == 2,
+                      fields.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { continue }
+                let parts = fields.compactMap { Int($0) }
                 guard parts.count == 2, (0..<30).contains(parts[0]), (0..<60).contains(parts[1]) else { continue }
+                guard midnight == today || (midnight == today.addingTimeInterval(-86400) && parts[0] >= 24) else { continue }
                 let date = midnight.addingTimeInterval(Double(parts[0] * 60 + parts[1]) * 60)
                 let departure = Departure(direction: entry.direction, table: span.time, at: span.from, date: date, to: span.to)
                 if entry.evidence == "OFFICIAL_DATED",
@@ -142,7 +148,10 @@ public enum HomeReturn {
     /// fitting entry is used. Otherwise every answerable entry is a candidate
     /// and the earliest last departure is taken, which can only warn early.
     public static func lastBus(routeNo: String, terminus: String?, view: TransitAPINightGuard?, now: Date) -> HomeLastBus {
-        guard let view, view.label == "OFFICIAL_DATED", view.isCurrent(at: now),
+        // Only legacy payloads have no reach metadata. Once the server can
+        // describe a short turn, require the path-aware overload above.
+        guard let view, !view.entries.contains(where: { $0.last?.reach != nil || $0.last?.spans != nil }),
+              view.label == "OFFICIAL_DATED", view.isCurrent(at: now),
               let evaluatedAt = NightGuardInstant.parse(view.evaluatedAt)
         else {
             return HomeLastBus(routeNo: routeNo, advice: .unknown, directionAmbiguous: false, asOf: view?.asOf)

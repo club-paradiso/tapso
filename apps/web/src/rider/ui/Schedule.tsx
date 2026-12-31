@@ -22,7 +22,7 @@ type Load<T> = { status: "loading" } | { status: "ready"; value: T; at: number }
 function suffix(trip: Destination, time: string, t: ReturnType<typeof useApp>["t"]) {
   const end = trip.to ? " " + t("route.timetable.to", trip.to) : "";
   return trip.through && trip.through.time !== time
-    ? end + " · " + t("route.timetable.through", trip.through.to, clockText(trip.through.time, t)) : end;
+    ? end + " · " + t("route.timetable.through", trip.through.to, clockText(trip.through.time, t), trip.through.from) : end;
 }
 
 function clockText(table: string, t: ReturnType<typeof useApp>["t"]): string {
@@ -81,7 +81,9 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
               <span>{row.direction}{row.dayLabel ? <span className="muted"> · {row.dayLabel}</span> : null}</span>
               <span className="tt-times">
                 {row.first && row.last
-                  ? t("route.timetable.firstLast", clockText(row.first.time, t) + " " + t("route.timetable.from", row.first.from) + suffix(row.first, row.first.time, t),
+                  ? row.first.time === row.last.time && row.dayLabel === "매일 (별도 운행 발표)"
+                    ? t("route.timetable.extra", clockText(row.first.time, t), row.first.from) + suffix(row.last, row.last.time, t)
+                    : t("route.timetable.firstLast", clockText(row.first.time, t) + " " + t("route.timetable.from", row.first.from) + suffix(row.first, row.first.time, t),
                     clockText(row.last.time, t) + " " + t("route.timetable.from", row.last.from) + suffix(row.last, row.last.time, t))
                   : "—"}
               </span>
@@ -153,6 +155,7 @@ function useNight(routeNo: string) {
           if (controller.signal.aborted) return;
           const view = response.item as unknown as NightGuardWire;
           const readAt = new Date();
+          setNow(readAt.getTime());
           setState({ status: "ready", value: view, at: readAt.getTime() });
           timer = setTimeout(read, Math.max(0, nightGuardRefreshAt(view, readAt) - Date.now()));
         })

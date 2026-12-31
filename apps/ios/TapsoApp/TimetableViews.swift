@@ -131,13 +131,17 @@ struct TimetableCard: View {
             let from = String(format: RideText.string("route.timetable.from"), trip.from)
             return clock(trip.time) + " " + from + suffix(trip.to, trip.through, trip.time)
         }
+        if let first = line.first, let last = line.last, first.time == last.time, line.dayLabel == "매일 (별도 운행 발표)" {
+            return String(format: RideText.string("route.timetable.extra"), clock(first.time), first.from)
+                + suffix(last.to, last.through, last.time)
+        }
         return String(format: RideText.string("route.timetable.firstLast"), line.first.map(end) ?? "—", line.last.map(end) ?? "—")
     }
 
     static func suffix(_ to: String?, _ through: TransitAPITimetable.Run?, _ time: String) -> String {
         var text = to.map { " " + String(format: RideText.string("route.timetable.to"), $0) } ?? ""
         if let through, through.time != time {
-            text += " · " + String(format: RideText.string("route.timetable.through"), through.to, clock(through.time))
+            text += " · " + String(format: RideText.string("route.timetable.through"), through.to, clock(through.time), through.from)
         }
         return text
     }

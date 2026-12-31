@@ -8,9 +8,10 @@
  */
 
 export const IOS_COPY = {
+  "route.timetable.extra": "심야 추가 운행 · %1$@ %2$@ 출발",
   "home.lastBus.noDay": "운행 요일이 없어 이 시간에는 알림과 남은 시간 표시를 켤 수 없어요.",
   "home.lastBus.published": "%1$@번 · 시간표상 막차 %2$@ · 요일 확인 필요",
-  "route.timetable.through": "%1$@까지 가는 막차는 %2$@ 출발",
+  "route.timetable.through": "%1$@까지 가는 막차는 %2$@에 %3$@에서 출발해요",
   "route.timetable.to": "%@까지",
   "home.question": "어디서 내릴까요?",
   "home.search.placeholder": "내릴 정류장·장소·주소 검색",

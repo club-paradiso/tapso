@@ -514,6 +514,42 @@ await check("ride screen passes axe in light and dark", async () => {
   assert(failures.length === 0, failures.join("\n"));
 });
 
+await check("audited departures on a fixed weekday and city/campus coverage", async () => {
+  const ctx = await context();
+  const fixtures = JSON.parse(readFileSync(join(web, "../../fixtures/journey/timetable-views-v1.json"), "utf8")).views;
+  const sample = (number) => fixtures.find(v => v.name === "audit-" + number);
+  for (const [path, field] of [["timetables","item"], ["night-guard","night"]]) {
+    await ctx.route(API + "/v1/" + path + "**", route => {
+      const number = new URL(route.request().url()).searchParams.get("routeNo");
+      return route.fulfill({ json: {item: sample(number)[field]}, headers: {"Access-Control-Allow-Origin": APP} });
+    });
+  }
+  const page = await open(ctx, "/app/");
+  await page.clock.setFixedTime(new Date(sample("360").night.evaluatedAt));
+  for (const [n, times] of [
+    ["101", ["06:05","21:38","06:00","21:44","22:40"]],
+    ["102", ["05:30","21:25","22:40"]],
+    ["121", ["05:05","21:35","06:05","22:45","19:15"]],
+    ["320", ["21:40","하귀하나로","20:23"]],
+    ["360", ["22:02","제주대병원","21:47"]]
+  ]) {
+    await page.goto(APP + "/app/route/" + n);
+    const card = page.locator('section[aria-labelledby="tt-' + n + '"]');
+    await card.locator(".tt-row").first().waitFor();
+    const content = await card.innerText();
+    assert(times.every(t => content.includes(t)), n + " incomplete coverage: " + content);
+    if (n.startsWith("1")) assert(content.includes("요일 구분 없음") && content.includes("심야 추가 운행"), n + " mixed tables");
+  }
+  for (const [name, sequence, expected] of [["제주대학교",40,"21:47"], ["제주시청(아라방면)",25,"22:02"]]) {
+    await page.goto(APP + "/app/to/" + encodeURIComponent(name));
+    await page.locator('[data-home="save"]').click();
+    await page.goto(APP + "/app/board/JEB405136001/" + sequence + "?from=1");
+    await page.locator('[data-home="card"]').getByText(new RegExp(expected)).waitFor();
+  }
+  assert(page.problems.length === 0, page.problems.join("; "));
+  await ctx.close();
+});
+
 await check("home stays local and uses the selected boarding path", async () => {
   const ctx = await context();
   const page = await open(ctx, "/app/to/" + encodeURIComponent("제주대학교"));
