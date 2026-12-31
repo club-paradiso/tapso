@@ -1498,15 +1498,15 @@ final class TapsoAppModel {
     /// Route numbers whose timetable is read for one trips screen: each is one request.
     static let homeLastBusRouteBudget = 6
 
-    private static func homeRoutes(_ trips: [TripOption]) -> [(routeNo: String, terminus: String?)] {
+    private static func homeRoutes(_ trips: [TripOption]) -> [(routeNo: String, paths: [HomeReturn.Path])] {
         var order: [String] = []
-        var termini: [String: Set<String>] = [:]
+        var paths: [String: [HomeReturn.Path]] = [:]
         for trip in trips {
-            if termini[trip.route.routeNo] == nil { order.append(trip.route.routeNo) }
-            termini[trip.route.routeNo, default: []].insert(trip.terminus)
+            let number = trip.route.routeNo
+            if paths[number] == nil { order.append(number) }
+            paths[number, default: []].append(.init(routeID: trip.route.routeId, board: trip.boardingPosition, home: trip.destinationPosition))
         }
-        // One terminus per number tells the timetable's directions apart; several do not.
-        return order.prefix(homeLastBusRouteBudget).map { ($0, termini[$0]?.count == 1 ? termini[$0]?.first : nil) }
+        return order.prefix(homeLastBusRouteBudget).map { ($0, paths[$0] ?? []) }
     }
 
     func loadHomeLastBus(for trips: [TripOption]) async {
@@ -1519,7 +1519,7 @@ final class TapsoAppModel {
     /// The timetable's reading per route number on the trips screen, in screen order.
     func homeLastBusRows(for trips: [TripOption], now: Date = Date()) -> [HomeLastBus] {
         Self.homeRoutes(trips).map { route in
-            HomeReturn.lastBus(routeNo: route.routeNo, terminus: route.terminus, view: nightGuards[route.routeNo]?.view, now: now)
+            HomeReturn.lastBus(routeNo: route.routeNo, paths: route.paths, version: catalogIndex?.catalog.catalogVersion, view: nightGuards[route.routeNo]?.view, now: now)
         }
     }
 

@@ -37,12 +37,28 @@ public struct TransitAPITimetable: Codable, Hashable, Sendable {
         }
     }
 
+    public struct Run: Codable, Hashable, Sendable {
+        public let time, from, to: String
+        public let start, end: Int
+    }
+
+    public struct Reach: Codable, Hashable, Sendable {
+        public let points: [String]
+        public let terminal: Int
+        public let runs: [Run]
+    }
+
     public struct TripEnd: Codable, Hashable, Sendable {
         /// `HH:MM`; 24:00 and later is after midnight.
         public let time: String
         public let from: String
 
-        public init(time: String, from: String) {
+        public let to: String?
+        public let through: Run?
+
+        public init(time: String, from: String, to: String? = nil, through: Run? = nil) {
+            self.to = to
+            self.through = through
             self.time = time
             self.from = from
         }

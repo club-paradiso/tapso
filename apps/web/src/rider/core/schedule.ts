@@ -5,7 +5,10 @@
  * publishes it (usually the trip's first stop), never at the rider's stop.
  */
 
-export interface ScheduledTime {
+export interface Run { time: string; from: string; to: string; start: number; end: number }
+export interface Destination { to?: string; through?: Run }
+export interface ScheduledTime extends Destination {
+  reach?: { points: string[]; terminal: number; runs: Run[] };
   table: string;
   clock: string;
   date: string;
@@ -124,7 +127,7 @@ export function displayClock(time: ScheduledTime, localDate: string): { text: st
 
 /* -------------------------------------------------------------- timetable */
 
-export interface TripEnd {
+export interface TripEnd extends Destination {
   time: string;
   from: string;
 }

@@ -127,9 +127,19 @@ struct TimetableCard: View {
     }
 
     static func firstLast(_ line: TimetableSummary.Line) -> String {
-        let first = line.first.map { clock($0.time) + " " + String(format: RideText.string("route.timetable.from"), $0.from) } ?? "—"
-        let last = line.last.map { clock($0.time) + " " + String(format: RideText.string("route.timetable.from"), $0.from) } ?? "—"
-        return String(format: RideText.string("route.timetable.firstLast"), first, last)
+        func end(_ trip: TransitAPITimetable.TripEnd) -> String {
+            let from = String(format: RideText.string("route.timetable.from"), trip.from)
+            return clock(trip.time) + " " + from + suffix(trip.to, trip.through, trip.time)
+        }
+        return String(format: RideText.string("route.timetable.firstLast"), line.first.map(end) ?? "—", line.last.map(end) ?? "—")
+    }
+
+    static func suffix(_ to: String?, _ through: TransitAPITimetable.Run?, _ time: String) -> String {
+        var text = to.map { " " + String(format: RideText.string("route.timetable.to"), $0) } ?? ""
+        if let through, through.time != time {
+            text += " · " + String(format: RideText.string("route.timetable.through"), through.to, clock(through.time))
+        }
+        return text
     }
 
     static func clock(_ time: String) -> String {
@@ -315,11 +325,11 @@ struct NightGuardSection: View {
         }
         switch line.kind {
         case let .departuresRemain(time):
-            return String(format: RideText.string("nightGuard.remain"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.remain"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case let .beforeFirst(time):
-            return String(format: RideText.string("nightGuard.beforeFirst"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.beforeFirst"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case let .lastDeparted(time):
-            return String(format: RideText.string("nightGuard.lastDeparted"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.lastDeparted"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case .uncertain:
             return String(format: RideText.string("nightGuard.uncertain"), line.direction)
         }

@@ -235,6 +235,8 @@
  "route.timetable.sheet.title": "%@路时刻表",
  "route.timetable.showAll": "查看官方时刻表",
  "route.timetable.stale": "这是%@的旧时刻表，可能已有变化",
+ "route.timetable.through": "到%1$@的末班车%2$@发车",
+ "route.timetable.to": "到%@",
  "route.timetable.today": "今天的时刻表",
  "route.timetable.unavailable": "没有可用的官方时刻表",
  "route.timetable.undated": "官方时刻表 · 未注明日期类型",

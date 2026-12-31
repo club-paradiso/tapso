@@ -697,3 +697,5 @@
 "live.lock.estimate" = "推定位置";
 "live.lock.bell" = "降車ボタンを押す";
 "live.lock.prepare" = "降りる準備を";
+"route.timetable.to" = "%@まで";
+"route.timetable.through" = "%1$@までの最終便は%2$@発";

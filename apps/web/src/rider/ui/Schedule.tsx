@@ -8,6 +8,7 @@ import {
   nightGuardRefreshAt,
   tableClock,
   timetableSummary,
+  type Destination,
   type NightGuardLine,
   type NightGuardWire,
   type RouteTimetableWire,
@@ -16,6 +17,12 @@ import { IconChevron, IconClock, IconMoonStars } from "./Icons.tsx";
 import { Banner, FailureBanner } from "./parts.tsx";
 
 type Load<T> = { status: "loading" } | { status: "ready"; value: T; at: number } | { status: "failed"; failure: TransitFailure };
+
+function suffix(trip: Destination, time: string, t: ReturnType<typeof useApp>["t"]) {
+  const end = trip.to ? " " + t("route.timetable.to", trip.to) : "";
+  return trip.through && trip.through.time !== time
+    ? end + " · " + t("route.timetable.through", trip.through.to, clockText(trip.through.time, t)) : end;
+}
 
 function clockText(table: string, t: ReturnType<typeof useApp>["t"]): string {
   const clock = tableClock(table);
@@ -73,7 +80,8 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
               <span>{row.direction}{row.dayLabel ? <span className="muted"> · {row.dayLabel}</span> : null}</span>
               <span className="tt-times">
                 {row.first && row.last
-                  ? t("route.timetable.firstLast", clockText(row.first.time, t), clockText(row.last.time, t))
+                  ? t("route.timetable.firstLast", clockText(row.first.time, t) + " " + t("route.timetable.from", row.first.from) + suffix(row.first, row.first.time, t),
+                    clockText(row.last.time, t) + " " + t("route.timetable.from", row.last.from) + suffix(row.last, row.last.time, t))
                   : "—"}
               </span>
             </div>
@@ -183,8 +191,8 @@ function nightGuardText(line: NightGuardLine, view: NightGuardWire, t: ReturnTyp
   const clock = displayClock(line.time, view.localDate);
   const text = clock.nextDay ? t("route.timetable.nextDay", clock.text) : clock.text;
   switch (line.kind) {
-    case "departuresRemain": return t("nightGuard.remain", line.direction, text, line.time.at);
-    case "beforeFirst": return t("nightGuard.beforeFirst", line.direction, text, line.time.at);
-    case "lastDeparted": return t("nightGuard.lastDeparted", line.direction, text, line.time.at);
+    case "departuresRemain": return t("nightGuard.remain", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
+    case "beforeFirst": return t("nightGuard.beforeFirst", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
+    case "lastDeparted": return t("nightGuard.lastDeparted", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
   }
 }

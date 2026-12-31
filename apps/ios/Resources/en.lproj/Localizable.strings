@@ -696,3 +696,5 @@
 "live.lock.estimate" = "Estimate";
 "live.lock.bell" = "Press the bell";
 "live.lock.prepare" = "Get ready";
+"route.timetable.to" = "to %@";
+"route.timetable.through" = "Last departure to %1$@ at %2$@";

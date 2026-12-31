@@ -24,6 +24,11 @@ public struct TransitAPINightGuard: Codable, Hashable, Sendable {
     public let validUntil: String?
     public let entries: [Entry]
 
+    public struct Span: Codable, Hashable, Sendable {
+        public let routeId, time, from, to: String
+        public let board, alight: Int
+    }
+
     public struct ScheduledTime: Codable, Hashable, Sendable {
         /// `HH:MM` as published; 24:00 and later is the next day.
         public let table: String
@@ -32,6 +37,11 @@ public struct TransitAPINightGuard: Codable, Hashable, Sendable {
         /// Where the time was read: the trip's start, or a named timepoint.
         public let at: String
         public let minutesFromNow: Int
+        public var catalogVersion: String? = nil
+        public var spans: [Span]? = nil
+        public var to: String? = nil
+        public var through: TransitAPITimetable.Run? = nil
+        public var reach: TransitAPITimetable.Reach? = nil
     }
 
     public struct Entry: Codable, Hashable, Sendable {

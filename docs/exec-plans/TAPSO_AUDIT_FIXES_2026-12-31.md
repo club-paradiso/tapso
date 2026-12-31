@@ -11,3 +11,7 @@ Verified origin/main through the repository service. Original worktree and share
 ## 1 · Separate official rows
 
 Reproduced two failures in node --test apps/web/test/auditTimetable.test.ts, now both pass for mixed airport and holiday tables, 201 and partial conflicts. Swift NightGuardTests now explicitly require a no-time line for a conflict because the audit forbids hiding it. Claims of operation still yield no line. Reused existing translations.
+
+## 2 · Destination coverage
+
+Seven new API checks passed, including 360 at 21:47 to campus, 22:02 past City Hall, 320 at 20:23 / 20:15, 121 at 19:15 to airport and downstream starts. The first five and then the boarding check failed before implementation. Off-table replacements name 제주대병원 and 하귀하나로, beyond the last timed columns in the audit, never the original terminus. Match the complete stop key, ordered positions and catalog revision on server. Send no rider location. Older payloads decode, but without reach proof the home UI cannot enable an alert. Updated exact fixture expectations to include new optional fields. Regenerated 14 views using fileStaticTransitData. API targeted 88 passed plus the downstream test. Web build passed. Baseline API 1,037 passed / 64 failed locally (loopback EPERM and Node crash), browser listener EPERM. The first Swift build picked up the new failing night test during compilation, so it was not a clean baseline.

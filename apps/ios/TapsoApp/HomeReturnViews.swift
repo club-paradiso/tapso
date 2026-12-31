@@ -212,6 +212,7 @@ struct HomeLastBusCard: View {
                             .foregroundStyle(TapsoColor.textSecondary)
                     }
                 } else if let passed {
+                    if let to = passed.departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
                     line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table)))
                 } else {
                     line(RideText.string("home.lastBus.unknown"))
@@ -234,6 +235,7 @@ struct HomeLastBusCard: View {
             .font(.tapso(.title3, .heavy))
             .foregroundStyle(TapsoColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
+        if let to = departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
         line(String(format: RideText.string("home.lastBus.origin"), departure.at))
         if row.directionAmbiguous {
             line(RideText.string("home.lastBus.ambiguous"))

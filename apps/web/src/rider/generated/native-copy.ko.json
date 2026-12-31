@@ -235,6 +235,8 @@
  "route.timetable.sheet.title": "%@번 공식 시간표",
  "route.timetable.showAll": "공식 시간표 보기",
  "route.timetable.stale": "기준일 %@의 오래된 시간표예요. 지금과 다를 수 있어요",
+ "route.timetable.through": "%1$@까지 가는 막차는 %2$@ 출발",
+ "route.timetable.to": "%@까지",
  "route.timetable.today": "오늘 시간표",
  "route.timetable.unavailable": "공식 시간표를 확인할 수 없어요",
  "route.timetable.undated": "공식 시간표 · 요일 구분 없음",

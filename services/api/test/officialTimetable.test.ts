@@ -119,7 +119,7 @@ test("Route 365 on a substitute holiday uses its 토,공휴일 table, from the r
   assert.deepEqual(view.today.map((entry) => entry.dayLabel), ["토,공휴일", "토,공휴일"]);
   const weekday = routeTimetableView(asOfOct4, calendar, "365", "2026-10-07");
   assert.deepEqual(weekday.today.map((entry) => entry.dayLabel), ["평일", "평일"]);
-  assert.deepEqual(weekday.today[0]!.first, { time: "06:00", from: "한라대" });
+  assert.deepEqual(weekday.today[0]!.first, { time: "06:00", from: "한라대", to: "제주대" });
 });
 
 test("a route whose table states no day type is listed but never claimed for today", () => {
@@ -156,8 +156,10 @@ test("status for routes the census has no timetable for, or never listed", () =>
 test("first and last ignore conditional trips, which are reported after the last", () => {
   const view = routeTimetableView(bundle([dataset()]), synthetic, "999", "2026-10-07");
   const [entry] = view.services;
-  assert.deepEqual(entry!.first, { time: "06:00", from: "합성C" });
-  assert.deepEqual(entry!.last, { time: "22:10", from: "합성A" });
+  assert.deepEqual(entry!.first, { time: "06:00", from: "합성C", to: "합성B" });
+  const run = { time: "22:10", from: "합성A", to: "합성B", start: 0, end: 1 };
+  assert.deepEqual(entry!.last, { time: "22:10", from: "합성A", to: "합성B", through: run,
+    reach: { points: ["합성A","합성B"], runs: [run], terminal: 1, lastByPoint: [run, run] } });
   assert.deepEqual(entry!.laterConditional, [{ time: "23:00", from: "합성A", conditions: ["11,12,1,2월 막차"] }]);
   assert.deepEqual(view.today, [{ direction: "합성A→합성B", first: entry!.first, last: entry!.last, dayLabel: "평일", applicability: "applies" }]);
 });

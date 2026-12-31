@@ -696,3 +696,5 @@
 "live.lock.estimate" = "예상 위치";
 "live.lock.bell" = "벨을 눌러 주세요";
 "live.lock.prepare" = "내릴 준비를 해요";
+"route.timetable.to" = "%@까지";
+"route.timetable.through" = "%1$@까지 가는 막차는 %2$@ 출발";

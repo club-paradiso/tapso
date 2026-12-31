@@ -32,7 +32,8 @@
  * - Two applicable tables for one direction on one service date: `uncertain`.
  */
 
-import { timetableFreshness, timetableSourceForRoute, withinPublishedWindow, withDayTypeEvidence, type TimetableDayTypeEvidence, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
+import type { TransitCatalog } from "./transitCatalog.ts";
+import { tripReach, tripDestination, type TripEnd, timetableFreshness, timetableSourceForRoute, withinPublishedWindow, withDayTypeEvidence, type TimetableDayTypeEvidence, type OfficialTimetableDataset, type TimetableBundle, type TimetableFreshness, type TimetableService, type TimetableTrip } from "./officialTimetable.ts";
 import { dayTypeApplies, serviceDay, type DayTypeApplicability, type HolidayCalendar } from "./serviceDay.ts";
 
 export const NIGHT_GUARD_SCHEMA_VERSION = "tapso-night-guard-v1";
@@ -74,8 +75,10 @@ export type NightGuardReason =
   | "direction_unresolved";
 
 /** A departure as the table writes it, plus the wall clock it stands for. */
-export interface ScheduledTime {
+export interface ScheduledTime extends Pick<TripEnd, "reach" | "through" | "to"> {
   /** `HH:MM` as published; 24:00 and later belongs to the next calendar day. */
+  spans?: RideSpan[];
+  catalogVersion?: string;
   table: string;
   /** `HH:MM` on a 24-hour wall clock. */
   clock: string;
@@ -130,7 +133,65 @@ export interface NightGuardView {
   provenance: { page: string; dataset: string; bundleVersion: string; parser: { name: string; version: string }; retrievedAt: string };
 }
 
+interface RideSpan {
+  routeId: string;
+  board: number;
+  alight: number;
+  time: string;
+  from: string;
+  to: string;
+}
+
+// Only match complete stop names. In particular 제주대병원 is not 제주대.
+// These equivalent labels are present on the same ordered catalog corridors.
+function stopKey(name: string, routeNo: string) {
+  const key = name.replace(/\[[동서남북]\]|\s/g, "").replace(/\((아라방면|광양방면|노형|종점|하차전용|가상정류소|동광로방향)\)$/, "");
+  if (routeNo === "320" && key === "수산(하귀)") return "수산회차지";
+  if (routeNo === "320" && key === "하귀하나로") return "하귀하나로마트";
+  if (routeNo === "360" && key === "제주대병원") return "제주대학교병원";
+  if (key === "제주대") return "제주대학교";
+  if (key === "제주터미널") return "제주버스터미널";
+  if (/^제주국제공항\d*(\(.*\))?$/.test(key)) return "공항";
+  return key;
+}
+
+/** A proof is tied to a catalog revision and ordered stop indexes. No home
+ * information is sent to the API. Both clients can evaluate the same spans. */
+export function rideSpans(catalog: TransitCatalog, routeNo: string, reach: NonNullable<TripEnd["reach"]>): RideSpan[] {
+  const spans: RideSpan[] = [];
+  const points = reach.points.map(p => stopKey(p, routeNo));
+  for (const route of catalog.routes.filter(r => r.routeNo === routeNo)) {
+    const stops = route.stops.map(i => stopKey(catalog.stops[i]!.name, routeNo));
+    const unique = (key: string) => stops.indexOf(key) === stops.lastIndexOf(key) ? stops.indexOf(key) : -1;
+    const positions = points.map(unique);
+    const anchors = positions.filter(i => i >= 0);
+    const ambiguous = route.topology !== "linear" || new Set(points).size !== points.length ||
+      points.some(p => stops.indexOf(p) !== stops.lastIndexOf(p));
+    if (anchors.some((v, i) => i > 0 && v < anchors[i - 1]!)) continue;
+    for (const run of reach.runs) {
+      const start = positions[run.start]!;
+      const terminal = positions[reach.terminal] ?? -1;
+      if (ambiguous) {
+        // On a loop require an explicit complete trip, never a short turn.
+        if (run.start !== 0 || reach.terminal < 1 || run.end < reach.terminal ||
+            points[0] !== stops[0] || points[reach.terminal] !== stops.at(-1)) continue;
+      } else if (start < 0) continue;
+      const board = ambiguous ? 0 : start;
+      // A timed point after home is sufficient. The extra destination
+      // printed in a replacement column cannot prove the original endpoint.
+      const served = positions.slice(run.start, run.end + 1).filter(i => i >= 0);
+      const end = unique(stopKey(run.to, routeNo));
+      const alight = ambiguous ? stops.length - 1 : Math.max(...served, end);
+      if (alight <= board || (!ambiguous && served.length < 2 && end <= board)) continue;
+      if (!ambiguous && terminal >= 0 && run.end < reach.terminal && alight >= terminal) continue;
+      spans.push({ routeId: route.routeId, board, alight, time: run.time, from: run.from, to: run.to });
+    }
+  }
+  return spans;
+}
+
 export interface NightGuardOptions {
+  catalog?: TransitCatalog;
   /** A timepoint name exactly as the table writes it; read in its own column when it appears once. */
   timepoint?: string;
 }
@@ -181,6 +242,10 @@ export function nightGuardView(bundle: TimetableBundle, calendar: HolidayCalenda
       const entry = evaluate(candidate, { serviceDate, nowMinutes, previous, usable, local, options, duplicates: applicableByDirection.get(candidate.service.direction) ?? 0 });
       // Yesterday's table matters after midnight only where it still publishes a time at or after now.
       if (previous && !hasTimeAtOrAfter(candidate.trips, nowMinutes)) continue;
+      if (options.catalog && entry.last?.reach) {
+        entry.last.catalogVersion = options.catalog.catalogVersion;
+        entry.last.spans = rideSpans(options.catalog, routeNo, entry.last.reach);
+      }
       entries.push(entry);
     }
   }
@@ -230,7 +295,10 @@ function evaluate(
 
   const timeOf = (trip: TimetableTrip): string | null => (measuredAt.kind === "timepoint" ? trip.times[measuredAt.column] ?? null : trip.firstTime);
   const placeOf = (trip: TimetableTrip): string => (measuredAt.kind === "timepoint" ? measuredAt.name : startPlace(trip, service.timepoints));
-  const toScheduled = (trip: TimetableTrip, time: string): ScheduledTime => scheduled(time, context.serviceDate, placeOf(trip), context.nowMinutes);
+  const toScheduled = (trip: TimetableTrip, time: string): ScheduledTime => ({
+    ...scheduled(time, context.serviceDate, placeOf(trip), context.nowMinutes),
+    ...tripDestination(trip, service.timepoints),
+  });
 
   const conflict = service.status !== "ok";
   const base = {
@@ -260,6 +328,7 @@ function evaluate(
   });
   const lastPlain = plain.at(-1);
   const last = lastPlain ? toScheduled(lastPlain.trip, lastPlain.time) : null;
+  if (last && measuredAt.kind === "trip_start") Object.assign(last, tripReach(service, trips));
   const laterConditional = conditional
     .filter((entry) => lastPlain === undefined || entry.time > lastPlain.time)
     .sort((left, right) => left.time.localeCompare(right.time))

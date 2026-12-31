@@ -697,3 +697,5 @@
 "live.lock.estimate" = "估计位置";
 "live.lock.bell" = "请按下车铃";
 "live.lock.prepare" = "请准备下车";
+"route.timetable.to" = "到%@";
+"route.timetable.through" = "到%1$@的末班车%2$@发车";

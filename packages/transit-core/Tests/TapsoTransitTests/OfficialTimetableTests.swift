@@ -9,18 +9,38 @@ final class OfficialTimetableTests: XCTestCase {
         struct Entry: Decodable {
             let name: String
             let item: TransitAPITimetable
+            let night: TransitAPINightGuard?
         }
 
         let views: [Entry]
     }
 
-    private func view(_ name: String) throws -> TransitAPITimetable {
+    private func record(_ name: String) throws -> Fixture.Entry {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("fixtures/journey/timetable-views-v1.json")
         let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
-        return try XCTUnwrap(fixture.views.first { $0.name == name }?.item)
+        return try XCTUnwrap(fixture.views.first { $0.name == name })
+    }
+
+    private func view(_ name: String) throws -> TransitAPITimetable { try record(name).item }
+
+    func testHomeCoverageAndAlarm() throws {
+        for (name, route, end, expected) in [("audit-360","JEB405136001",39,"21:47"), ("audit-360","JEB405136001",24,"22:02"),
+                ("holiday-360","JEB405136001",39,"21:52"), ("audit-320","JEB405132002",65,"20:23"), ("holiday-320","JEB405132002",65,"20:15")] {
+            let night = try XCTUnwrap(record(name).night)
+            let now = try XCTUnwrap(NightGuardInstant.parse(night.evaluatedAt))
+            let path = HomeReturn.Path(routeID: route, board: 0, home: end)
+            let version = try XCTUnwrap(night.entries.first?.last?.catalogVersion)
+            let row = HomeReturn.lastBus(routeNo: night.routeNo, paths: [path], version: version, view: night, now: now)
+            guard case let .scheduled(departure) = row.advice else { return XCTFail(name) }
+            XCTAssertEqual(departure.table, expected)
+            if expected == "21:47" {
+                XCTAssertEqual(HomeReturn.warningDate(for: row, now: now), NightGuardInstant.parse("2027-01-04T12:17:00Z"))
+            }
+            XCTAssertEqual(HomeReturn.lastBus(routeNo: night.routeNo, paths: [path], version: "old", view: night, now: now).advice, .unknown)
+        }
     }
 
     func testADatedRouteOnAWeekdayGivesTodaysFirstAndLastWithTheAsOfDate() throws {
@@ -32,7 +52,22 @@ final class OfficialTimetableTests: XCTestCase {
         XCTAssertNotNil(summary.asOf.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression))
         XCTAssertFalse(summary.isStale)
         XCTAssertEqual(summary.lines.map(\.dayLabel), ["평일", "평일"])
-        XCTAssertEqual(summary.lines.first?.first, .init(time: "06:00", from: "한라대"))
+        XCTAssertEqual(summary.lines.first?.first, .init(time: "06:00", from: "한라대", to: "제주대"))
+    }
+
+    func testMixedRowsAndTerminalTimes() throws {
+        for number in ["101", "102", "121"] {
+            let summary = TimetableSummary.make(try view("audit-" + number))
+            XCTAssertEqual(summary.lines.count, 1)
+            XCTAssertFalse(summary.additionalUndated.isEmpty)
+            if number == "121" {
+                XCTAssertEqual(summary.additionalUndated.compactMap { $0.first?.time }, ["05:05","06:05"])
+                XCTAssertEqual(summary.additionalUndated.last?.last?.through?.time, "19:15")
+            }
+        }
+        for (name, expected) in [("audit-320","20:23"), ("holiday-320","20:15"), ("audit-360","21:47"), ("holiday-360","21:52")] {
+            XCTAssertEqual(try view(name).today.first?.last?.through?.time, expected)
+        }
     }
 
     func testASubstituteHolidayUsesTheHolidayTable() throws {

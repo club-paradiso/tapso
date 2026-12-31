@@ -286,7 +286,25 @@ export function timetableRefreshNotice(retrievedOn: string, today: string): Time
   return { level: "none", ageDays, ...dates, message: `timetable bundle from ${retrievedOn} is ${ageDays} days old` };
 }
 
+export interface ReachRun {
+  time: string;
+  from: string;
+  to: string;
+  start: number;
+  end: number;
+}
+
+export interface TripReach {
+  points: string[];
+  terminal: number;
+  runs: ReachRun[];
+  lastByPoint: (ReachRun | null)[];
+}
+
 export interface TripEnd {
+  to?: string;
+  through?: ReachRun;
+  reach?: TripReach;
   /** `HH:MM`; 24:00 and later is after midnight. */
   time: string;
   /** Where the trip starts: an off-table place or the first timepoint it serves. */
@@ -470,9 +488,10 @@ export function timetableIndex(bundle: TimetableBundle): { routeNo: string; stat
 
 function serviceView(dataset: OfficialTimetableDataset, service: EvidencedTimetableService, trips: TimetableTrip[], timepoints: string[], day: ServiceDay): ServiceView {
   const plain = trips.filter((trip) => trip.firstTime !== null && !(trip.conditions?.length));
-  const ends = plain.map((trip) => ({ time: trip.firstTime!, from: startPlace(trip, timepoints) }));
+  const ends = plain.map((trip) => ({ time: trip.firstTime!, from: startPlace(trip, timepoints), ...tripDestination(trip, timepoints) }));
   const first = ends.reduce<TripEnd | null>((best, end) => (best === null || end.time < best.time ? end : best), null);
   const last = ends.reduce<TripEnd | null>((best, end) => (best === null || end.time > best.time ? end : best), null);
+  if (last && service.status === "ok") Object.assign(last, tripReach(service, plain));
   const laterConditional = trips
     .filter((trip) => trip.firstTime !== null && trip.conditions?.length && (last === null || trip.firstTime > last.time))
     .map((trip) => ({ time: trip.firstTime!, from: startPlace(trip, timepoints), conditions: trip.conditions! }));
@@ -501,6 +520,56 @@ function serviceView(dataset: OfficialTimetableDataset, service: EvidencedTimeta
     laterConditional: service.status === "ok" ? laterConditional : [],
     hasConditionalTrips: trips.some((trip) => trip.conditions?.length),
   };
+}
+
+function pointKey(name: string) {
+  return name.replace(/\s/g, "");
+}
+
+/** Do not promote a replacement destination to the column it displaced. */
+export function tripDestination(trip: TimetableTrip, points: string[]): { to?: string } {
+  if (trip.conditionalEnd) return {};
+  const end = trip.times.findLastIndex(t => t !== null);
+  const outside = trip.offTable?.filter(p => p.role === "end") ?? [];
+  const labels = new Set([trip.endsAt, ...outside.map(p => p.place)].filter(Boolean));
+  if (labels.size > 1) return {};
+  const to = trip.endsAt ?? outside[0]?.place ?? points[end];
+  return to ? { to } : {};
+}
+
+/** Keep the latest run for each start/end pair. Blank intermediate cells are
+ * not negatives. Neither an unplaced start nor a conditional end proves reach. */
+export function tripReach(service: TimetableService, trips: TimetableTrip[]): Pick<TripEnd, "reach" | "through"> {
+  const points = service.timepoints;
+  const index = (label: string) => {
+    const key = pointKey(label);
+    const hits = points.flatMap((p, i) => pointKey(p) === key ? [i] : []);
+    return hits.length === 1 ? hits[0]! : -1;
+  };
+  const terminal = index(service.direction.split(/→|⇒|↔|>/).at(-1) ?? "");
+  const bySpan = new Map<string, ReachRun>();
+  for (const trip of trips) {
+    if (!trip.firstTime || trip.conditions?.length || trip.conditionalEnd) continue;
+    const from = startPlace(trip, points);
+    const { to } = tripDestination(trip, points);
+    if (!to) continue;
+    const first = trip.times.findIndex(t => t !== null);
+    const start = trip.startsAt || trip.offTable?.some(p => p.time === trip.firstTime) ? index(from) : first;
+    let end = trip.times.findLastIndex(t => t !== null);
+    if (start < 0 || first < start || end <= start) continue;
+    if (trip.endsAt && pointKey(points[end]!) !== pointKey(to)) {
+      const stop = index(to);
+      if (stop <= start) continue;
+      end = Math.min(end, stop);
+    }
+    const span = start + ":" + end;
+    const run = { time: trip.firstTime, from, to, start, end };
+    if (!bySpan.has(span) || bySpan.get(span)!.time < run.time) bySpan.set(span, run);
+  }
+  const runs = [...bySpan.values()].sort((a, b) => b.time.localeCompare(a.time));
+  const lastByPoint = points.map((_, i) => runs.find(r => r.start <= i && r.end >= i) ?? null);
+  const through = terminal >= 0 ? lastByPoint[terminal] : undefined;
+  return { reach: { points, terminal, runs, lastByPoint }, ...(through ? { through } : {}) };
 }
 
 function startPlace(trip: TimetableTrip, timepoints: string[]): string {

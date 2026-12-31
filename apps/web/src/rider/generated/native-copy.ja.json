@@ -235,6 +235,8 @@
  "route.timetable.sheet.title": "%@番の時刻表",
  "route.timetable.showAll": "公式時刻表を見る",
  "route.timetable.stale": "%@時点の古い時刻表です。変更されている可能性があります",
+ "route.timetable.through": "%1$@までの最終便は%2$@発",
+ "route.timetable.to": "%@まで",
  "route.timetable.today": "今日の時刻表",
  "route.timetable.unavailable": "公式時刻表はありません",
  "route.timetable.undated": "公式時刻表 · 曜日区分なし",

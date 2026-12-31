@@ -235,6 +235,8 @@
  "route.timetable.sheet.title": "Route %@ timetable",
  "route.timetable.showAll": "See the official timetable",
  "route.timetable.stale": "An old timetable from %@. It may have changed",
+ "route.timetable.through": "Last departure to %1$@ at %2$@",
+ "route.timetable.to": "to %@",
  "route.timetable.today": "Today's timetable",
  "route.timetable.unavailable": "No official timetable available",
  "route.timetable.undated": "Official timetable · no day type stated",
