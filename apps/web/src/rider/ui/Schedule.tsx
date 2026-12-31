@@ -44,7 +44,7 @@ export function TimetableCard({ routeNo }: { routeNo: string }) {
 
   return (
     <section className="panel" aria-labelledby={`tt-${routeNo}`}>
-      <h2 id={`tt-${routeNo}`}><IconClock size={16} />{t("route.timetable.today")}</h2>
+      <h2 id={`tt-${routeNo}`}><IconClock size={16} />{t("route.timetable.sheet.title", routeNo)}</h2>
       {state.status === "loading" && <p className="fine" role="status">{t("route.timetable.loading")}</p>}
       {state.status === "failed" && <p className="fine" role="status">{t("route.timetable.failed")}</p>}
       {state.status === "ready" && <TimetableBody view={state.value} />}
@@ -63,10 +63,12 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
       {summary.kind === "withheld" && <p className="fine">{t("route.timetable.withheld")}</p>}
       {summary.kind === "unavailable" && <p className="fine">{t("route.timetable.unavailable")}</p>}
       {summary.kind === "otherDays" && <p className="fine">{t("route.timetable.otherDays")}</p>}
-      {summary.kind === "today" && (
-        <>
-          {holiday && <p className="fine">{t("route.timetable.holiday", holiday)}</p>}
-          {summary.rows.map((row, index) => (
+      {summary.withheld.map(d => <p className="fine" key={d}>{d} · {t("route.timetable.withheld")}</p>)}
+      {([["today", summary.rows], ["undated", summary.undated]] as const).map(([key, rows]) => rows.length > 0 && (
+        <div key={key}>
+          <h3>{t(key === "today" ? "route.timetable.today" : "route.timetable.undated")}</h3>
+          {key === "today" && holiday && <p className="fine">{t("route.timetable.holiday", holiday)}</p>}
+          {rows.map((row, index) => (
             <div className="tt-row" key={`${row.direction}-${index}`}>
               <span>{row.direction}{row.dayLabel ? <span className="muted"> · {row.dayLabel}</span> : null}</span>
               <span className="tt-times">
@@ -76,9 +78,9 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
               </span>
             </div>
           ))}
-          {summary.stale && <Banner tone="prepare">{t("route.timetable.stale", view.asOf)}</Banner>}
-        </>
-      )}
+        </div>
+      ))}
+      {summary.stale && <Banner tone="prepare">{t("route.timetable.stale", view.asOf)}</Banner>}
       <p className="fine" style={{ marginTop: 8 }}>{t("route.timetable.asOf", view.asOf)}</p>
       {view.services.some((service) => service.status === "ok" && service.inEffect) && <FullTimetable view={view} />}
     </>

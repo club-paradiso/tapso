@@ -69,7 +69,10 @@ struct TimetableCard: View {
                 .font(.tapso(.footnote))
                 .foregroundStyle(TapsoColor.textSecondary)
         }
-        ForEach(Array(summary.lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array((summary.lines + summary.additionalUndated).enumerated()), id: \.offset) { index, line in
+            if index == summary.lines.count {
+                Text("route.timetable.undated").font(.tapso(.subheadline, .semibold))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: TapsoSpace.xs) {
                     Text(verbatim: line.direction)
@@ -95,6 +98,10 @@ struct TimetableCard: View {
                 }
             }
             .accessibilityElement(children: .combine)
+        }
+        ForEach(summary.withheld, id: \.self) { direction in
+            Text(verbatim: direction + " · " + RideText.string("route.timetable.withheld"))
+                .font(.tapso(.footnote))
         }
         Text(String(format: RideText.string(summary.isStale ? "route.timetable.stale" : "route.timetable.asOf"), summary.asOf))
             .font(.tapso(.caption))

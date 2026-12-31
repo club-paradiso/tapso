@@ -66,13 +66,15 @@ public struct NightGuardLine: Hashable, Sendable {
     public let direction: String
     public let kind: Kind
 
-    /// Lines for the entries the server answered from an official table. A
-    /// conflicting, stale, undated or not-yet-effective table gives no line, and
-    /// an entry that claims a bus is operating (never sent) is dropped.
+    /// Include unanswerable directions once, with no departure claim.
     public static func lines(_ view: TransitAPINightGuard) -> [NightGuardLine] {
         guard view.label == "OFFICIAL_DATED" else { return [] }
+        var unknown = Set<String>()
         return view.entries.compactMap { (entry: TransitAPINightGuard.Entry) -> NightGuardLine? in
-            guard entry.evidence == "OFFICIAL_DATED", !entry.claimsOperating else { return nil }
+            guard !entry.claimsOperating else { return nil }
+            if entry.evidence != "OFFICIAL_DATED" || ["unknown", "uncertain"].contains(entry.status) {
+                return unknown.insert(entry.direction).inserted ? NightGuardLine(direction: entry.direction, kind: .uncertain) : nil
+            }
             switch entry.status {
             case "scheduled_departures_remain":
                 return entry.next.map { NightGuardLine(direction: entry.direction, kind: .departuresRemain($0)) }
@@ -80,8 +82,6 @@ public struct NightGuardLine: Hashable, Sendable {
                 return entry.next.map { NightGuardLine(direction: entry.direction, kind: .beforeFirst($0)) }
             case "last_scheduled_departed":
                 return entry.last.map { NightGuardLine(direction: entry.direction, kind: .lastDeparted($0)) }
-            case "uncertain":
-                return NightGuardLine(direction: entry.direction, kind: .uncertain)
             default:
                 return nil
             }

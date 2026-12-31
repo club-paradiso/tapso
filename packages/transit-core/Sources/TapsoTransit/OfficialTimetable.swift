@@ -119,6 +119,8 @@ public struct TimetableSummary: Hashable, Sendable {
 
     public let kind: Kind
     public let lines: [Line]
+    public let additionalUndated: [Line]
+    public let withheld: [String]
     /// The download date, always shown: a dated table is not live.
     public let asOf: String
     /// Older than TAPSO will vouch for as current: shown as a dated record only.
@@ -129,7 +131,11 @@ public struct TimetableSummary: Hashable, Sendable {
         let stale = view.freshness != "fresh" && view.freshness != "aging"
         let holiday = view.serviceDay.publicHoliday?.name
         func done(_ kind: Kind, _ lines: [Line]) -> TimetableSummary {
-            TimetableSummary(kind: kind, lines: lines, asOf: view.asOf, isStale: stale, holidayName: holiday)
+            TimetableSummary(kind: kind, lines: lines,
+                additionalUndated: kind == .today ? view.services.filter {
+                    $0.inEffect && $0.status == "ok" && $0.applicability == "unstated" && ($0.first != nil || $0.last != nil)
+                }.map(line) : [],
+                withheld: Set(view.services.filter { $0.status == "source_conflict" }.map(\.direction)).sorted(), asOf: view.asOf, isStale: stale, holidayName: holiday)
         }
         guard view.status == "available" else {
             return done(view.status == "source_conflict" ? .withheld : .unavailable, [])
@@ -150,7 +156,7 @@ public struct TimetableSummary: Hashable, Sendable {
             }
             return done(.today, lines)
         }
-        let undated = usable.filter { $0.applicability == "unstated" }
+        let undated = usable.filter { $0.inEffect && $0.applicability == "unstated" }
         if !undated.isEmpty { return done(.undated, undated.map(line)) }
         if !usable.isEmpty { return done(.otherDays, usable.map(line)) }
         return done(view.services.isEmpty ? .unavailable : .withheld, [])

@@ -7,3 +7,7 @@ Sequence and exit checks: 0 baseline and preserve evidence, 1 mixed and withheld
 ## 0 · Baseline
 
 Verified origin/main through the repository service. Original worktree and shared git metadata read-only, so used a separate clone with its own refs and copied dependencies. Web 272/272, build passed. Playwright 1.63.0 already present (offline reinstall missed registry cache). Local listener probe failed EPERM on 127.0.0.1, affecting API and browser tests. Simulator service refused connection. Swift and full suite results tracked below. Original audit counts are historical only.
+
+## 1 · Separate official rows
+
+Reproduced two failures in node --test apps/web/test/auditTimetable.test.ts, now both pass for mixed airport and holiday tables, 201 and partial conflicts. Swift NightGuardTests now explicitly require a no-time line for a conflict because the audit forbids hiding it. Claims of operation still yield no line. Reused existing translations.

@@ -24,7 +24,8 @@ final class NightGuardTests: XCTestCase {
     func testOnlyOfficialAnswersBecomeLines() throws {
         let decoded = try view()
         let lines = NightGuardLine.lines(decoded)
-        XCTAssertEqual(lines.count, 2, "the conflicting table gives no line")
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertEqual(lines.last?.kind, .uncertain)
         let first = try XCTUnwrap(decoded.entries[0].next)
         XCTAssertEqual(lines[0].kind, .beforeFirst(first))
         XCTAssertEqual(first.table, "23:00")
