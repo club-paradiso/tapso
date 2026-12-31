@@ -18,6 +18,7 @@ struct CatalogDestinationSearchContent: View {
     /// Also look the query up as a place or address (Apple Maps) and offer the stops near it.
     /// Off in snapshots, which must not reach the network.
     var lookupPlaces = true
+    var onOrigin: ((TransitAPIRoute) -> Void)? = nil
     let onChoose: (DestinationPlace) -> Void
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -32,7 +33,9 @@ struct CatalogDestinationSearchContent: View {
         // Latin letters: a romanised stop name or a facility word ("sicheong", "airport").
         // Search only; every row still shows the official Korean name.
         let latin = index.latinSearch(trimmed).filter { known.insert($0.id).inserted }
-        return stops + curated + latin
+        let combined = stops + curated + latin
+        if trimmed.lowercased() == "airport" { return combined.filter { $0.name.hasPrefix("제주국제공항") } }
+        return combined
     }
     private var language: JourneyLanguage { .current }
     private var recents: [DestinationPlace] {
@@ -73,6 +76,18 @@ struct CatalogDestinationSearchContent: View {
                 }
             } else {
                 section("search.results", places: results, symbol: "mappin")
+                if let onOrigin, let guide = allTouristStopGuides.first(where: { $0.stopId == "JEB405000663" && $0.matches(trimmed) }) {
+                    DisclosureGroup(String(format: RideText.string("live.route.from"), guide.spotName(for: language))) {
+                        ForEach(index.catalog.routes.filter { route in
+                            guard let first = route.stops.first else { return false }
+                            let stop = index.catalog.stops[first]
+                            return guide.poleIDs.contains(stop.id) && !stop.name.contains("입구") && !stop.name.contains("하차전용")
+                        }, id: \.routeId) { variant in
+                            let route = index.catalog.apiRoute(variant)
+                            Button { onOrigin(route) } label: { LiveRouteRow(route: route) }
+                        }
+                    }
+                }
                 if lookupPlaces {
                     PlaceLookupSection(query: query, index: index, stopsMatched: true, onChoose: onChoose)
                         .id(trimmed)
@@ -115,7 +130,7 @@ struct CatalogDestinationSearchContent: View {
     /// rider's language first. The official Korean stop name stays the row's title.
     private func detail(for place: DestinationPlace) -> String {
         let routes = RideText.routeCount(place.routeCount)
-        guard language != .ko, let guide = index.touristGuide(for: place) else { return routes }
+        guard language != .ko, !place.name.contains("입구"), let guide = index.touristGuide(for: place) else { return routes }
         return "\(guide.spotName(for: language)) · \(routes)"
     }
 

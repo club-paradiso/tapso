@@ -91,6 +91,21 @@ final class TouristStopGuidesTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: repository.appendingPathComponent("services/api/data/jeju-transit-catalog.json"))
         let index = DestinationSearchIndex(catalog: try JejuTransitCatalog.decode(data))
+        struct Cases: Decodable {
+            let queries, numbers, roman: [String]
+            let syllables: [String: String]
+        }
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: repository.appendingPathComponent("fixtures/journey/stop-search-audit.json")))
+        for query in cases.queries {
+            let results = index.touristSearch(query)
+            let numbers = Set(results.flatMap { index.routeOptions(to: $0).map(\.routeNo) })
+            XCTAssertEqual(numbers.count, 52)
+            XCTAssertTrue(numbers.isSuperset(of: cases.numbers))
+            XCTAssertTrue(results.allSatisfy { $0.name.hasPrefix("제주국제공항") })
+        }
+        for query in cases.roman { XCTAssertTrue(index.latinSearch(query).contains { $0.name.contains("제주시청") }) }
+        for (word, roman) in cases.syllables { XCTAssertEqual(StopNameRomanizer.pronounced(word), roman) }
+        XCTAssertTrue(index.search("공항").first?.name.hasPrefix("제주국제공항") == true)
         var reachable = 0
         for guide in allTouristStopGuides {
             let found = index.touristSearch(guide.spotNameEn)
@@ -99,7 +114,7 @@ final class TouristStopGuidesTests: XCTestCase {
                 XCTAssertNotNil(index.touristGuide(for: place), guide.stopId)
             }
             for place in found {
-                XCTAssertNotNil(allTouristStopGuides.first { DestinationSearchIndex.placeName($0.stopNameKo) == place.name }, place.name)
+                XCTAssertNotNil(index.touristGuide(for: place), place.name)
             }
         }
         XCTAssertEqual(reachable, allTouristStopGuides.count, "every curated stop is a destination on the published network")

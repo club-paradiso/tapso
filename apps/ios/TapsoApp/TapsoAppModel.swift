@@ -435,6 +435,8 @@ final class TapsoAppModel {
         screenshotImport = .reading
         let importer = screenshotImporter
         screenshotTask = Task { [weak self] in
+            await self?.routeCatalog.useCatalog(self?.catalogIndex?.catalog)
+            guard !Task.isCancelled else { return }
             let result = await work(importer)
             guard !Task.isCancelled else { return }
             self?.finishScreenshotImport(result)
@@ -1718,6 +1720,13 @@ final class TapsoAppModel {
         guard !number.isEmpty, number.count <= 16 else {
             liveRouteSearch = .idle
             return
+        }
+        if let data = catalogIndex?.catalog {
+            let cached = data.routes.filter { $0.routeNo == number }.map(data.apiRoute)
+            if !cached.isEmpty {
+                liveRouteSearch = .results(number, cached)
+                return
+            }
         }
         liveRouteSearch = .loading(number)
         do {

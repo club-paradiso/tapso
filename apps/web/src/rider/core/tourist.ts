@@ -11,6 +11,7 @@ import type { Language } from "./i18n.ts";
 
 export interface TouristGuide {
   stopId: string;
+  poleIDs: string[];
   stopNameKo: string;
   spotNameKo: string;
   spotNameEn: string;
@@ -36,13 +37,14 @@ export function guideMatches(guide: TouristGuide, query: string): boolean {
 }
 
 export function touristSearch(index: DestinationSearchIndex, query: string): DestinationPlace[] {
-  const names = new Set(TOURIST_GUIDES.filter((guide) => guideMatches(guide, query)).map((guide) => placeName(guide.stopNameKo)));
-  if (names.size === 0) return [];
-  return index.places.filter((place) => names.has(place.name));
+  const poles = new Set(TOURIST_GUIDES.filter(g => guideMatches(g, query)).flatMap(g => g.poleIDs));
+  if (poles.size === 0) return [];
+  return index.places.filter(p => p.stopIndexes.some(i => poles.has(index.catalog.stops[i]!.id)))
+    .sort((a,b) => Number(a.name.includes("입구")) - Number(b.name.includes("입구")));
 }
 
-export function guideFor(place: DestinationPlace): TouristGuide | undefined {
-  return TOURIST_GUIDES.find((guide) => placeName(guide.stopNameKo) === place.name);
+export function guideFor(place: DestinationPlace, index?: DestinationSearchIndex): TouristGuide | undefined {
+  return TOURIST_GUIDES.find((guide) => placeName(guide.stopNameKo) === place.name || (index && place.stopIndexes.some(i => guide.poleIDs.includes(index.catalog.stops[i]!.id))));
 }
 
 export function spotName(guide: TouristGuide, language: Language): string {

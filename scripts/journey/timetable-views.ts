@@ -40,7 +40,7 @@ while (new Date(`${weekday}T00:00:00Z`).getUTCDay() !== 3 || isHoliday(weekday))
 const substituteHoliday = "2026-10-05";
 const asIfBefore = { ...bundle, retrievedOn: addDays(substituteHoliday, -1) };
 
-const cases = [
+const cases: { name: string; routeNo: string; date: string; readAsOf?: string }[] = [
   ...["101", "102", "121", "320", "360"].map(routeNo => ({ name: "audit-" + routeNo, routeNo, date: "2027-01-04" })),
   ...["320", "360"].map(routeNo => ({ name: "holiday-" + routeNo, routeNo, date: "2027-01-01" })),
   { name: "dated-weekday", routeNo: "365", date: weekday },

@@ -8,6 +8,8 @@ import TapsoTransit
 /// variants are kept as the stop pickers need them, so a confirmed import
 /// continues into the existing live flow without another request.
 actor LiveRouteImportCatalog: RouteImportCandidateSource {
+    private var catalog: JejuTransitCatalog?
+    func useCatalog(_ value: JejuTransitCatalog?) { catalog = value }
     private let api: TapsoAPIClient
     private var loaded: [String: LiveRouteStops] = [:]
 
@@ -16,7 +18,8 @@ actor LiveRouteImportCatalog: RouteImportCandidateSource {
     }
 
     func variants(forRouteNumber number: String) async throws -> [TransitRoute] {
-        let routes = try await api.routes(number: number)
+        let cached = catalog.map { data in data.routes.filter { $0.routeNo == number }.map(data.apiRoute) } ?? []
+        let routes = cached.isEmpty ? try await api.routes(number: number) : cached
         let client = api
         let fetched = await withTaskGroup(of: LiveRouteStops?.self, returning: [LiveRouteStops].self) { group in
             for route in routes {

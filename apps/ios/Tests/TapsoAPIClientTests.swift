@@ -572,6 +572,27 @@ final class TapsoAPIClientTests: XCTestCase {
     /// where the rider boards, then only the buses from there, soonest first; the
     /// chosen trip is fixed at both ends on the server's own list and goes straight
     /// to the vehicle check.
+    func testCatalogAvoidsRouteNumberRequestsEvenForImports() async throws {
+        StubURLProtocol.respond { request in
+            if request.url?.path == "/v1/catalog" { return (200, Payload.catalog) }
+            if request.url?.path == "/v1/stops" { return (200, Payload.stops) }
+            return (503, Data())
+        }
+        let model = makeModel()
+        await model.refreshCatalog()
+        await model.searchLiveRoutes(number: "202")
+        guard case let .results(_, results) = model.liveRouteSearch else { return XCTFail("missing cached route") }
+        XCTAssertEqual(results.first?.routeId, "SYN-202-W")
+        let importer = LiveRouteImportCatalog(api: makeClient())
+        await importer.useCatalog(model.catalogIndex?.catalog)
+        let variants = try await importer.variants(forRouteNumber: "202")
+        XCTAssertEqual(variants.count, 1)
+        XCTAssertEqual(StubURLProtocol.recorded.filter { $0.url?.path == "/v1/routes" }.count, 0)
+        XCTAssertEqual(StubURLProtocol.recorded.filter { $0.url?.path == "/v1/stops" }.count, 1)
+        await model.searchLiveRoutes(number: "404")
+        XCTAssertEqual(StubURLProtocol.recorded.filter { $0.url?.path == "/v1/routes" }.count, 1)
+    }
+
     func testBoardingFirstRunsOnTheCatalogAndFixesBothEndsOnTheServersList() async throws {
         StubURLProtocol.respond { request in
             switch request.url?.path {

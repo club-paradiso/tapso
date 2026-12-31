@@ -19,6 +19,12 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
   if (catalog.status === "loading") return <Loading label={t("search.catalog.loading")} />;
   if (!selected || !catalog.catalog) return <Empty title={t("web.route.notFound")} />;
 
+  const groups = new Map<string, typeof variants>();
+  for (const route of variants) {
+    const ends = variantEnds(catalog.catalog, route);
+    const key = ends.origin + " → " + ends.terminus;
+    groups.set(key, [...(groups.get(key) ?? []), route]);
+  }
   return (
     <>
       <h1 className="plan-head" aria-label={t("web.route.title", routeNo)}>
@@ -30,7 +36,11 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
 
       <h2 className="section-title">{t("web.route.variants")} <small>{variants.length}</small></h2>
       <div role="radiogroup" aria-label={t("web.route.variants")} className="list">
-        {variants.map((route, index) => {
+        {[...groups].map(([key, members]) => {
+          const choices = members.map(route => {
+          const index = variants.indexOf(route);
+          const interior = route.stops.slice(1, -1);
+          const via = interior.find(i => members.every(r => r === route || !r.stops.includes(i))) ?? interior[Math.floor(interior.length/2)];
           const ends = variantEnds(catalog.catalog!, route);
           const twins = variants.filter((other) => variantEnds(catalog.catalog!, other).origin === ends.origin && variantEnds(catalog.catalog!, other).terminus === ends.terminus);
           const ordinal = twins.length > 1 ? twins.indexOf(route) + 1 : 0;
@@ -50,11 +60,19 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
                 <span className="row-title">{t("web.options.direction", ends.terminus)}</span>
                 <span className="row-sub">
                   {t("web.options.from", ends.origin)} · {t("web.route.stops", route.stops.length)}
+                  {via != null && variants.length >= 6 ? " · " + t("web.options.via", catalog.catalog!.stops[via]!.name) : ""}
                   {ordinal > 0 ? ` · ${t("web.options.twin", ordinal, twins.length)}` : ""}
                   {route.topology !== "linear" ? ` · ${t("web.route.loop")}` : ""}
                 </span>
               </span>
             </button>
+          );
+          });
+          return variants.length < 6 ? choices : (
+            <details key={key} className="disclosure" open={members.includes(selected)}>
+              <summary>{key} ({members.length})</summary>
+              {choices}
+            </details>
           );
         })}
       </div>

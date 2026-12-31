@@ -213,3 +213,22 @@ test("same-name poles on a loop keep every visit and never scan unrelated varian
   assert.deepEqual(options.filter(o => o.route.routeId === "SYNLOOP").map(o => o.destinationSequence), [3, 7, 9]);
   assert.equal(visits, 0);
 });
+
+import { romanKeys } from "../src/rider/core/romanization.ts";
+const parity = JSON.parse(readFileSync(new URL("../../../fixtures/journey/stop-search-audit.json", import.meta.url), "utf8"));
+test("airport destination poles stay distinct, including the separate entrance", () => {
+  const index = new DestinationSearchIndex(decodeCatalog(REAL));
+  assert.match(index.search("공항")[0]!.name, /^제주국제공항/);
+  for (const query of parity.queries) {
+    const places = touristSearch(index, query);
+    const numbers = new Set(places.flatMap(p => index.routeOptions(p).map(group => group.routeNo)));
+    assert.ok(places.every(p => p.name.startsWith("제주국제공항")));
+    assert.equal(numbers.size, 52);
+    for (const n of parity.numbers) assert.ok(numbers.has(n));
+  }
+});
+test("Latin name and glossary use the shared cases", () => {
+  const index = new DestinationSearchIndex(decodeCatalog(REAL));
+  for (const [word, expected] of Object.entries(parity.syllables)) assert.equal(romanKeys(word)[1], expected);
+  for (const query of parity.roman) assert.ok(index.search(query).some(p => p.name.includes("제주시청")));
+});

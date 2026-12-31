@@ -38,6 +38,12 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
   };
 
   const trimmed = deferred.trim();
+  // Origin-only poles must not become selectable drop-offs.
+  const airportStarts = catalog.catalog && /^(공항|제주국제공항|airport|jeju international airport|空港|机场|済州国際空港|济州国际机场)$/i.test(trimmed)
+    ? catalog.catalog.routes.filter(r => {
+        const name = catalog.catalog!.stops[r.stops[0]!]!.name;
+        return name.startsWith("제주국제공항") && !name.includes("입구") && !name.includes("하차전용");
+      }) : [];
   const resultsId = "search-results";
 
   return (
@@ -91,18 +97,29 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
               ) : (
                 <>
                   <PlaceList places={places.places} onPick={(place) => navigate({ name: "place", place: place.name })} />
+                  {airportStarts.length > 0 && (
+                    <details className="disclosure">
+                      <summary>{t("web.options.from", "제주국제공항")}</summary>
+                      {airportStarts.map(r => (
+                        <button key={r.routeId} type="button" className="row" onClick={() => navigate({name:"route", routeNo:r.routeNo, routeId:r.routeId})}>
+                          <RouteBadge number={r.routeNo} />
+                          <span className="row-main">{catalog.catalog!.stops[r.stops[0]!]!.name} → {variantEnds(catalog.catalog!,r).terminus}</span>
+                        </button>
+                      ))}
+                    </details>
+                  )}
                   {places.tourist.length > 0 && (
                     <section>
                       <h2 className="section-title">{t("web.search.tourist")}</h2>
                       <ul className="list">
                         {places.tourist.map((place) => {
-                          const guide = guideFor(place);
+                          const guide = guideFor(place, catalog.index ?? undefined);
                           return (
                             <li key={place.name}>
                               <button type="button" className="row" onClick={() => navigate({ name: "place", place: place.name })}>
                                 <span className="row-main">
-                                  <span className="row-title">{guide ? spotName(guide, language) : place.name}</span>
-                                  <span className="row-sub">{place.name}{guide && blurb(guide, language) ? ` · ${blurb(guide, language)}` : ""}</span>
+                                  <span className="row-title">{guide && !place.name.includes("입구") ? spotName(guide, language) : place.name}</span>
+                                  <span className="row-sub">{place.name}{guide && !place.name.includes("입구") && blurb(guide, language) ? ` · ${blurb(guide, language)}` : ""}</span>
                                 </span>
                                 <span className="row-trail"><Chevron /></span>
                               </button>
@@ -150,10 +167,11 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
 
 function PlaceList({ places, onPick }: { places: DestinationPlace[]; onPick: (place: DestinationPlace) => void }) {
   const { t, language } = useApp();
+  const catalog = useCatalog();
   return (
     <ul className="list">
       {places.map((place) => {
-        const guide = guideFor(place);
+        const guide = guideFor(place, catalog.index ?? undefined);
         return (
           <li key={place.name}>
             <button type="button" className="row" onClick={() => onPick(place)}>

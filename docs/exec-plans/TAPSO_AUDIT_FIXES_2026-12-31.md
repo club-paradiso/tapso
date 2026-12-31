@@ -23,3 +23,7 @@ Card compares the absolute departure reconstructed from the persisted fire time 
 ## 4 · Midnight and ride end
 
 Reproduced the 00:30 vs 22:00 error. 443 Swift tests pass after ordering by service day. Use actual KST departure date for countdown and home clocks. Updated live layout assertions to require exactly one tonight section, no TAGO row and an independent timetable. Sample flow unchanged. Recovered the identical Git objects in temporary storage after iCloud evicted local metadata.
+
+## 5 · Search and direction selection
+
+Real catalog count: 52 destination numbers when the separately named entrance is included, 48 terminal drop-off numbers. Two more numbers (810-1, 820-2) start only. Excluded checkpoint and don't treat an origin as a destination. Added alternate official stops for the terminal, folk village and Cheonjiyeon only. Same-name poles for other guides already group together. Changed the single canonical guide test to require a verified guide for every additional pole. Swift 443 and web catalog 17 passed including shared cases after two initial search failures. Added cached number/import transport tests. Also fixed the offline generator type and nowrap overflow reported on first remote run.

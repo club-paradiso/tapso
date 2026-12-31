@@ -1,3 +1,4 @@
+import { romanKeys, latinRank } from "./romanization.ts";
 /**
  * The canonical Jeju catalog (`tapso-jeju-catalog-v1`, `GET /v1/catalog`) and
  * the local search over it.
@@ -199,6 +200,7 @@ export interface DestinationRouteGroup {
 export class DestinationSearchIndex {
   readonly catalog: TransitCatalog;
   readonly places: DestinationPlace[];
+  private readonly latin = new Map<string, string[]>();
   private readonly keys: Array<{ normalized: string; initials: string }>;
   // For pole i, route indexes occupy [routeOffsets[i], routeOffsets[i+1]).
   private readonly routeOffsets: Uint32Array;
@@ -278,15 +280,22 @@ export class DestinationSearchIndex {
     const needle = normalized(query);
     if (needle === "") return [];
     const initialsOnly = isInitialsOnly(needle);
+    const alphabetic = /^[a-z0-9]{3,}$/.test(needle);
     const needleLength = [...needle].length;
     const scored: Array<{ rank: number; place: DestinationPlace }> = [];
     this.places.forEach((place, index) => {
       const key = this.keys[index]!;
       let rank: number | null = null;
-      if (key.normalized === needle) rank = 0;
+      if (needle === "공항" && place.name.startsWith("제주국제공항") && !place.name.includes("입구")) rank = -1;
+      else if (key.normalized === needle) rank = 0;
       else if (key.normalized.startsWith(needle)) rank = 1;
       else if (key.normalized.includes(needle)) rank = 2;
       else if (initialsOnly && needleLength >= 2 && key.initials.includes(needle)) rank = 3;
+      if (rank === null && alphabetic && needle !== "airport") {
+        const keys = this.latin.get(place.name) ?? romanKeys(key.normalized);
+        this.latin.set(place.name, keys);
+        rank = latinRank(needle, place.name, keys);
+      }
       if (rank !== null) scored.push({ rank, place });
     });
     scored.sort((left, right) => {

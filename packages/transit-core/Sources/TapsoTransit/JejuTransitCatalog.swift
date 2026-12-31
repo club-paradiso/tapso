@@ -226,7 +226,8 @@ public struct DestinationSearchIndex: Sendable {
         for (index, place) in places.enumerated() {
             let key = keys[index]
             let rank: Int?
-            if key.normalized == needle { rank = 0 }
+            if needle == "공항", place.name.hasPrefix("제주국제공항"), !place.name.contains("입구") { rank = -1 }
+            else if key.normalized == needle { rank = 0 }
             else if key.normalized.hasPrefix(needle) { rank = 1 }
             else if key.normalized.contains(needle) { rank = 2 }
             else if initialsOnly, needle.count >= 2, key.initials.contains(needle) { rank = 3 }
@@ -249,14 +250,17 @@ public struct DestinationSearchIndex: Sendable {
     /// foreign query can never invent a stop or a translation. Empty for anything else.
     public func touristSearch(_ query: String) -> [DestinationPlace] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let names = Set(allTouristStopGuides.filter { $0.matches(trimmed) }.map { Self.placeName($0.stopNameKo) })
-        guard !names.isEmpty else { return [] }
-        return places.filter { names.contains($0.name) }
+        let ids = Set(allTouristStopGuides.filter { $0.matches(trimmed) }.flatMap(\.poleIDs))
+        guard !ids.isEmpty else { return [] }
+        return places.filter { place in place.stopIndexes.contains { ids.contains(catalog.stops[$0].id) } }
+            .sorted { ($0.name.contains("입구") ? 1 : 0, $0.name) < ($1.name.contains("입구") ? 1 : 0, $1.name) }
     }
 
-    /// The curated guide for a place, when one of the guides names it.
     public func touristGuide(for place: DestinationPlace) -> TouristStopGuide? {
-        allTouristStopGuides.first { Self.placeName($0.stopNameKo) == place.name }
+        for i in place.stopIndexes where catalog.stops.indices.contains(i) {
+            if let guide = allTouristStopGuides.first(where: { $0.poleIDs.contains(catalog.stops[i].id) }) { return guide }
+        }
+        return nil
     }
 
     /// Every variant that can drop the rider at the place, grouped by route

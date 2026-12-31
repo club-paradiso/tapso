@@ -1313,6 +1313,8 @@ details.group[open] > summary svg {
 
 .tt-row {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s-3);
@@ -1324,7 +1326,7 @@ details.group[open] > summary svg {
 .tt-times {
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .tt-service {
