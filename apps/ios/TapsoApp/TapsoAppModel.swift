@@ -1567,7 +1567,7 @@ final class TapsoAppModel {
         let generation = homeGeneration
         await waitForHomeCleanup()
         guard generation == homeGeneration else { return }
-        let clock = RideText.clock(departure.table)
+        let clock = RideText.clock(departure.table, departure: departure.date, now: now)
         let scheduled = await homeWarnings.schedule(
             at: fireAt,
             title: String(format: RideText.string("home.lastBus.notify.title"), leadMinutes),
@@ -1605,7 +1605,8 @@ final class TapsoAppModel {
             startStopName: boardingName,
             endStopName: home.placeName,
             beAtStopByText: HomeLastBusCard.clock(beAtStopBy),
-            lastDeparture: departure.table
+            lastDeparture: departure.table,
+            departureDate: departure.date
         )
         return (attributes, TapsoReturnAttributes.ContentState(startedAt: now, beAtStopBy: beAtStopBy))
     }

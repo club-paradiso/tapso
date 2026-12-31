@@ -119,7 +119,8 @@ public enum HomeReturn {
                 }
             }
         }
-        guard let last = departures.max(by: { $0.date < $1.date }) else { return result(.unknown) }
+        let overnight = departures.filter { $0.date > now && TimetableClock.display($0.table).nextDay }
+        guard let last = (overnight.isEmpty ? departures : overnight).max(by: { $0.date < $1.date }) else { return result(.unknown) }
         return result(last.date > now ? .scheduled(last) : .departureTimePassed(last))
     }
 
@@ -175,11 +176,23 @@ public enum HomeReturn {
     /// today with a departure still ahead, the latest. That is the rider's last
     /// chance on paper; missing an earlier route's last bus still leaves this one.
     public static func lastChance(_ rows: [HomeLastBus]) -> HomeLastBus? {
-        rows.compactMap { row -> (HomeLastBus, Date)? in
-            if case let .scheduled(departure) = row.advice { return (row, departure.date) }
+        let candidates = rows.compactMap { row -> (row: HomeLastBus, departure: Departure)? in
+            if case let .scheduled(departure) = row.advice { return (row, departure) }
             return nil
         }
-        .max { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.routeNo > $1.0.routeNo }?.0
+        // Order by service day before comparing last departures on that day.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        func serviceDate(_ departure: Departure) -> Date {
+            let offset = TimetableClock.display(departure.table).nextDay ? -86400.0 : 0
+            return calendar.startOfDay(for: departure.date.addingTimeInterval(offset))
+        }
+        return candidates.sorted {
+            let left = serviceDate($0.departure), right = serviceDate($1.departure)
+            if left != right { return left < right }
+            if $0.departure.date != $1.departure.date { return $0.departure.date > $1.departure.date }
+            return $0.row.routeNo < $1.row.routeNo
+        }.first?.row
     }
 
     /// When to warn: `leadMinutes` before the departure, or `nil` when that

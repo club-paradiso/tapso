@@ -219,7 +219,7 @@ struct HomeLastBusCard: View {
                     }
                 } else if let passed {
                     if let to = passed.departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
-                    line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table)))
+                    line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table, departure: passed.departure.date, now: now)))
                 } else {
                     line(RideText.string("home.lastBus.unknown"))
                 }
@@ -237,7 +237,7 @@ struct HomeLastBusCard: View {
 
     @ViewBuilder
     private func scheduled(_ row: HomeLastBus, _ departure: HomeLastBus.Departure) -> some View {
-        Text(String(format: RideText.string("home.lastBus.scheduled"), row.routeNo, RideText.clock(departure.table)))
+        Text(String(format: RideText.string("home.lastBus.scheduled"), row.routeNo, RideText.clock(departure.table, departure: departure.date, now: now)))
             .font(.tapso(.title3, .heavy))
             .foregroundStyle(TapsoColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)

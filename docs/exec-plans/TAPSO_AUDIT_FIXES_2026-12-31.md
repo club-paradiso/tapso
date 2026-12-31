@@ -19,3 +19,7 @@ Seven new API checks passed, including 360 at 21:47 to campus, 22:02 past City H
 ## 3 · Alarm lifecycle
 
 Card compares the absolute departure reconstructed from the persisted fire time and lead. Clear elapsed records at launch, activation and while visible. Serialize cleanup, protect pending authorization with a generation and reset home countdown. Added scheduler tests before the fix for same/different homes, next day and suspended scheduling. Local iOS test launch blocked by SwiftPM diagnostics directory and CoreSimulator. Syntax parse passed. Core suite after stage 2 passed 442/442.
+
+## 4 · Midnight and ride end
+
+Reproduced the 00:30 vs 22:00 error. 443 Swift tests pass after ordering by service day. Use actual KST departure date for countdown and home clocks. Updated live layout assertions to require exactly one tonight section, no TAGO row and an independent timetable. Sample flow unchanged. Recovered the identical Git objects in temporary storage after iCloud evicted local metadata.
