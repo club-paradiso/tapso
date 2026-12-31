@@ -15,6 +15,11 @@ struct HomeWarning: Codable, Equatable {
     let table: String
     let fireAt: Date
     let leadMinutes: Int
+
+    func matches(_ row: HomeLastBus, now: Date) -> Bool {
+        guard fireAt > now, routeNo == row.routeNo, case let .scheduled(departure) = row.advice else { return false }
+        return abs(fireAt.addingTimeInterval(Double(leadMinutes) * 60).timeIntervalSince(departure.date)) < 1
+    }
 }
 
 /// Schedules the one last-bus warning. A protocol so tests never touch the system centre.
@@ -36,6 +41,7 @@ struct SystemHomeWarningScheduler: HomeWarningScheduling {
         content.title = title
         content.body = body
         content.sound = .default
+        guard date.timeIntervalSinceNow > 0 else { return false }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
         do {
             try await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
@@ -240,7 +246,7 @@ struct HomeLastBusCard: View {
         if row.directionAmbiguous {
             line(RideText.string("home.lastBus.ambiguous"))
         }
-        if let warning, warning.routeNo == row.routeNo {
+        if let warning, warning.matches(row, now: now) {
             HStack(spacing: TapsoSpace.sm) {
                 Label(String(format: RideText.string("home.lastBus.warn.on"), Self.clock(warning.fireAt)), systemImage: "bell.fill")
                     .font(.tapso(.footnote, .semibold))

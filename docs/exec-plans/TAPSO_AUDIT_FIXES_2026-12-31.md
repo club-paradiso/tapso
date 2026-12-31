@@ -15,3 +15,7 @@ Reproduced two failures in node --test apps/web/test/auditTimetable.test.ts, now
 ## 2 · Destination coverage
 
 Seven new API checks passed, including 360 at 21:47 to campus, 22:02 past City Hall, 320 at 20:23 / 20:15, 121 at 19:15 to airport and downstream starts. The first five and then the boarding check failed before implementation. Off-table replacements name 제주대병원 and 하귀하나로, beyond the last timed columns in the audit, never the original terminus. Match the complete stop key, ordered positions and catalog revision on server. Send no rider location. Older payloads decode, but without reach proof the home UI cannot enable an alert. Updated exact fixture expectations to include new optional fields. Regenerated 14 views using fileStaticTransitData. API targeted 88 passed plus the downstream test. Web build passed. Baseline API 1,037 passed / 64 failed locally (loopback EPERM and Node crash), browser listener EPERM. The first Swift build picked up the new failing night test during compilation, so it was not a clean baseline.
+
+## 3 · Alarm lifecycle
+
+Card compares the absolute departure reconstructed from the persisted fire time and lead. Clear elapsed records at launch, activation and while visible. Serialize cleanup, protect pending authorization with a generation and reset home countdown. Added scheduler tests before the fix for same/different homes, next day and suspended scheduling. Local iOS test launch blocked by SwiftPM diagnostics directory and CoreSimulator. Syntax parse passed. Core suite after stage 2 passed 442/442.
