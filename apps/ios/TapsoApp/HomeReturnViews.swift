@@ -220,9 +220,18 @@ struct HomeLastBusCard: View {
                 } else if let passed {
                     if let to = passed.departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
                     line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table, departure: passed.departure.date, now: now)))
-                } else {
+                } else if !rows.contains(where: { $0.published != nil }) {
                     line(RideText.string("home.lastBus.unknown"))
                 }
+                ForEach(rows) { row in
+                    if let trip = row.published {
+                        let time = TimetableCard.clock(trip.table)
+                        let end = TimetableCard.suffix(trip.to, nil, trip.table)
+                        line(String(format: RideText.string("home.lastBus.published"), row.routeNo, time + end))
+                        line(String(format: RideText.string("home.lastBus.origin"), trip.at))
+                    }
+                }
+                if rows.contains(where: { $0.published != nil }) { line(RideText.string("home.lastBus.noDay")) }
                 if let asOf = rows.compactMap(\.asOf).first {
                     Text(String(format: RideText.string("home.lastBus.asOf"), asOf))
                         .font(.tapso(.caption))

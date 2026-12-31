@@ -698,3 +698,5 @@
 "live.lock.prepare" = "Get ready";
 "route.timetable.to" = "to %@";
 "route.timetable.through" = "Last departure to %1$@ at %2$@";
+"home.lastBus.published" = "%1$@ · Listed last bus %2$@ · Check service days";
+"home.lastBus.noDay" = "No service days are listed. Alerts and countdowns are unavailable for these times.";

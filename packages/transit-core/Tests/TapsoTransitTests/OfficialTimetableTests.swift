@@ -26,6 +26,17 @@ final class OfficialTimetableTests: XCTestCase {
 
     private func view(_ name: String) throws -> TransitAPITimetable { try record(name).item }
 
+    func testUnstatedAirportShowsNoAlarmButKeepsTheReachableTime() throws {
+        let night = try XCTUnwrap(record("audit-121").night)
+        let now = try XCTUnwrap(NightGuardInstant.parse(night.evaluatedAt))
+        let version = try XCTUnwrap(night.entries.first?.last?.catalogVersion)
+        let row = HomeReturn.lastBus(routeNo: "121", paths: [.init(routeID:"JEB405412102", board:0, home:11)], version: version, view:night, now:now)
+        XCTAssertEqual(row.advice, .tableOnly)
+        XCTAssertEqual(row.published?.table, "19:15")
+        XCTAssertNil(HomeReturn.warningDate(for: row, now: now))
+        XCTAssertNil(HomeReturn.lastChance([row]))
+    }
+
     func testHomeCoverageAndAlarm() throws {
         for (name, route, end, expected) in [("audit-360","JEB405136001",39,"21:47"), ("audit-360","JEB405136001",24,"22:02"),
                 ("holiday-360","JEB405136001",39,"21:52"), ("audit-320","JEB405132002",65,"20:23"), ("holiday-320","JEB405132002",65,"20:15")] {

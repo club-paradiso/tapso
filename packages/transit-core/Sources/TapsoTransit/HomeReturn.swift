@@ -67,6 +67,7 @@ public struct HomeLastBus: Hashable, Sendable, Identifiable {
     public let directionAmbiguous: Bool
     /// The official files' download date, for the "기준일" line.
     public let asOf: String?
+    public var published: Departure? = nil
 
     public init(routeNo: String, advice: Advice, directionAmbiguous: Bool, asOf: String?) {
         self.routeNo = routeNo
@@ -101,6 +102,7 @@ public enum HomeReturn {
         guard let view, let version, view.routeNo == routeNo, view.label == "OFFICIAL_DATED",
               ["fresh","aging"].contains(view.freshness), view.isCurrent(at: now) else { return result(.unknown) }
         var departures: [Departure] = []
+        var published: [Departure] = []
         for entry in view.entries {
             guard !entry.claimsOperating, let last = entry.last, last.catalogVersion == version,
                   let spans = last.spans, let midnight = NightGuardInstant.parse(entry.serviceDate + "T00:00:00+09:00"),
@@ -116,8 +118,17 @@ public enum HomeReturn {
                 if entry.evidence == "OFFICIAL_DATED",
                    ["scheduled_departures_remain","before_first_departure","last_scheduled_departed"].contains(entry.status) {
                     departures.append(departure)
+                } else if entry.status == "unknown", entry.evidence == "UNKNOWN",
+                          entry.serviceDate == view.localDate, entry.reasons.contains("day_type_unstated"),
+                          !entry.reasons.contains("not_in_effect"), !entry.reasons.contains("timetable_stale") {
+                    published.append(departure)
                 }
             }
+        }
+        if departures.isEmpty, let last = published.max(by: { $0.date < $1.date }) {
+            var row = result(.tableOnly)
+            row.published = last
+            return row
         }
         let overnight = departures.filter { $0.date > now && TimetableClock.display($0.table).nextDay }
         guard let last = (overnight.isEmpty ? departures : overnight).max(by: { $0.date < $1.date }) else { return result(.unknown) }

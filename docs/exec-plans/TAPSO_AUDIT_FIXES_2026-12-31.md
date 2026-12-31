@@ -31,3 +31,7 @@ Real catalog count: 52 destination numbers when the separately named entrance is
 ## 6 · Refresh
 
 Inspected fetcher and run 52183955100. TLS chain missing on all three attempts before Python started, network cause unproven. Run 52182490796 hit createPullRequest permission. Read-only comparison with snapshot 44e73af5 matched catalog 441fb981f1ebb4fc including 988 variants, 4,338 stops and 3 unavailable. Added bash scripts/refresh/jeju-local.sh. Initial missing command test now passes TLS and rate assertions. Attempted full import, sandbox DNS error on first GET after retries. --reparse passed parser tests, 42 API tests and enforced gates without updating the download date. No fresh source commit, settings or schedule. Next step is a networked rerun and review before February 19.
+
+## 7 · 운행 요일이 적히지 않은 시간표
+
+참고 시각을 표시하려면 최신 자료와 승하차 구간이 모두 필요하다. 요일 외의 보류 사유나 상충하는 표에는 시각을 주지 않는다. 추가 근거를 확인하지 못해 207개 번호를 목록으로 만들고 문의 초안만 작성했다. 먼저 121번 실패를 재현한 뒤 공통 시험 444개를 통과했다.

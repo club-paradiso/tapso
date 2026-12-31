@@ -37,6 +37,8 @@ export const SHARED_KEYS = [
   "boarding.",
   "end.",
   "common.",
+  "home.lastBus.",
+  "home.place.",
   "home.question",
   "home.recentDestinations",
   "home.rideAgain",

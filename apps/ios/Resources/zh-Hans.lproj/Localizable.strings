@@ -699,3 +699,5 @@
 "live.lock.prepare" = "请准备下车";
 "route.timetable.to" = "到%@";
 "route.timetable.through" = "到%1$@的末班车%2$@发车";
+"home.lastBus.published" = "%1$@路 · 时刻表末班车 %2$@ · 请确认运行日期";
+"home.lastBus.noDay" = "未注明运行日期，无法开启该班次的提醒和倒计时。";

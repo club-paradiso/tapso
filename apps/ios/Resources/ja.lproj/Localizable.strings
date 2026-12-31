@@ -699,3 +699,5 @@
 "live.lock.prepare" = "降りる準備を";
 "route.timetable.to" = "%@まで";
 "route.timetable.through" = "%1$@までの最終便は%2$@発";
+"home.lastBus.published" = "%1$@番 · 時刻表の最終便 %2$@ · 運行曜日要確認";
+"home.lastBus.noDay" = "運行曜日の記載がないため、通知とカウントダウンは使えません。";
