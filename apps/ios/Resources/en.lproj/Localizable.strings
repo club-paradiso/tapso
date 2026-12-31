@@ -19,15 +19,11 @@
 "home.privacy" = "TAPSO follows the bus without your location. If you allow location, it stays on your iPhone.";
 "home.intro.title" = "Just tell us where you get off";
 "home.intro.body" = "Once your bus is confirmed, 돌이 watches the stops until you get off.";
-"home.intro.step1" = "Your stop";
-"home.intro.step2" = "Confirm the bus";
-"home.intro.step3" = "Phone away";
 "home.otherWays" = "Other ways to start";
 "favorite.add" = "Add to favorites";
 "favorite.remove" = "Remove from favorites";
 "favorite.from" = "From %@";
 "search.title" = "Get off at";
-"search.clear" = "Clear";
 "search.recent" = "Recent";
 "search.allStops" = "Sample stops";
 "search.results" = "Stops";
@@ -45,7 +41,6 @@
 "boarding.stopsToDestination" = "%ld stops to your stop";
 "boarding.stopsToDestination.one" = "%ld stop to your stop";
 "mapImport.title" = "Import from a map app";
-"mapImport.question" = "Bring in a route from your map app";
 "mapImport.found" = "Found among the sample stops";
 "mapImport.none.title" = "No place found";
 "mapImport.none.body" = "What you pasted has no place name or location. Open the place in your map app and share it again, or search directly.";
@@ -233,7 +228,6 @@
 "live.loading" = "Loading";
 "live.entry.title" = "Ride by bus number";
 "live.entry.body" = "Confirm your bus with live Jeju bus data";
-"live.route.title" = "Bus number";
 "live.route.question" = "Which bus are you taking?";
 "live.route.placeholder" = "e.g. 202";
 "live.route.search" = "Find route";
@@ -245,7 +239,6 @@
 "live.savedChanged.title" = "This route has changed";
 "live.savedChanged.body" = "The stops no longer match your saved journey. Choose the direction and stops again.";
 "live.stops.title" = "Stops";
-"live.stops.boarding" = "Where are you getting on?";
 "live.stops.destination" = "Where are you getting off?";
 "live.stops.destinationPending" = "Choose where to get off";
 "live.stops.changeBoarding" = "Change";
@@ -570,7 +563,6 @@
 "search.place.noStops" = "No bus stops within 2 km. Try riding by bus number.";
 "search.place.far" = "No stop within walking distance (800 m), so we looked a little farther.";
 "search.place.source" = "Places are looked up with Apple Maps. Distances are straight-line estimates.";
-"search.place.a11y.open" = "Shows the stops nearby";
 "search.place.source.kakao" = "Places are looked up with Kakao Map data. Distances are straight-line estimates.";
 "search.place.demoNote" = "Sample places. The names echo Jeju places, but the positions are made up.";
 "boardFirst.arrival.notChecked" = "Not checked";

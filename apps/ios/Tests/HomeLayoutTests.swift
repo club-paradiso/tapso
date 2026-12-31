@@ -7,6 +7,13 @@ import XCTest
 /// Home is destination-first for every rider; a repeat ride stays one tap
 /// (`LIVE_RIDE_RELIABILITY_HOME_V3.md` §10).
 final class HomeLayoutTests: XCTestCase {
+    func testLargeStopNameKeepsShortWordsTogether() {
+        let name = "제주 시청"
+        let rendered = StopRow.wrappedName(name)
+        XCTAssertEqual(rendered, "제\u{2060}주 시\u{2060}청")
+        XCTAssertEqual(rendered.replacingOccurrences(of: "\u{2060}", with: ""), name)
+    }
+
     private func journey(_ route: String, _ destination: String) -> SavedJourney {
         SavedJourney(
             routeID: RouteID(rawValue: "SYN-\(route)"),

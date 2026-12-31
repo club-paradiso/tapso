@@ -8,7 +8,7 @@ import Foundation
 //   - The only last-bus time for Jeju is the official timetable's last
 //     departure from the route's STARTING stop, per route number and direction
 //     (`GET /v1/night-guard`). No table gives a time at the rider's stop, and
-//     none can be joined to a catalog variant except by its terminus name.
+//     only a versioned, ordered stop span can prove that a departure fits.
 // So this file never says when a bus reaches a stop. It says when the table's
 // last trip leaves its origin, which table that is, and whether the table
 // claims today at all. A warning is scheduled only from a table that does.
@@ -120,7 +120,7 @@ public enum HomeReturn {
                     departures.append(departure)
                 } else if entry.status == "unknown", entry.evidence == "UNKNOWN",
                           entry.serviceDate == view.localDate, entry.reasons.contains("day_type_unstated"),
-                          !entry.reasons.contains("not_in_effect"), !entry.reasons.contains("timetable_stale") {
+                          entry.reasons.allSatisfy({ ["measured_from_trip_start", "day_type_unstated"].contains($0) }) {
                     published.append(departure)
                 }
             }

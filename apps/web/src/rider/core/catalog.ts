@@ -134,6 +134,11 @@ export function placeName(providerName: string): string {
   return name === "" ? providerName : name;
 }
 
+/** Only for display. Keep the original pole and sequence in each trip. */
+export function stopLabel(raw: string): string {
+  return raw.replace(/\s*\[([동서남북])\]$/u, " · $1쪽");
+}
+
 /** "101" before "102" before "102-1" before "1100"; anything unnumbered after, by text. */
 export function compareRouteNumbers(left: string, right: string): number {
   const parse = (text: string): [number, number] | null => {

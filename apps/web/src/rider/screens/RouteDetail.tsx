@@ -1,3 +1,4 @@
+import { stopLabel } from "../core/catalog.ts";
 import { useMemo } from "react";
 import { useApp, useCatalog } from "../app/context.tsx";
 import { routeVariants, variantEnds } from "../core/catalog.ts";
@@ -22,7 +23,7 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
   const groups = new Map<string, typeof variants>();
   for (const route of variants) {
     const ends = variantEnds(catalog.catalog, route);
-    const key = ends.origin + " → " + ends.terminus;
+    const key = stopLabel(ends.origin) + " → " + stopLabel(ends.terminus);
     groups.set(key, [...(groups.get(key) ?? []), route]);
   }
   return (
@@ -57,10 +58,10 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
             >
               <span className="ring" aria-hidden="true" />
               <span className="row-main">
-                <span className="row-title">{t("web.options.direction", ends.terminus)}</span>
+                <span className="row-title">{t("web.options.direction", stopLabel(ends.terminus))}</span>
                 <span className="row-sub">
-                  {t("web.options.from", ends.origin)} · {t("web.route.stops", route.stops.length)}
-                  {via != null && variants.length >= 6 ? " · " + t("web.options.via", catalog.catalog!.stops[via]!.name) : ""}
+                  {t("web.options.from", stopLabel(ends.origin))} · {t("web.route.stops", route.stops.length)}
+                  {via != null && variants.length >= 6 ? " · " + t("web.options.via", stopLabel(catalog.catalog!.stops[via]!.name)) : ""}
                   {ordinal > 0 ? ` · ${t("web.options.twin", ordinal, twins.length)}` : ""}
                   {route.topology !== "linear" ? ` · ${t("web.route.loop")}` : ""}
                 </span>
@@ -87,12 +88,12 @@ export function RouteDetail({ routeNo, routeId }: { routeNo: string; routeId: st
         {stops.map((stop) => (
           <li key={stop.sequence}>
             <span className="rail-node" aria-hidden="true" />
-            <span className="rail-name">{stop.name}</span>
+            <span className="rail-name">{stopLabel(stop.name)}</span>
             {stop.position > 0 ? (
               <button
                 type="button"
                 className="button small quiet"
-                aria-label={`${stop.name}: ${t("live.stops.destination")}`}
+                aria-label={`${stopLabel(stop.name)}: ${t("live.stops.destination")}`}
                 onClick={() => navigate({ name: "board", routeId: selected.routeId, destination: stop.sequence, boarding: null })}
               >
                 {t("web.boarding.destination")}

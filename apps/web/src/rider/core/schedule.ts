@@ -8,6 +8,8 @@
 export interface Run { time: string; from: string; to: string; start: number; end: number }
 export interface Destination { to?: string; through?: Run }
 export interface ScheduledTime extends Destination {
+  catalogVersion?: string;
+  spans?: { routeId: string; board: number; alight: number; time: string; from: string; to: string }[];
   reach?: { points: string[]; terminal: number; runs: Run[] };
   table: string;
   clock: string;

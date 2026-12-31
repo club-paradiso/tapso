@@ -1,3 +1,4 @@
+import { stopLabel } from "../core/catalog.ts";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useCatalog } from "../app/context.tsx";
 import { searchRouteNumbers, variantEnds, type DestinationPlace } from "../core/catalog.ts";
@@ -103,7 +104,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
                       {airportStarts.map(r => (
                         <button key={r.routeId} type="button" className="row" onClick={() => navigate({name:"route", routeNo:r.routeNo, routeId:r.routeId})}>
                           <RouteBadge number={r.routeNo} />
-                          <span className="row-main">{catalog.catalog!.stops[r.stops[0]!]!.name} → {variantEnds(catalog.catalog!,r).terminus}</span>
+                          <span className="row-main">{stopLabel(catalog.catalog!.stops[r.stops[0]!]!.name)} → {stopLabel(variantEnds(catalog.catalog!,r).terminus)}</span>
                         </button>
                       ))}
                     </details>
@@ -146,7 +147,7 @@ export function Search({ initialQuery, mode }: { initialQuery: string; mode: "pl
                       <button type="button" className="row" onClick={() => navigate({ name: "route", routeNo: match.routeNo, routeId: null })}>
                         <RouteBadge number={match.routeNo} />
                         <span className="row-main">
-                          <span className="row-title">{ends.origin} ↔ {ends.terminus}</span>
+                          <span className="row-title">{stopLabel(ends.origin)} ↔ {stopLabel(ends.terminus)}</span>
                           <span className="row-sub">{t("web.route.variants")} {match.variants.length}</span>
                         </span>
                         <span className="row-trail"><Chevron /></span>

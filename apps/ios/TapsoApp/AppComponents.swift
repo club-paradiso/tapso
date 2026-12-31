@@ -218,6 +218,18 @@ struct RideAgainRow: View {
 
 /// A tappable stop name in a list. Figma: `StopRow / V2`.
 struct StopRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    // Keep short Korean words intact where possible. Longer names must still
+    // be breakable on small screens. VoiceOver always receives the raw name.
+    nonisolated static func wrappedName(_ name: String) -> String {
+        name.components(separatedBy: " ").map { word in
+            guard word.count <= 5, word.unicodeScalars.allSatisfy({ (0xAC00...0xD7A3).contains($0.value) })
+            else { return word }
+            return word.map { String($0) }.joined(separator: "\u{2060}")
+        }.joined(separator: " ")
+    }
+
     let name: String
     var detail: String?
     var systemImage = "mappin.circle.fill"
@@ -232,7 +244,9 @@ struct StopRow: View {
                     .foregroundStyle(tint)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name)
+                    Text(verbatim: typeSize.isAccessibilitySize ? Self.wrappedName(name) : name)
+                        .accessibilityLabel(Text(verbatim: name))
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.tapso(.body, .medium))
                         .foregroundStyle(TapsoColor.textPrimary)
                     if let detail {

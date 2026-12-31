@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { homeLastBus, type HomePath } from "../core/home.ts";
 import { useApp } from "../app/context.tsx";
 import { TransitFailure } from "../core/api.ts";
 import {
@@ -138,8 +139,8 @@ function FullTimetable({ view }: { view: RouteTimetableWire }) {
  * by the server for this instant. Schedule only; it never says a bus is
  * running, and a departure is measured where the table measures it.
  */
-export function NightGuardCard({ routeNo }: { routeNo: string }) {
-  const { t, api } = useApp();
+function useNight(routeNo: string) {
+  const { api } = useApp();
   const [state, setState] = useState<Load<NightGuardWire>>({ status: "loading" });
   const [now, setNow] = useState(() => Date.now());
 
@@ -149,6 +150,7 @@ export function NightGuardCard({ routeNo }: { routeNo: string }) {
     const read = () => {
       api.nightGuard(routeNo, controller.signal)
         .then((response) => {
+          if (controller.signal.aborted) return;
           const view = response.item as unknown as NightGuardWire;
           const readAt = new Date();
           setState({ status: "ready", value: view, at: readAt.getTime() });
@@ -169,7 +171,35 @@ export function NightGuardCard({ routeNo }: { routeNo: string }) {
     };
   }, [api, routeNo]);
 
-  const view = state.status === "ready" ? state.value : null;
+  const view = state.status === "ready" && state.value.routeNo === routeNo ? state.value : null;
+  return { view, state, now };
+}
+
+export function HomeCard({ routeNo, version, path }: { routeNo: string; version: string; path: HomePath }) {
+  const { t } = useApp();
+  const { view, state, now } = useNight(routeNo);
+  const reading = view && homeLastBus(routeNo, [path], version, view, new Date(now));
+  const date = reading && new Date(reading.date + 9 * 3600_000).toISOString().slice(0,10);
+  const clock = reading && tableClock(reading.time).text;
+  const time = date && view && date > view.localDate ? t("route.timetable.nextDay", clock!) : clock ?? "";
+  return (
+    <section className="panel" data-home="card" aria-live="polite">
+      <h2>{t("home.lastBus.title")}</h2>
+      {reading && view ? <>
+        <strong>{reading.kind === "passed" ? t("web.home.passed", time)
+          : t(reading.kind === "published" ? "home.lastBus.published" : "home.lastBus.scheduled", routeNo, time)}</strong>
+        <p>{reading.from} → {reading.to}</p>
+        <p className="fine">{t("home.lastBus.origin", reading.from)}</p>
+        <p className="fine">{t("home.lastBus.asOf", view.asOf)}</p>
+      </> : <p>{t(state.status === "loading" ? "home.lastBus.loading" : "home.lastBus.unknown")}</p>}
+      <p className="fine">{t("web.home.note")}</p>
+    </section>
+  );
+}
+
+export function NightGuardCard({ routeNo }: { routeNo: string }) {
+  const { t } = useApp();
+  const { view, state, now } = useNight(routeNo);
   const lines = view && nightGuardIsCurrent(view, new Date(now)) ? nightGuardLines(view) : [];
 
   return (

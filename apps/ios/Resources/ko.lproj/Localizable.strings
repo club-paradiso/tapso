@@ -19,15 +19,11 @@
 "home.privacy" = "버스를 따라가는 데는 위치가 필요 없어요. 위치를 허용해도 iPhone 안에서만 써요.";
 "home.intro.title" = "내릴 곳만 알려 주세요";
 "home.intro.body" = "버스를 확인하고 나면 내릴 때까지 돌이가 대신 볼게요.";
-"home.intro.step1" = "내릴 정류장";
-"home.intro.step2" = "탈 버스 확인";
-"home.intro.step3" = "폰은 주머니에";
 "home.otherWays" = "다른 방법으로 시작";
 "favorite.add" = "즐겨찾기에 추가";
 "favorite.remove" = "즐겨찾기에서 빼기";
 "favorite.from" = "%@에서 타요";
 "search.title" = "내릴 곳";
-"search.clear" = "지우기";
 "search.recent" = "최근";
 "search.allStops" = "샘플 정류장";
 "search.results" = "정류장";
@@ -45,7 +41,6 @@
 "boarding.stopsToDestination" = "내릴 곳까지 %ld정거장";
 "boarding.stopsToDestination.one" = "내릴 곳까지 %ld정거장";
 "mapImport.title" = "지도 앱에서 가져오기";
-"mapImport.question" = "지도 앱에서 본 경로를 가져와요";
 "mapImport.found" = "샘플 정류장 중에서 찾았어요";
 "mapImport.none.title" = "장소를 찾지 못했어요";
 "mapImport.none.body" = "붙여넣은 내용에 장소 이름이나 위치가 없어요. 지도 앱에서 장소를 연 다음 다시 공유하거나, 직접 검색해 주세요.";
@@ -233,7 +228,6 @@
 "live.loading" = "불러오는 중";
 "live.entry.title" = "버스 번호로 타기";
 "live.entry.body" = "제주 버스 실시간 정보로 내 버스를 확인해요";
-"live.route.title" = "버스 번호";
 "live.route.question" = "몇 번 버스 타요?";
 "live.route.placeholder" = "예: 202";
 "live.route.search" = "노선 찾기";
@@ -245,7 +239,6 @@
 "live.savedChanged.title" = "노선이 바뀌었어요";
 "live.savedChanged.body" = "저장한 여정과 지금 정류장 순서가 달라요. 방향과 정류장을 다시 골라 주세요.";
 "live.stops.title" = "정류장";
-"live.stops.boarding" = "어디서 타요?";
 "live.stops.destination" = "어디서 내려요?";
 "live.stops.destinationPending" = "내릴 곳을 골라 주세요";
 "live.stops.changeBoarding" = "다시 고르기";
@@ -570,7 +563,6 @@
 "search.place.noStops" = "2km 안에 버스 정류장이 없어요. 버스 번호로 타 보세요.";
 "search.place.far" = "걸어갈 만한 거리(800m) 안에는 정류장이 없어 조금 멀리까지 찾았어요.";
 "search.place.source" = "장소 검색은 Apple 지도로 해요. 거리는 직선거리로 어림한 값이에요.";
-"search.place.a11y.open" = "근처 정류장을 펼쳐요";
 "search.place.source.kakao" = "장소 검색은 카카오맵 정보로 해요. 거리는 직선거리로 어림한 값이에요.";
 "search.place.demoNote" = "샘플 장소예요. 이름은 제주 장소를 닮았지만 위치는 예시로 만든 거예요.";
 "boardFirst.arrival.notChecked" = "확인 전";
