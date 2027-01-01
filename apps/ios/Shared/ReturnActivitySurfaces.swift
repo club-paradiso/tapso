@@ -32,8 +32,8 @@ enum ReturnText {
 
     static func detail(_ attributes: TapsoReturnAttributes, isLate: Bool) -> String {
         isLate
-            ? String(format: RideText.string("returnTrip.activity.late.body", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language))
-            : String(format: RideText.string("returnTrip.last", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language))
+            ? String(format: RideText.string("returnTrip.activity.late.body", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language, departure: attributes.departureDate))
+            : String(format: RideText.string("returnTrip.last", language: attributes.language), RideText.clock(attributes.lastDeparture, language: attributes.language, departure: attributes.departureDate))
     }
 
     static func accessibility(_ attributes: TapsoReturnAttributes, isLate: Bool) -> String {

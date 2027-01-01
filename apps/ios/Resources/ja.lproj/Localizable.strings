@@ -20,15 +20,11 @@
 "home.privacy" = "TAPSOはあなたの位置情報なしでバスを追跡します。位置情報を許可しても、iPhone内でのみ使います。";
 "home.intro.title" = "降りる場所だけ教えてください";
 "home.intro.body" = "バスを確認したら、降りるまで돌이が停留所を見守ります。";
-"home.intro.step1" = "降りる停留所";
-"home.intro.step2" = "バスを確認";
-"home.intro.step3" = "スマホはしまってOK";
 "home.otherWays" = "ほかの始め方";
 "favorite.add" = "お気に入りに追加";
 "favorite.remove" = "お気に入りから削除";
 "favorite.from" = "%@から乗車";
 "search.title" = "降りる停留所";
-"search.clear" = "クリア";
 "search.recent" = "最近";
 "search.allStops" = "サンプル停留所";
 "search.results" = "停留所";
@@ -46,7 +42,6 @@
 "boarding.stopsToDestination" = "降りる停留所まで%ld停留所";
 "boarding.stopsToDestination.one" = "降りる停留所まで%ld停留所";
 "mapImport.title" = "地図アプリから取り込む";
-"mapImport.question" = "地図アプリのルートを取り込みます";
 "mapImport.found" = "サンプル停留所の中で見つかりました";
 "mapImport.none.title" = "場所が見つかりません";
 "mapImport.none.body" = "貼り付けた内容に場所の名前や位置がありません。地図アプリで場所を開いてもう一度共有するか、直接検索してください。";
@@ -234,7 +229,6 @@
 "live.loading" = "読み込み中";
 "live.entry.title" = "バスの番号で乗る";
 "live.entry.body" = "済州バスのリアルタイム情報でバスを確認します";
-"live.route.title" = "バスの番号";
 "live.route.question" = "何番のバスに乗りますか？";
 "live.route.placeholder" = "例：202";
 "live.route.search" = "路線を探す";
@@ -246,7 +240,6 @@
 "live.savedChanged.title" = "この路線は変更されました";
 "live.savedChanged.body" = "停留所が保存した乗車と一致しなくなりました。方向と停留所を選び直してください。";
 "live.stops.title" = "停留所";
-"live.stops.boarding" = "どこで乗りますか？";
 "live.stops.destination" = "どこで降りますか？";
 "live.stops.destinationPending" = "降りる停留所を選んでください";
 "live.stops.changeBoarding" = "変更";
@@ -571,7 +564,6 @@
 "search.place.noStops" = "2km以内にバス停留所がありません。バスの番号で乗ってみてください。";
 "search.place.far" = "徒歩圏内（800m）に停留所がないため、少し遠くまで探しました。";
 "search.place.source" = "場所はApple マップで検索しています。距離は直線での目安です。";
-"search.place.a11y.open" = "近くの停留所を表示します";
 "search.place.source.kakao" = "場所はKakao Mapのデータで検索しています。距離は直線での目安です。";
 "search.place.demoNote" = "サンプルの場所です。名前は済州の場所に似せていますが、位置は架空です。";
 "boardFirst.arrival.notChecked" = "未確認";
@@ -697,3 +689,8 @@
 "live.lock.estimate" = "推定位置";
 "live.lock.bell" = "降車ボタンを押す";
 "live.lock.prepare" = "降りる準備を";
+"route.timetable.to" = "%@まで";
+"route.timetable.through" = "%1$@までの最終便は%3$@を%2$@に出発";
+"home.lastBus.published" = "%1$@番 · 時刻表の最終便 %2$@ · 運行曜日要確認";
+"home.lastBus.noDay" = "運行曜日の記載がないため、通知とカウントダウンは使えません。";
+"route.timetable.extra" = "深夜増便 · %1$@ %2$@発";

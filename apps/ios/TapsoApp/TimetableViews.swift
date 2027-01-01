@@ -69,7 +69,10 @@ struct TimetableCard: View {
                 .font(.tapso(.footnote))
                 .foregroundStyle(TapsoColor.textSecondary)
         }
-        ForEach(Array(summary.lines.enumerated()), id: \.offset) { _, line in
+        ForEach(Array((summary.lines + summary.additionalUndated).enumerated()), id: \.offset) { index, line in
+            if index == summary.lines.count {
+                Text("route.timetable.undated").font(.tapso(.subheadline, .semibold))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: TapsoSpace.xs) {
                     Text(verbatim: line.direction)
@@ -96,6 +99,10 @@ struct TimetableCard: View {
             }
             .accessibilityElement(children: .combine)
         }
+        ForEach(summary.withheld, id: \.self) { direction in
+            Text(verbatim: direction + " · " + RideText.string("route.timetable.withheld"))
+                .font(.tapso(.footnote))
+        }
         Text(String(format: RideText.string(summary.isStale ? "route.timetable.stale" : "route.timetable.asOf"), summary.asOf))
             .font(.tapso(.caption))
             // Slate text read 2.7:1 on the card; the stale wording carries the warning.
@@ -120,9 +127,23 @@ struct TimetableCard: View {
     }
 
     static func firstLast(_ line: TimetableSummary.Line) -> String {
-        let first = line.first.map { clock($0.time) + " " + String(format: RideText.string("route.timetable.from"), $0.from) } ?? "—"
-        let last = line.last.map { clock($0.time) + " " + String(format: RideText.string("route.timetable.from"), $0.from) } ?? "—"
-        return String(format: RideText.string("route.timetable.firstLast"), first, last)
+        func end(_ trip: TransitAPITimetable.TripEnd) -> String {
+            let from = String(format: RideText.string("route.timetable.from"), trip.from)
+            return clock(trip.time) + " " + from + suffix(trip.to, trip.through, trip.time)
+        }
+        if let first = line.first, let last = line.last, first.time == last.time, line.dayLabel == "매일 (별도 운행 발표)" {
+            return String(format: RideText.string("route.timetable.extra"), clock(first.time), first.from)
+                + suffix(last.to, last.through, last.time)
+        }
+        return String(format: RideText.string("route.timetable.firstLast"), line.first.map(end) ?? "—", line.last.map(end) ?? "—")
+    }
+
+    static func suffix(_ to: String?, _ through: TransitAPITimetable.Run?, _ time: String) -> String {
+        var text = to.map { " " + String(format: RideText.string("route.timetable.to"), $0) } ?? ""
+        if let through, through.time != time {
+            text += " · " + String(format: RideText.string("route.timetable.through"), through.to, clock(through.time), through.from)
+        }
+        return text
     }
 
     static func clock(_ time: String) -> String {
@@ -308,11 +329,11 @@ struct NightGuardSection: View {
         }
         switch line.kind {
         case let .departuresRemain(time):
-            return String(format: RideText.string("nightGuard.remain"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.remain"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case let .beforeFirst(time):
-            return String(format: RideText.string("nightGuard.beforeFirst"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.beforeFirst"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case let .lastDeparted(time):
-            return String(format: RideText.string("nightGuard.lastDeparted"), line.direction, clock(time), time.at)
+            return String(format: RideText.string("nightGuard.lastDeparted"), line.direction, clock(time), time.at) + TimetableCard.suffix(time.to, time.through, time.table)
         case .uncertain:
             return String(format: RideText.string("nightGuard.uncertain"), line.direction)
         }

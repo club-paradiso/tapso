@@ -20,15 +20,11 @@
 "home.privacy" = "TAPSO 跟踪公交车，不需要您的位置。即使允许定位，位置信息也只保留在您的 iPhone 上。";
 "home.intro.title" = "只需告诉我们在哪下车";
 "home.intro.body" = "确认公交车后，돌이会帮您留意每一站，直到您下车。";
-"home.intro.step1" = "下车站";
-"home.intro.step2" = "确认公交车";
-"home.intro.step3" = "收起手机";
 "home.otherWays" = "其他开始方式";
 "favorite.add" = "添加到收藏";
 "favorite.remove" = "从收藏中移除";
 "favorite.from" = "从%@上车";
 "search.title" = "下车站";
-"search.clear" = "清除";
 "search.recent" = "最近";
 "search.allStops" = "示例车站";
 "search.results" = "车站";
@@ -46,7 +42,6 @@
 "boarding.stopsToDestination" = "距下车站%ld站";
 "boarding.stopsToDestination.one" = "距下车站%ld站";
 "mapImport.title" = "从地图 App 导入";
-"mapImport.question" = "从地图 App 导入路线";
 "mapImport.found" = "在示例车站中找到";
 "mapImport.none.title" = "未找到地点";
 "mapImport.none.body" = "粘贴的内容中没有地点名称或位置。请在地图 App 中打开该地点后重新分享，或直接搜索。";
@@ -234,7 +229,6 @@
 "live.loading" = "加载中";
 "live.entry.title" = "按公交车号码乘车";
 "live.entry.body" = "用济州公交实时数据确认您的公交车";
-"live.route.title" = "公交车号码";
 "live.route.question" = "您要乘坐几路公交车？";
 "live.route.placeholder" = "例如：202";
 "live.route.search" = "查找线路";
@@ -246,7 +240,6 @@
 "live.savedChanged.title" = "此线路已变更";
 "live.savedChanged.body" = "车站与您保存的行程不再一致。请重新选择方向和车站。";
 "live.stops.title" = "车站";
-"live.stops.boarding" = "您在哪里上车？";
 "live.stops.destination" = "您在哪里下车？";
 "live.stops.destinationPending" = "选择下车站";
 "live.stops.changeBoarding" = "更改";
@@ -571,7 +564,6 @@
 "search.place.noStops" = "2公里内没有公交车站。请尝试按公交车号码乘车。";
 "search.place.far" = "步行距离（800米）内没有车站，因此扩大了搜索范围。";
 "search.place.source" = "地点通过 Apple 地图查询。距离为直线估算。";
-"search.place.a11y.open" = "显示附近的车站";
 "search.place.source.kakao" = "地点通过 Kakao Map 数据查询。距离为直线估算。";
 "search.place.demoNote" = "示例地点。名称模仿济州的地点，但位置是虚构的。";
 "boardFirst.arrival.notChecked" = "未查询";
@@ -697,3 +689,8 @@
 "live.lock.estimate" = "估计位置";
 "live.lock.bell" = "请按下车铃";
 "live.lock.prepare" = "请准备下车";
+"route.timetable.to" = "到%@";
+"route.timetable.through" = "到%1$@的末班车于%2$@从%3$@出发";
+"home.lastBus.published" = "%1$@路 · 时刻表末班车 %2$@ · 请确认运行日期";
+"home.lastBus.noDay" = "未注明运行日期，无法开启该班次的提醒和倒计时。";
+"route.timetable.extra" = "夜间加班车 · %1$@ 从%2$@出发";

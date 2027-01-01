@@ -78,7 +78,7 @@ test("after midnight, yesterday's table still answers for its 24:xx trips, on it
   const entry = only(view.entries);
   assert.equal(entry.serviceDate, "2026-11-13", "the Friday service day");
   assert.equal(entry.status, "scheduled_departures_remain");
-  assert.deepEqual(entry.next, { table: "24:10", clock: "00:10", date: "2026-11-14", at: "합성A", minutesFromNow: 5 });
+  assert.deepEqual(entry.next, { table: "24:10", clock: "00:10", date: "2026-11-14", at: "합성A", minutesFromNow: 5, to: "합성B" });
   assert.ok(entry.reasons.includes("previous_service_day"));
   assert.ok(entry.reasons.includes("scheduled_not_observed"), "scheduled is never observed");
   assert.equal(entry.claimsOperating, false);

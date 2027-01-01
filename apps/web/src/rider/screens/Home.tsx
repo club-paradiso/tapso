@@ -1,3 +1,6 @@
+import { stopLabel } from "../core/catalog.ts";
+import { useState } from "react";
+import { HOME_KEY } from "../core/home.ts";
 import { useApp, useCatalog, useRide } from "../app/context.tsx";
 import { planMatchesCatalog, type RememberedJourney } from "../core/rideStore.ts";
 import { IconBus, IconChevron, IconSearch, IconStar } from "../ui/Icons.tsx";
@@ -9,9 +12,11 @@ import { RouteBadge } from "../ui/parts.tsx";
  * ruled list. First visits get three plain lines of how it works.
  */
 export function Home() {
-  const { t, navigate, journeys, toggleSaved, catalog: catalogStore } = useApp();
+  const { t, navigate, journeys, store, toggleSaved, catalog: catalogStore } = useApp();
   const catalog = useCatalog();
   const ride = useRide();
+  const [home, setHome] = useState(() => store.get(HOME_KEY));
+  const available = home && catalog.index?.placeByName(home);
   const hasJourneys = journeys.saved.length + journeys.recent.length > 0;
   const valid = (entry: RememberedJourney) => catalog.status !== "ready" || planMatchesCatalog(entry.plan, catalogStore.stopsOf);
 
@@ -43,6 +48,19 @@ export function Home() {
         </a>
       </div>
 
+      <section className="panel">
+        <button type="button" className="text-button" onClick={() => available
+          ? navigate({ name: "place", place: available.name })
+          : navigate({ name: "search", query: "", mode: "place" })}>
+          {available ? t("home.place.go.title") + " · " + available.name : t("home.place.add.title")}
+        </button>
+        <p className="fine">{t("web.home.local")}</p>
+        {home && <button type="button" className="text-button" onClick={() => {
+          store.remove(HOME_KEY);
+          setHome(store.get(HOME_KEY));
+        }}>{t("home.place.remove")}</button>}
+      </section>
+
       {ride.ride && (
         <section aria-labelledby="active-ride-title">
           <h2 className="section-title" id="active-ride-title">{t("web.home.activeRide")}</h2>
@@ -56,9 +74,9 @@ export function Home() {
           >
             <RouteBadge number={ride.ride.plan.routeNo} />
             <span className="row-main">
-              <span className="row-title">{ride.ride.plan.destination.name}</span>
+              <span className="row-title">{stopLabel(ride.ride.plan.destination.name)}</span>
               <span className="row-sub">
-                {ride.view?.selectedVehicleId ? t("web.nav.ride") : t("check.title")} · {t("web.options.direction", ride.ride.plan.terminus)}
+                {ride.view?.selectedVehicleId ? t("web.nav.ride") : t("check.title")} · {t("web.options.direction", stopLabel(ride.ride.plan.terminus))}
               </span>
             </span>
             <span className="row-trail"><IconChevron size={18} /></span>
@@ -106,9 +124,9 @@ function JourneyList({ title, entries, valid, onToggle }: { title: string; entri
               >
                 <RouteBadge number={entry.plan.routeNo} />
                 <span className="row-main">
-                  <span className="row-title">{entry.plan.destination.name}</span>
+                  <span className="row-title">{stopLabel(entry.plan.destination.name)}</span>
                   <span className="row-sub">
-                    {ok ? `${entry.plan.boarding.name} → ${t("web.options.direction", entry.plan.terminus)}` : t("live.savedChanged.title")}
+                    {ok ? `${stopLabel(entry.plan.boarding.name)} → ${t("web.options.direction", stopLabel(entry.plan.terminus))}` : t("live.savedChanged.title")}
                   </span>
                 </span>
               </a>
@@ -116,7 +134,7 @@ function JourneyList({ title, entries, valid, onToggle }: { title: string; entri
                 type="button"
                 className="icon-button"
                 aria-pressed={entry.saved}
-                aria-label={`${entry.plan.routeNo} ${entry.plan.destination.name}: ${t("web.home.saved")}`}
+                aria-label={`${entry.plan.routeNo} ${stopLabel(entry.plan.destination.name)}: ${t("web.home.saved")}`}
                 onClick={() => onToggle(entry)}
               >
                 <IconStar size={20} filled={entry.saved} />

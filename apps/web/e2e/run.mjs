@@ -193,7 +193,10 @@ await check("route number search, variants, official timetable and NightGuard", 
   await page.getByRole("button", { name: /^365/ }).first().click();
   await page.waitForURL("**/app/route/365**");
   await page.getByRole("radio").first().waitFor();
-  assert((await page.getByRole("radio").count()) >= 2, "365 keeps its variants");
+  const collapsed = page.locator('[role="radiogroup"] details:not([open]) > summary');
+  while (await collapsed.count()) await collapsed.first().click();
+  assert((await page.getByRole("radio").count()) === 6, "365 keeps all six variants after expanding directions");
+  assert(!/\[[동서남북]\]/u.test(await page.locator("main").innerText()), "compass codes in the route");
   await page.getByText("공식 시간표(", { exact: false }).waitFor();
   await page.getByText("실시간 정보가 아니에요", { exact: false }).waitFor();
   await shot(page, "route-365-ko-390", { screen: "Route detail + timetable + NightGuard", viewport: "390×844", appearance: "light", language: "ko", scenario: "route 365, real official timetable bundle", fullPage: true });
@@ -511,6 +514,78 @@ await check("ride screen passes axe in light and dark", async () => {
   assert(failures.length === 0, failures.join("\n"));
 });
 
+await check("audited departures on a fixed weekday and city/campus coverage", async () => {
+  const ctx = await context();
+  // Use the real transit handler. Advance its isolated clock to the same
+  // service day as the browser on every document, including hard navigations.
+  const instant = Date.parse("2027-01-04T18:00:00+09:00");
+  await control("/__synthetic/reset");
+  await control("/__synthetic/advance", { seconds: (instant - Date.now()) / 1000, stops: 0 });
+  await ctx.addInitScript(ms => {
+    const SystemDate = Date;
+    window.Date = class extends SystemDate {
+      constructor(...args) { super(...(args.length ? args : [ms])); }
+      static now() { return ms; }
+    };
+  }, instant);
+  try {
+    const page = await open(ctx, "/app/");
+    for (const [n, times] of [
+      ["101", ["06:05","21:38","06:00","21:44","22:40"]],
+      ["102", ["05:30","21:25","22:40"]],
+      ["121", ["05:05","21:35","06:05","22:45","19:15"]],
+      ["320", ["21:40","하귀하나로","20:23"]],
+      ["360", ["22:02","제주대병원","21:47"]]
+    ]) {
+      await page.goto(APP + "/app/route/" + n);
+      const card = page.locator('section[aria-labelledby="tt-' + n + '"]');
+      await card.locator(".tt-row").first().waitFor();
+      const content = await card.innerText();
+      assert(times.every(t => content.includes(t)), n + " incomplete coverage: " + content);
+      if (n.startsWith("1")) assert(content.includes("요일 구분 없음") && content.includes("심야 추가 운행"), n + " mixed tables");
+    }
+    for (const [name, sequence, expected] of [["제주대학교",40,"21:47"], ["제주시청(아라방면)",25,"22:02"]]) {
+      await page.goto(APP + "/app/to/" + encodeURIComponent(name));
+      await page.locator('[data-home="save"]').click();
+      await page.getByRole("button", { name: "집 등록 지우기" }).waitFor();
+      const response = page.waitForResponse(res => res.url().includes("/v1/night-guard?routeNo=360"));
+      await page.goto(APP + "/app/board/JEB405136001/" + sequence + "?from=1");
+      const item = (await (await response).json()).item;
+      assert(item.localDate === "2027-01-04" && await page.evaluate(() => Date.now()) === instant, "service clock drift");
+      const home = page.locator('[data-home="card"]');
+      await home.getByText("웹에서는 막차 알림을 보내지 않아요.").waitFor();
+      await page.waitForFunction(() => !document.querySelector('[data-home="card"]').textContent.includes("막차 시간표 확인 중"));
+      const content = await home.innerText();
+      assert(content.includes(expected), name + " departure missing: " + content);
+      await home.getByText(new RegExp(expected)).waitFor();
+      await shot(page, "home-360-" + sequence, { screen: "Last departure home", viewport: "390×844", appearance: "light", language: "ko", scenario: name, fullPage: true });
+    }
+    assert(page.problems.length === 0, page.problems.join("; "));
+  } finally {
+    await control("/__synthetic/reset");
+    await ctx.close();
+  }
+});
+
+await check("home stays local and uses the selected boarding path", async () => {
+  const ctx = await context();
+  const page = await open(ctx, "/app/to/" + encodeURIComponent("제주대학교"));
+  await page.locator('[data-home="save"]').click();
+  await page.goto(APP + "/app/");
+  await page.getByRole("button", { name: /집으로 가기.*제주대학교/ }).click();
+  await page.locator('[data-home="save"]').waitFor();
+  await page.goto(APP + "/app/board/JEB405136001/40?from=1");
+  const card = page.locator('[data-home="card"]');
+  await card.getByText("집으로 가는 막차").waitFor();
+  assert(await card.locator("button").count() === 0, "no web alerts");
+  await page.goto(APP + "/app/");
+  await page.getByRole("button", { name: "집 등록 지우기" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "집 등록하기" }).waitFor();
+  assert(page.problems.length === 0, page.problems.join("; "));
+  await ctx.close();
+});
+
 await check("responsive: 320–1440 px without horizontal overflow", async () => {
   for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
     const ctx = await context({ viewport: { width, height: width < 768 ? 800 : 900 } });
@@ -518,6 +593,11 @@ await check("responsive: 320–1440 px without horizontal overflow", async () =>
       const page = await open(ctx, path);
       await page.waitForTimeout(200);
       await noOverflow(page);
+      if (width === 320 && path === "/app/route/365") {
+        await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+        await page.getByRole("radio").first().waitFor();
+        await noOverflow(page);
+      }
       if (path === "/app/" || (path === "/app/route/365" && width >= 1024)) await shot(page, `${path === "/app/" ? "home" : "route-365"}-ko-light-${width}`, { screen: path === "/app/" ? "Home" : "Route detail", viewport: `${width}`, appearance: "light", language: "ko", scenario: "layout" });
       await page.close();
     }

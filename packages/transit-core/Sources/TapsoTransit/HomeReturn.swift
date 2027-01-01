@@ -8,7 +8,7 @@ import Foundation
 //   - The only last-bus time for Jeju is the official timetable's last
 //     departure from the route's STARTING stop, per route number and direction
 //     (`GET /v1/night-guard`). No table gives a time at the rider's stop, and
-//     none can be joined to a catalog variant except by its terminus name.
+//     only a versioned, ordered stop span can prove that a departure fits.
 // So this file never says when a bus reaches a stop. It says when the table's
 // last trip leaves its origin, which table that is, and whether the table
 // claims today at all. A warning is scheduled only from a table that does.
@@ -36,8 +36,10 @@ public struct HomeLastBus: Hashable, Sendable, Identifiable {
         /// The stop the time is measured at (the trip's start, or a named timepoint).
         public let at: String
         public let date: Date
+        public let to: String?
 
-        public init(direction: String, table: String, at: String, date: Date) {
+        public init(direction: String, table: String, at: String, date: Date, to: String? = nil) {
+            self.to = to
             self.direction = direction
             self.table = table
             self.at = at
@@ -65,6 +67,7 @@ public struct HomeLastBus: Hashable, Sendable, Identifiable {
     public let directionAmbiguous: Bool
     /// The official files' download date, for the "기준일" line.
     public let asOf: String?
+    public var published: Departure? = nil
 
     public init(routeNo: String, advice: Advice, directionAmbiguous: Bool, asOf: String?) {
         self.routeNo = routeNo
@@ -80,6 +83,64 @@ public enum HomeReturn {
     public static let defaultLeadMinutes = 30
     public static let leadMinuteChoices = [15, 30, 45, 60]
 
+    public struct Path: Sendable {
+        public let routeID: String
+        public let board, home: Int
+        public init(routeID: String, board: Int, home: Int) {
+            self.routeID = routeID
+            self.board = board
+            self.home = home
+        }
+    }
+
+    /// A route number alone is insufficient. Keep the boarding and alighting
+    /// positions on the same variant, indexed against the server's catalog.
+    public static func lastBus(routeNo: String, paths: [Path], version: String?, view: TransitAPINightGuard?, now: Date) -> HomeLastBus {
+        func result(_ advice: HomeLastBus.Advice) -> HomeLastBus {
+            HomeLastBus(routeNo: routeNo, advice: advice, directionAmbiguous: false, asOf: view?.asOf)
+        }
+        guard let view, let version, !version.isEmpty, view.routeNo == routeNo, view.label == "OFFICIAL_DATED",
+              view.validUntil != nil, let today = NightGuardInstant.parse(view.localDate + "T00:00:00+09:00"),
+              today <= now, now < today.addingTimeInterval(86400),
+              ["fresh","aging"].contains(view.freshness), view.isCurrent(at: now) else { return result(.unknown) }
+        var departures: [Departure] = []
+        var published: [Departure] = []
+        for entry in view.entries {
+            guard !entry.claimsOperating, let last = entry.last, last.catalogVersion == version,
+                  let spans = last.spans, let midnight = NightGuardInstant.parse(entry.serviceDate + "T00:00:00+09:00"),
+                  !view.entries.contains(where: { $0.direction == entry.direction && $0.serviceDate == entry.serviceDate && $0.evidence == "CONFLICTED" })
+            else { continue }
+            for span in spans where paths.contains(where: {
+                $0.routeID == span.routeId && $0.board < $0.home && span.board <= $0.board && $0.home <= span.alight
+            }) {
+                let fields = span.time.split(separator: ":", omittingEmptySubsequences: false)
+                guard fields.count == 2, (1...2).contains(fields[0].count), fields[1].count == 2,
+                      fields.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { continue }
+                let parts = fields.compactMap { Int($0) }
+                guard parts.count == 2, (0..<30).contains(parts[0]), (0..<60).contains(parts[1]) else { continue }
+                guard midnight == today || (midnight == today.addingTimeInterval(-86400) && parts[0] >= 24) else { continue }
+                let date = midnight.addingTimeInterval(Double(parts[0] * 60 + parts[1]) * 60)
+                let departure = Departure(direction: entry.direction, table: span.time, at: span.from, date: date, to: span.to)
+                if entry.evidence == "OFFICIAL_DATED",
+                   ["scheduled_departures_remain","before_first_departure","last_scheduled_departed"].contains(entry.status) {
+                    departures.append(departure)
+                } else if entry.status == "unknown", entry.evidence == "UNKNOWN",
+                          entry.serviceDate == view.localDate, entry.reasons.contains("day_type_unstated"),
+                          entry.reasons.allSatisfy({ ["measured_from_trip_start", "day_type_unstated"].contains($0) }) {
+                    published.append(departure)
+                }
+            }
+        }
+        if departures.isEmpty, let last = published.max(by: { $0.date < $1.date }) {
+            var row = result(.tableOnly)
+            row.published = last
+            return row
+        }
+        let overnight = departures.filter { $0.date > now && TimetableClock.display($0.table).nextDay }
+        guard let last = (overnight.isEmpty ? departures : overnight).max(by: { $0.date < $1.date }) else { return result(.unknown) }
+        return result(last.date > now ? .scheduled(last) : .departureTimePassed(last))
+    }
+
     /// The last-bus reading for one route number toward `terminus`.
     ///
     /// Directions are told apart only by name: an entry fits when the last
@@ -87,7 +148,10 @@ public enum HomeReturn {
     /// fitting entry is used. Otherwise every answerable entry is a candidate
     /// and the earliest last departure is taken, which can only warn early.
     public static func lastBus(routeNo: String, terminus: String?, view: TransitAPINightGuard?, now: Date) -> HomeLastBus {
-        guard let view, view.label == "OFFICIAL_DATED", view.isCurrent(at: now),
+        // Only legacy payloads have no reach metadata. Once the server can
+        // describe a short turn, require the path-aware overload above.
+        guard let view, !view.entries.contains(where: { $0.last?.reach != nil || $0.last?.spans != nil }),
+              view.label == "OFFICIAL_DATED", view.isCurrent(at: now),
               let evaluatedAt = NightGuardInstant.parse(view.evaluatedAt)
         else {
             return HomeLastBus(routeNo: routeNo, advice: .unknown, directionAmbiguous: false, asOf: view?.asOf)
@@ -132,11 +196,23 @@ public enum HomeReturn {
     /// today with a departure still ahead, the latest. That is the rider's last
     /// chance on paper; missing an earlier route's last bus still leaves this one.
     public static func lastChance(_ rows: [HomeLastBus]) -> HomeLastBus? {
-        rows.compactMap { row -> (HomeLastBus, Date)? in
-            if case let .scheduled(departure) = row.advice { return (row, departure.date) }
+        let candidates = rows.compactMap { row -> (row: HomeLastBus, departure: Departure)? in
+            if case let .scheduled(departure) = row.advice { return (row, departure) }
             return nil
         }
-        .max { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.routeNo > $1.0.routeNo }?.0
+        // Order by service day before comparing last departures on that day.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        func serviceDate(_ departure: Departure) -> Date {
+            let offset = TimetableClock.display(departure.table).nextDay ? -86400.0 : 0
+            return calendar.startOfDay(for: departure.date.addingTimeInterval(offset))
+        }
+        return candidates.sorted {
+            let left = serviceDate($0.departure), right = serviceDate($1.departure)
+            if left != right { return left < right }
+            if $0.departure.date != $1.departure.date { return $0.departure.date > $1.departure.date }
+            return $0.row.routeNo < $1.row.routeNo
+        }.first?.row
     }
 
     /// When to warn: `leadMinutes` before the departure, or `nil` when that

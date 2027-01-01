@@ -706,8 +706,13 @@ enum RideText {
     }
 
     /// A published `HH:MM` as a wall clock: "24:30" reads "다음날 00:30", never a 24th hour.
-    static func clock(_ time: String, language: String? = nil) -> String {
+    static func clock(_ time: String, language: String? = nil, departure: Date? = nil, now: Date = Date()) -> String {
         let shown = TimetableClock.display(time)
+        if let departure {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+            if calendar.startOfDay(for: departure) <= calendar.startOfDay(for: now) { return shown.text }
+        }
         return shown.nextDay ? String(format: string("route.timetable.nextDay", language: language), shown.text) : shown.text
     }
 

@@ -459,7 +459,10 @@ async function dispatch(
     const routeNumber = requiredParam(url, "routeNo", TIMETABLE_ROUTE_PATTERN);
     const timepoint = optionalParam(url, "timepoint", TIMEPOINT_PATTERN);
     const at = support.now();
-    const view = nightGuardView(timetables.value, holidays.value, routeNumber, at, timepoint === undefined ? {} : { timepoint });
+    const catalog = dependencies.staticData?.catalog();
+    const view = nightGuardView(timetables.value, holidays.value, routeNumber, at, {
+      ...(catalog?.ok ? { catalog: catalog.value } : {}), ...(timepoint === undefined ? {} : { timepoint }),
+    });
     // The answer changes at `validUntil` (a published minute, midnight or 06:00):
     // a shared cache may hold it until then, and never longer than a minute.
     const seconds = view.validUntil === null ? 60 : Math.max(0, Math.min(60, Math.floor((Date.parse(view.validUntil) - at.getTime()) / 1_000)));

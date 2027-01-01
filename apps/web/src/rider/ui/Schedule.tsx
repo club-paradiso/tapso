@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { homeLastBus, type HomePath } from "../core/home.ts";
 import { useApp } from "../app/context.tsx";
 import { TransitFailure } from "../core/api.ts";
 import {
@@ -8,6 +9,7 @@ import {
   nightGuardRefreshAt,
   tableClock,
   timetableSummary,
+  type Destination,
   type NightGuardLine,
   type NightGuardWire,
   type RouteTimetableWire,
@@ -16,6 +18,12 @@ import { IconChevron, IconClock, IconMoonStars } from "./Icons.tsx";
 import { Banner, FailureBanner } from "./parts.tsx";
 
 type Load<T> = { status: "loading" } | { status: "ready"; value: T; at: number } | { status: "failed"; failure: TransitFailure };
+
+function suffix(trip: Destination, time: string, t: ReturnType<typeof useApp>["t"]) {
+  const end = trip.to ? " " + t("route.timetable.to", trip.to) : "";
+  return trip.through && trip.through.time !== time
+    ? end + " · " + t("route.timetable.through", trip.through.to, clockText(trip.through.time, t), trip.through.from) : end;
+}
 
 function clockText(table: string, t: ReturnType<typeof useApp>["t"]): string {
   const clock = tableClock(table);
@@ -44,7 +52,7 @@ export function TimetableCard({ routeNo }: { routeNo: string }) {
 
   return (
     <section className="panel" aria-labelledby={`tt-${routeNo}`}>
-      <h2 id={`tt-${routeNo}`}><IconClock size={16} />{t("route.timetable.today")}</h2>
+      <h2 id={`tt-${routeNo}`}><IconClock size={16} />{t("route.timetable.sheet.title", routeNo)}</h2>
       {state.status === "loading" && <p className="fine" role="status">{t("route.timetable.loading")}</p>}
       {state.status === "failed" && <p className="fine" role="status">{t("route.timetable.failed")}</p>}
       {state.status === "ready" && <TimetableBody view={state.value} />}
@@ -63,22 +71,27 @@ function TimetableBody({ view }: { view: RouteTimetableWire }) {
       {summary.kind === "withheld" && <p className="fine">{t("route.timetable.withheld")}</p>}
       {summary.kind === "unavailable" && <p className="fine">{t("route.timetable.unavailable")}</p>}
       {summary.kind === "otherDays" && <p className="fine">{t("route.timetable.otherDays")}</p>}
-      {summary.kind === "today" && (
-        <>
-          {holiday && <p className="fine">{t("route.timetable.holiday", holiday)}</p>}
-          {summary.rows.map((row, index) => (
+      {summary.withheld.map(d => <p className="fine" key={d}>{d} · {t("route.timetable.withheld")}</p>)}
+      {([["today", summary.rows], ["undated", summary.undated]] as const).map(([key, rows]) => rows.length > 0 && (
+        <div key={key}>
+          <h3>{t(key === "today" ? "route.timetable.today" : "route.timetable.undated")}</h3>
+          {key === "today" && holiday && <p className="fine">{t("route.timetable.holiday", holiday)}</p>}
+          {rows.map((row, index) => (
             <div className="tt-row" key={`${row.direction}-${index}`}>
               <span>{row.direction}{row.dayLabel ? <span className="muted"> · {row.dayLabel}</span> : null}</span>
               <span className="tt-times">
                 {row.first && row.last
-                  ? t("route.timetable.firstLast", clockText(row.first.time, t), clockText(row.last.time, t))
+                  ? row.first.time === row.last.time && row.dayLabel === "매일 (별도 운행 발표)"
+                    ? t("route.timetable.extra", clockText(row.first.time, t), row.first.from) + suffix(row.last, row.last.time, t)
+                    : t("route.timetable.firstLast", clockText(row.first.time, t) + " " + t("route.timetable.from", row.first.from) + suffix(row.first, row.first.time, t),
+                    clockText(row.last.time, t) + " " + t("route.timetable.from", row.last.from) + suffix(row.last, row.last.time, t))
                   : "—"}
               </span>
             </div>
           ))}
-          {summary.stale && <Banner tone="prepare">{t("route.timetable.stale", view.asOf)}</Banner>}
-        </>
-      )}
+        </div>
+      ))}
+      {summary.stale && <Banner tone="prepare">{t("route.timetable.stale", view.asOf)}</Banner>}
       <p className="fine" style={{ marginTop: 8 }}>{t("route.timetable.asOf", view.asOf)}</p>
       {view.services.some((service) => service.status === "ok" && service.inEffect) && <FullTimetable view={view} />}
     </>
@@ -128,8 +141,8 @@ function FullTimetable({ view }: { view: RouteTimetableWire }) {
  * by the server for this instant. Schedule only; it never says a bus is
  * running, and a departure is measured where the table measures it.
  */
-export function NightGuardCard({ routeNo }: { routeNo: string }) {
-  const { t, api } = useApp();
+function useNight(routeNo: string) {
+  const { api } = useApp();
   const [state, setState] = useState<Load<NightGuardWire>>({ status: "loading" });
   const [now, setNow] = useState(() => Date.now());
 
@@ -139,8 +152,10 @@ export function NightGuardCard({ routeNo }: { routeNo: string }) {
     const read = () => {
       api.nightGuard(routeNo, controller.signal)
         .then((response) => {
+          if (controller.signal.aborted) return;
           const view = response.item as unknown as NightGuardWire;
           const readAt = new Date();
+          setNow(readAt.getTime());
           setState({ status: "ready", value: view, at: readAt.getTime() });
           timer = setTimeout(read, Math.max(0, nightGuardRefreshAt(view, readAt) - Date.now()));
         })
@@ -159,7 +174,35 @@ export function NightGuardCard({ routeNo }: { routeNo: string }) {
     };
   }, [api, routeNo]);
 
-  const view = state.status === "ready" ? state.value : null;
+  const view = state.status === "ready" && state.value.routeNo === routeNo ? state.value : null;
+  return { view, state, now };
+}
+
+export function HomeCard({ routeNo, version, path }: { routeNo: string; version: string; path: HomePath }) {
+  const { t } = useApp();
+  const { view, state, now } = useNight(routeNo);
+  const reading = view && homeLastBus(routeNo, [path], version, view, new Date(now));
+  const date = reading && new Date(reading.date + 9 * 3600_000).toISOString().slice(0,10);
+  const clock = reading && tableClock(reading.time).text;
+  const time = date && view && date > view.localDate ? t("route.timetable.nextDay", clock!) : clock ?? "";
+  return (
+    <section className="panel" data-home="card" aria-live="polite">
+      <h2>{t("home.lastBus.title")}</h2>
+      {reading && view ? <>
+        <strong>{reading.kind === "passed" ? t("web.home.passed", time)
+          : t(reading.kind === "published" ? "home.lastBus.published" : "home.lastBus.scheduled", routeNo, time)}</strong>
+        <p>{reading.from} → {reading.to}</p>
+        <p className="fine">{t("home.lastBus.origin", reading.from)}</p>
+        <p className="fine">{t("home.lastBus.asOf", view.asOf)}</p>
+      </> : <p>{t(state.status === "loading" ? "home.lastBus.loading" : "home.lastBus.unknown")}</p>}
+      <p className="fine">{t("web.home.note")}</p>
+    </section>
+  );
+}
+
+export function NightGuardCard({ routeNo }: { routeNo: string }) {
+  const { t } = useApp();
+  const { view, state, now } = useNight(routeNo);
   const lines = view && nightGuardIsCurrent(view, new Date(now)) ? nightGuardLines(view) : [];
 
   return (
@@ -181,8 +224,8 @@ function nightGuardText(line: NightGuardLine, view: NightGuardWire, t: ReturnTyp
   const clock = displayClock(line.time, view.localDate);
   const text = clock.nextDay ? t("route.timetable.nextDay", clock.text) : clock.text;
   switch (line.kind) {
-    case "departuresRemain": return t("nightGuard.remain", line.direction, text, line.time.at);
-    case "beforeFirst": return t("nightGuard.beforeFirst", line.direction, text, line.time.at);
-    case "lastDeparted": return t("nightGuard.lastDeparted", line.direction, text, line.time.at);
+    case "departuresRemain": return t("nightGuard.remain", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
+    case "beforeFirst": return t("nightGuard.beforeFirst", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
+    case "lastDeparted": return t("nightGuard.lastDeparted", line.direction, text, line.time.at) + suffix(line.time, line.time.table, t);
   }
 }

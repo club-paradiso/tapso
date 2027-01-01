@@ -7,16 +7,18 @@ import TapsoTransit
 final class HomeReturnFlowTests: XCTestCase {
     private final class FakeScheduler: HomeWarningScheduling {
         var allowed = true
+        var whileScheduling: (() -> Void)?
         var scheduled: [(date: Date, title: String, body: String)] = []
         var cancelled = 0
 
         func schedule(at date: Date, title: String, body: String) async -> Bool {
             guard allowed else { return false }
+            whileScheduling?()
             scheduled.append((date, title, body))
             return true
         }
 
-        func cancel() async { cancelled += 1 }
+        func cancel() async { cancelled += 1; scheduled.removeAll() }
     }
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -107,5 +109,34 @@ final class HomeReturnFlowTests: XCTestCase {
         XCTAssertEqual(countdown.attributes.endStopName, "합성집")
         XCTAssertNil(model.homeCountdown(for: row(minutes: 12), boardingName: "합성시내", now: now), "under five minutes: the card's line is enough")
         XCTAssertNil(model.homeCountdown(for: row(minutes: 9 * 60), boardingName: "합성시내", now: now), "a Live Activity ends after eight hours")
+    }
+
+    func testHomeChangeExpiryAndRearming() async throws {
+        let store = JourneyStore(defaults: defaults())
+        let scheduler = FakeScheduler()
+        let model = TapsoAppModel(store: store, liveActivity: nil, returnReminders: nil, homeWarnings: scheduler)
+        let a = DestinationPlace(name: "집A", stopIndexes: [1], routeCount: 1)
+        let b = DestinationPlace(name: "집B", stopIndexes: [2], routeCount: 1)
+        model.saveHome(a)
+        await model.scheduleHomeWarning(row(minutes: 70), now: now)
+        model.saveHome(a)
+        let saved = try XCTUnwrap(store.loadHomeWarning())
+        XCTAssertTrue(saved.matches(row(minutes: 70), now: now))
+        XCTAssertFalse(saved.matches(row(minutes: 75), now: now))
+        let tomorrow = now.addingTimeInterval(86400)
+        XCTAssertFalse(saved.matches(row(minutes: 1510), now: tomorrow))
+        model.expireHomeWarning(now: tomorrow)
+        XCTAssertNil(store.loadHomeWarning())
+        await model.scheduleHomeWarning(row(minutes: 1510), now: tomorrow)
+        XCTAssertEqual(model.homeWarning?.fireAt, tomorrow.addingTimeInterval(2400))
+        model.saveHome(b)
+        await model.waitForHomeCleanup()
+        XCTAssertNil(store.loadHomeWarning())
+        XCTAssertTrue(scheduler.scheduled.isEmpty)
+        scheduler.whileScheduling = { [weak model] in model?.saveHome(a) }
+        await model.scheduleHomeWarning(row(minutes: 1510), now: tomorrow)
+        await model.waitForHomeCleanup()
+        XCTAssertNil(model.homeWarning)
+        XCTAssertTrue(scheduler.scheduled.isEmpty)
     }
 }

@@ -592,6 +592,13 @@ a {
   box-shadow: 0 0 0 1px var(--ink);
 }
 
+/* The boarding filter has no custom clear action and retains the native one. */
+form.search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .search .clear {
   position: absolute;
   right: var(--s-1);
@@ -1313,6 +1320,8 @@ details.group[open] > summary svg {
 
 .tt-row {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s-3);
@@ -1324,7 +1333,7 @@ details.group[open] > summary svg {
 .tt-times {
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .tt-service {
@@ -1588,4 +1597,20 @@ h1.plan-head {
 
 .list > .choice {
   border-bottom: 1px solid var(--line);
+}
+
+/* Give enlarged type room to wrap instead of clipping the timetable. */
+.plan-head, .home-links, .panel > h2 { flex-wrap: wrap; }
+.plan-head > *, .panel, .choice, .rail-name, .disclosure summary, .tt-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.text-button, .rail .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .rail li { grid-template-columns: 28px minmax(0, 1fr); }
+  .rail .button { grid-column: 2; justify-self: start; }
+  .route-badge.large { height: auto; min-height: 44px; }
 }

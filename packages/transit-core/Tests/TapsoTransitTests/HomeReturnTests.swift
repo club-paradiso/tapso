@@ -90,6 +90,15 @@ final class HomeReturnTests: XCTestCase {
         XCTAssertNil(HomeReturn.warningDate(for: row, leadMinutes: 0, now: now))
     }
 
+    func testAfterMidnightPreferPreviousServiceDay() throws {
+        func row(_ number: String, _ time: String, _ date: String) -> HomeLastBus {
+            .init(routeNo: number, advice: .scheduled(.init(direction: "합성", table: time, at: "합성", date: ISO8601DateFormatter().date(from: date)!)), directionAmbiguous: false, asOf: nil)
+        }
+        let soon = row("1", "24:30", "2027-01-04T00:30:00+09:00")
+        let late = row("2", "22:00", "2027-01-04T22:00:00+09:00")
+        XCTAssertEqual(HomeReturn.lastChance([soon,late]), soon)
+    }
+
     func testTheLastChanceIsTheLatestDepartureStillAhead() throws {
         func row(_ routeNo: String, _ status: String, _ minutes: Int) throws -> HomeLastBus {
             HomeReturn.lastBus(routeNo: routeNo, terminus: "합성집", view: try view([entry("합성시내→합성집", status: status, last: minutes)]), now: now)

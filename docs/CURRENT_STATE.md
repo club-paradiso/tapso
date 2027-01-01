@@ -16,7 +16,7 @@ TAPSO (탑서) is an iPhone app for Jeju buses. The rider chooses where to get o
 | From a map app (share sheet, paste, screenshot, place search) | `ShareExtension`, `ScreenshotImportViews`, `PlaceLookupViews` | parsed on the phone; place search through `/v1/places` and Apple MapKit (`MKLocalSearch`) |
 | Find and confirm the bus | `VehicleCheckView`; on a route number never seen with a bus it adds "이 노선은 실시간 위치가 확인되지 않았어요" | `/v1/vehicles`, journey session (`/v1/sessions`, whose answer carries `liveCoverage` from `services/api/data/jeju-live-coverage.json`) |
 | The ride | `RideView`; Lock Screen and Dynamic Island in `Shared/LiveActivitySurfaces.swift` | server session progress |
-| After the ride | `RideEndView`: walk hand-off, tonight's timetable (NightGuard), 막차 rows, full timetable | `/v1/night-guard`, `/v1/route-info`, `/v1/timetables` |
+| After the ride | `RideEndView`: walk hand-off, tonight's timetable (NightGuard) and full timetable | `/v1/night-guard`, `/v1/timetables` |
 | "돌아갈 시간" countdown | `Shared/ReturnActivitySurfaces.swift` | computed on the phone |
 | Repeat a ride | `TapsoShortcuts`, `LiveActivity/RideAgainControl.swift` | saved rides |
 
@@ -39,7 +39,7 @@ What the app deliberately does not do: automatic bus selection (the rider confir
 | Data | `services/api/data/` | catalog and official timetable versions are reported under `/health` → `staticData`. Repository evidence is recorded in [release gates](../artifacts/release-gates/jeju-v1.md) |
 | Design | `design/tokens/tokens.json`, `docs/beta/DESIGN_DIRECTION.md`; Figma file `kkx04GvqOzHje7Dw5ikO9X` | Design System V3 "basalt"; mint means observed data only (`scripts/ios/check_colour_semantics.py`) |
 
-API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/routes`, `/v1/stops`, `/v1/vehicles`, `/v1/catalog`, `/v1/places`, `/v1/route-info`, `/v1/timetables`, `/v1/night-guard`, `/v1/operating-status`, `/v1/sessions`, `/v1/session`, `/v1/session-confirm`, `/v1/session-live-activity`, `/v1/matches`, `/v1/feedback`, and `/operator/*` (token-protected).
+API routes (`services/api/src/apiRouter.ts`): `/health`, `/v1/cities`, `/v1/routes`, `/v1/stops`, `/v1/vehicles`, `/v1/arrivals`, `/v1/catalog`, `/v1/places`, `/v1/route-info`, `/v1/timetables`, `/v1/night-guard`, `/v1/operating-status`, `/v1/sessions`, `/v1/session`, `/v1/session-confirm`, `/v1/session-live-activity`, `/v1/matches`, `/v1/feedback`, and `/operator/*` (token-protected).
 
 ## 3. What is proven and what is not
 

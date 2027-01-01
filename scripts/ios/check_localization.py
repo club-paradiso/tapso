@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 IOS = ROOT / "apps/ios"
 CORE = ROOT / "packages/transit-core/Sources/TapsoTransit"
 PREFIXES = (
-    "a11y", "brand", "home", "search", "setup", "route", "boarding", "recap", "mapImport",
+    "distance", "transfer", "a11y", "brand", "home", "search", "setup", "route", "boarding", "recap", "mapImport",
     "check", "ride", "count", "trust", "favorite", "demo", "end", "handoff", "common",
     "alert", "live_activity", "shortcut", "live", "share", "returnTrip", "rescue", "control", "autoStart", "stopNudge", "boardFirst", "feedback", "nightGuard", "settings",
 )
@@ -106,6 +106,7 @@ def main() -> int:
             sys.exit(f"TransitAPIFailure.{case} names itself {name}")
         used.update({f"live.error.{name}.title", f"live.error.{name}.body"})
     # Prefixes built by concatenation in Swift, not literal keys themselves.
+    used.add("mapImport.title")  # Required by the cross-surface consistency check below.
     used -= {"trust.vehicle.", "trust.data.", "demo.scenario.", "handoff.failed.", "alert.", "mapImport.source."}
     used = {key for key in used if not key.endswith(".")}
 

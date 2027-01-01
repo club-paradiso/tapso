@@ -8,7 +8,18 @@
   "spotNameJa": "済州国際空港",
   "blurbEn": "Jeju's gateway airport, about 10 minutes by bus from downtown Jeju City.",
   "blurbZh": "济州的空中门户，乘公交约10分钟可达济州市区。",
-  "blurbJa": "済州の空の玄関口。バスで済州市内まで約10分。"
+  "blurbJa": "済州の空の玄関口。バスで済州市内まで約10分。",
+  "poleIDs": [
+   "JEB405000663",
+   "JEB405001478",
+   "JEB405001759",
+   "JEB405001896",
+   "JEB405001897",
+   "JEB405002099",
+   "JEB405002100",
+   "JEB405002101",
+   "JEB405000646"
+  ]
  },
  {
   "stopId": "JEB405000198",
@@ -19,7 +30,10 @@
   "spotNameJa": "咸徳海水浴場",
   "blurbEn": "Emerald-water beach with a shallow sandy shore, popular for swimming and sunsets.",
   "blurbZh": "以翡翠色海水和浅滩闻名的海水浴场，适合游泳和看日落。",
-  "blurbJa": "エメラルド色の海と遠浅の砂浜で人気の海水浴場。夕日も美しい。"
+  "blurbJa": "エメラルド色の海と遠浅の砂浜で人気の海水浴場。夕日も美しい。",
+  "poleIDs": [
+   "JEB405000198"
+  ]
  },
  {
   "stopId": "JEB406000816",
@@ -30,7 +44,10 @@
   "spotNameJa": "城山日出峰",
   "blurbEn": "UNESCO-listed tuff crater rising from the sea, famous for sunrise views.",
   "blurbZh": "被列入联合国教科文组织名录的凝灰岩火山口，以日出景观闻名。",
-  "blurbJa": "ユネスコ登録の凝灰岩火口丘。日の出の名所として知られる。"
+  "blurbJa": "ユネスコ登録の凝灰岩火口丘。日の出の名所として知られる。",
+  "poleIDs": [
+   "JEB406000816"
+  ]
  },
  {
   "stopId": "JEB405000812",
@@ -41,7 +58,10 @@
   "spotNameJa": "万丈窟",
   "blurbEn": "One of the world's longest lava tubes — a cool walk through volcanic history.",
   "blurbZh": "世界最长的熔岩洞穴之一，在凉爽的洞内感受火山历史。",
-  "blurbJa": "世界有数の溶岩洞窟。涼しい洞内を歩きながら火山の歴史を体感。"
+  "blurbJa": "世界有数の溶岩洞窟。涼しい洞内を歩きながら火山の歴史を体感。",
+  "poleIDs": [
+   "JEB405000812"
+  ]
  },
  {
   "stopId": "JEB405001251",
@@ -52,7 +72,10 @@
   "spotNameJa": "挟才海水浴場",
   "blurbEn": "White-sand beach with clear shallow water, facing Biyangdo Island.",
   "blurbZh": "面对飞扬岛的白沙海滩，海水清澈浅平。",
-  "blurbJa": "飛揚島を望む白砂のビーチ。透明度の高い遠浅の海。"
+  "blurbJa": "飛揚島を望む白砂のビーチ。透明度の高い遠浅の海。",
+  "poleIDs": [
+   "JEB405001251"
+  ]
  },
  {
   "stopId": "JEB406001522",
@@ -63,7 +86,10 @@
   "spotNameJa": "中文観光団地",
   "blurbEn": "Resort complex with beaches, waterfalls and museums clustered together.",
   "blurbZh": "集海滩、瀑布和博物馆于一体的度假综合区。",
-  "blurbJa": "ビーチや滝、博物館が集まるリゾートエリア。"
+  "blurbJa": "ビーチや滝、博物館が集まるリゾートエリア。",
+  "poleIDs": [
+   "JEB406001522"
+  ]
  },
  {
   "stopId": "JEB406000502",
@@ -74,7 +100,11 @@
   "spotNameJa": "天地淵瀑布",
   "blurbEn": "A lush valley waterfall in Seogwipo, lit up beautifully at night.",
   "blurbZh": "位于西归浦的幽静瀑布，夜间灯光别具韵味。",
-  "blurbJa": "西帰浦の緑豊かな渓谷の滝。夜のライトアップも美しい。"
+  "blurbJa": "西帰浦の緑豊かな渓谷の滝。夜のライトアップも美しい。",
+  "poleIDs": [
+   "JEB406000502",
+   "JEB406001840"
+  ]
  },
  {
   "stopId": "JEB406001405",
@@ -85,7 +115,10 @@
   "spotNameJa": "渉地岬",
   "blurbEn": "Dramatic coastal cape with a lighthouse and sweeping ocean views.",
   "blurbZh": "拥有灯塔的海岸岬角，可欣赏壮阔的海景。",
-  "blurbJa": "灯台が立つ海岸の岬。雄大な海の景色が広がる。"
+  "blurbJa": "灯台が立つ海岸の岬。雄大な海の景色が広がる。",
+  "poleIDs": [
+   "JEB406001405"
+  ]
  },
  {
   "stopId": "JEB406000684",
@@ -96,7 +129,10 @@
   "spotNameJa": "城山港（牛島フェリー）",
   "blurbEn": "Ferry terminal for Udo Island, with boats departing throughout the day.",
   "blurbZh": "前往牛岛的渡轮码头，全天有船班往返。",
-  "blurbJa": "牛島行きフェリーの港。日中は便が運航している。"
+  "blurbJa": "牛島行きフェリーの港。日中は便が運航している。",
+  "poleIDs": [
+   "JEB406000684"
+  ]
  },
  {
   "stopId": "JEB406001215",
@@ -107,7 +143,10 @@
   "spotNameJa": "オソルロク ティーミュージアム",
   "blurbEn": "Green-tea museum and fields where you can taste fresh Jeju matcha.",
   "blurbZh": "绿茶博物馆和茶园，可品尝新鲜的济州抹茶。",
-  "blurbJa": "緑茶ミュージアムと茶畑。新鮮な済州抹茶を味わえる。"
+  "blurbJa": "緑茶ミュージアムと茶畑。新鮮な済州抹茶を味わえる。",
+  "poleIDs": [
+   "JEB406001215"
+  ]
  },
  {
   "stopId": "JEB405001341",
@@ -118,7 +157,10 @@
   "spotNameJa": "金寧海水浴場",
   "blurbEn": "Quiet beach with windmills on the horizon and a calm swimming cove.",
   "blurbZh": "远处可见风车的安静海滩，海湾平静适合游泳。",
-  "blurbJa": "風車が見える静かなビーチ。穏やかな入り江で泳げる。"
+  "blurbJa": "風車が見える静かなビーチ。穏やかな入り江で泳げる。",
+  "poleIDs": [
+   "JEB405001341"
+  ]
  },
  {
   "stopId": "JEB405001335",
@@ -129,7 +171,10 @@
   "spotNameJa": "月汀里ビーチ",
   "blurbEn": "Trendy beach street lined with cafes, facing a turquoise sea.",
   "blurbZh": "面朝碧绿大海、咖啡馆林立的时尚海滩街。",
-  "blurbJa": "カフェが並ぶおしゃれなビーチストリート。ターコイズブルーの海。"
+  "blurbJa": "カフェが並ぶおしゃれなビーチストリート。ターコイズブルーの海。",
+  "poleIDs": [
+   "JEB405001335"
+  ]
  },
  {
   "stopId": "JEB405000153",
@@ -140,7 +185,12 @@
   "spotNameJa": "済州バスターミナル",
   "blurbEn": "The island's main bus hub — most intercity routes start here.",
   "blurbZh": "济州岛主要的公交枢纽，大多数市外线路从这里出发。",
-  "blurbJa": "島のバスターミナル。多くの都市間バスがここから出発する。"
+  "blurbJa": "島のバスターミナル。多くの都市間バスがここから出発する。",
+  "poleIDs": [
+   "JEB405000153",
+   "JEB405001893",
+   "JEB405001894"
+  ]
  },
  {
   "stopId": "JEB406000711",
@@ -151,7 +201,10 @@
   "spotNameJa": "西帰浦バスターミナル",
   "blurbEn": "Main bus hub for Seogwipo City and the south coast.",
   "blurbZh": "西归浦市及南海岸地区的主要公交枢纽。",
-  "blurbJa": "西帰浦市と南海岸エリアのバスの拠点。"
+  "blurbJa": "西帰浦市と南海岸エリアのバスの拠点。",
+  "poleIDs": [
+   "JEB406000711"
+  ]
  },
  {
   "stopId": "JEB406001109",
@@ -162,7 +215,10 @@
   "spotNameJa": "1100高地",
   "blurbEn": "A highland rest stop on the mountain road with panoramic views.",
   "blurbZh": "位于汉拿山山路上的高原休息站，可俯瞰全景。",
-  "blurbJa": "漢拏山の山道にある高原の休憩所。パノラマビューが楽しめる。"
+  "blurbJa": "漢拏山の山道にある高原の休憩所。パノラマビューが楽しめる。",
+  "poleIDs": [
+   "JEB406001109"
+  ]
  },
  {
   "stopId": "JEB405001365",
@@ -173,7 +229,10 @@
   "spotNameJa": "御里牧登山口（漢拏山）",
   "blurbEn": "Trailhead for Hallasan hikes through forest and alpine meadows.",
   "blurbZh": "汉拿山登山的起点之一，穿越森林和高山草甸。",
-  "blurbJa": "漢拏山登山の登山口。森や高山植物の中を歩くコース。"
+  "blurbJa": "漢拏山登山の登山口。森や高山植物の中を歩くコース。",
+  "poleIDs": [
+   "JEB405001365"
+  ]
  },
  {
   "stopId": "JEB405001369",
@@ -184,7 +243,10 @@
   "spotNameJa": "城板岳登山口（漢拏山）",
   "blurbEn": "The most popular Hallasan summit trailhead on the east side.",
   "blurbZh": "东侧最受欢迎的汉拿山主峰登山起点。",
-  "blurbJa": "東側で最も人気の漢拏山頂上登山口。"
+  "blurbJa": "東側で最も人気の漢拏山頂上登山口。",
+  "poleIDs": [
+   "JEB405001369"
+  ]
  },
  {
   "stopId": "JEB405000289",
@@ -195,7 +257,10 @@
   "spotNameJa": "東門伝統市場",
   "blurbEn": "Jeju City's traditional market for street food and local produce.",
   "blurbZh": "济州市的传统市场，可品尝街头小吃和购买当地特产。",
-  "blurbJa": "済州市の伝統市場。屋台グルメや地元の特産品が並ぶ。"
+  "blurbJa": "済州市の伝統市場。屋台グルメや地元の特産品が並ぶ。",
+  "poleIDs": [
+   "JEB405000289"
+  ]
  },
  {
   "stopId": "JEB406001804",
@@ -206,7 +271,10 @@
   "spotNameJa": "西帰浦毎日オルレ市場",
   "blurbEn": "Seogwipo's daily market, famous for fresh seafood and snacks.",
   "blurbZh": "西归浦的每日市场，以新鲜海鲜和小吃闻名。",
-  "blurbJa": "西帰浦の毎日開かれる市場。新鮮な海産物や軽食で有名。"
+  "blurbJa": "西帰浦の毎日開かれる市場。新鮮な海産物や軽食で有名。",
+  "poleIDs": [
+   "JEB406001804"
+  ]
  },
  {
   "stopId": "JEB406000701",
@@ -217,7 +285,11 @@
   "spotNameJa": "済州民俗村",
   "blurbEn": "Open-air museum recreating 19th-century Jeju village life.",
   "blurbZh": "再现19世纪济州村庄生活的露天博物馆。",
-  "blurbJa": "19世紀の済州の村の暮らしを再現した野外博物館。"
+  "blurbJa": "19世紀の済州の村の暮らしを再現した野外博物館。",
+  "poleIDs": [
+   "JEB406000701",
+   "JEB406001290"
+  ]
  },
  {
   "stopId": "JEB406001724",
@@ -228,7 +300,10 @@
   "spotNameJa": "ヒュエリ自然生活公園",
   "blurbEn": "Nature park with seasonal flowers, animals and folk performances.",
   "blurbZh": "拥有季节花卉、动物和民俗表演的自然公园。",
-  "blurbJa": "季節の花や動物、民俗公演が楽しめる自然公園。"
+  "blurbJa": "季節の花や動物、民俗公演が楽しめる自然公園。",
+  "poleIDs": [
+   "JEB406001724"
+  ]
  },
  {
   "stopId": "JEB405001177",
@@ -239,7 +314,10 @@
   "spotNameJa": "山君不離",
   "blurbEn": "A rare crater you can walk around, covered in silver grass.",
   "blurbZh": "可环绕步行的火山口，芒草覆盖，景色独特。",
-  "blurbJa": "歩いて一周できる火口。ススキに覆われた珍しい景観。"
+  "blurbJa": "歩いて一周できる火口。ススキに覆われた珍しい景観。",
+  "poleIDs": [
+   "JEB405001177"
+  ]
  },
  {
   "stopId": "JEB405001375",
@@ -250,7 +328,10 @@
   "spotNameJa": "済州石文化公園",
   "blurbEn": "Park celebrating Jeju's volcanic stone culture and legends.",
   "blurbZh": "展现济州火山石文化与传说的主题公园。",
-  "blurbJa": "済州の火山石文化と伝説を紹介する公園。"
+  "blurbJa": "済州の火山石文化と伝説を紹介する公園。",
+  "poleIDs": [
+   "JEB405001375"
+  ]
  },
  {
   "stopId": "JEB406001573",
@@ -261,7 +342,10 @@
   "spotNameJa": "済州航空宇宙博物館",
   "blurbEn": "Hands-on museum of aviation and space, great for families.",
   "blurbZh": "寓教于乐的航空航天博物馆，适合家庭游览。",
-  "blurbJa": "航空と宇宙を体験できる博物館。家族連れにおすすめ。"
+  "blurbJa": "航空と宇宙を体験できる博物館。家族連れにおすすめ。",
+  "poleIDs": [
+   "JEB406001573"
+  ]
  },
  {
   "stopId": "JEB405000518",
@@ -272,7 +356,10 @@
   "spotNameJa": "漢拏樹木園",
   "blurbEn": "A peaceful botanical garden of Jeju's native plants.",
   "blurbZh": "展示济州本土植物的静谧植物园。",
-  "blurbJa": "済州の自生植物を集めた静かな植物園。"
+  "blurbJa": "済州の自生植物を集めた静かな植物園。",
+  "poleIDs": [
+   "JEB405000518"
+  ]
  },
  {
   "stopId": "JEB405001253",
@@ -283,7 +370,10 @@
   "spotNameJa": "翰林公園",
   "blurbEn": "Botanical garden with lava caves and subtropical plants.",
   "blurbZh": "拥有熔岩洞穴和亚热带植物的植物园。",
-  "blurbJa": "溶岩洞窟と亜熱帯植物がある植物園。"
+  "blurbJa": "溶岩洞窟と亜熱帯植物がある植物園。",
+  "poleIDs": [
+   "JEB405001253"
+  ]
  },
  {
   "stopId": "JEB405001745",
@@ -294,7 +384,10 @@
   "spotNameJa": "金陵海水浴場",
   "blurbEn": "Calm, shallow beach next to Hallim Park, good for families.",
   "blurbZh": "翰林公园旁平静浅平的海滩，适合家庭游玩。",
-  "blurbJa": "翰林公園近くの穏やかで遠浅のビーチ。家族連れに人気。"
+  "blurbJa": "翰林公園近くの穏やかで遠浅のビーチ。家族連れに人気。",
+  "poleIDs": [
+   "JEB405001745"
+  ]
  },
  {
   "stopId": "JEB405001207",
@@ -305,7 +398,10 @@
   "spotNameJa": "郭支海水浴場",
   "blurbEn": "Small local beach with dark sand and clear water.",
   "blurbZh": "拥有深色沙滩和清澈海水的小型本地海滩。",
-  "blurbJa": "黒っぽい砂と透明な海の小さな地元のビーチ。"
+  "blurbJa": "黒っぽい砂と透明な海の小さな地元のビーチ。",
+  "poleIDs": [
+   "JEB405001207"
+  ]
  },
  {
   "stopId": "JEB406001626",
@@ -316,7 +412,10 @@
   "spotNameJa": "ソェソッカク",
   "blurbEn": "Scenic estuary where you can kayak between lava cliffs.",
   "blurbZh": "可在熔岩峭壁间划皮划艇的风景河口。",
-  "blurbJa": "溶岩の崖の間をカヤックで進める景勝地の河口。"
+  "blurbJa": "溶岩の崖の間をカヤックで進める景勝地の河口。",
+  "poleIDs": [
+   "JEB406001626"
+  ]
  },
  {
   "stopId": "JEB406000124",
@@ -327,6 +426,9 @@
   "spotNameJa": "ウェドルゲ",
   "blurbEn": "Iconic sea-stack rock, a filming site for Korean dramas.",
   "blurbZh": "标志性的海蚀柱，曾是多部韩剧的取景地。",
-  "blurbJa": "韓国ドラマのロケ地としても知られる奇岩。"
+  "blurbJa": "韓国ドラマのロケ地としても知られる奇岩。",
+  "poleIDs": [
+   "JEB406000124"
+  ]
  }
 ]

@@ -87,8 +87,18 @@ public struct TouristStopGuide: Codable, Hashable, Sendable {
     }
 }
 
-/// The curated tourist stops. One canonical pole per spot — where a spot has
-/// several poles/directions, the most-used boarding/alighting one is chosen.
+// Reviewed TAGO pole IDs. The entrance is a separate named result, never a
+// substitute for an airport platform. Origin-only poles are not drop-offs.
+public let additionalTouristPoles: [String: [String]] = [
+    "JEB405000663": ["JEB405001478", "JEB405001759", "JEB405001896", "JEB405001897", "JEB405002099", "JEB405002100", "JEB405002101", "JEB405000646"],
+    "JEB406000502": ["JEB406001840"],
+    "JEB406000701": ["JEB406001290"],
+    "JEB405000153": ["JEB405001893", "JEB405001894"],
+]
+
+extension TouristStopGuide {
+    public var poleIDs: [String] { [stopId] + (additionalTouristPoles[stopId] ?? []) }
+}
 public let allTouristStopGuides: [TouristStopGuide] = [
     TouristStopGuide(
         stopId: "JEB405000663",
@@ -425,5 +435,5 @@ public let allTouristStopGuides: [TouristStopGuide] = [
 /// The guide for a catalog stop ID, or `nil` when the stop has no curated guide
 /// (the 4,338-stop catalog is not fully translated — see the scope note above).
 public func touristGuide(forStopId stopId: String) -> TouristStopGuide? {
-    allTouristStopGuides.first { $0.stopId == stopId }
+    allTouristStopGuides.first { $0.poleIDs.contains(stopId) }
 }

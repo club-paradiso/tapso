@@ -20,6 +20,7 @@ struct DestinationSearchView: View {
                     recentNames: model.library.recentDestinationNames,
                     generatedAt: index.catalog.generatedAt,
                     refreshFailed: model.catalogUpdateFailed,
+                    onOrigin: { route in Task { await model.chooseLiveRoute(route) } },
                     onChoose: { model.chooseCatalogPlace($0) }
                 )
             } else {

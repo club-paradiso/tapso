@@ -26,12 +26,6 @@ struct RideEndView: View {
                 appleMapsAvailable: model.appleMapsTarget(for: outcome) != nil,
                 appleMapsFailed: model.appleMapsFailed,
                 onAppleMaps: { model.openAppleMaps(for: outcome) },
-                returnService: model.returnService,
-                onRetryReturn: { Task { await model.loadReturnService(for: outcome) } },
-                returnPin: { model.pinAvailability(for: $0) },
-                onPinReturn: { row in Task { await model.pinReturnReminder(row) } },
-                onUnpinReturn: { Task { await model.unpinReturnReminder() } },
-                returnReminderUnavailable: model.returnReminderUnavailable,
                 // Tonight's official schedule, read and refreshed on its own: it does not wait
                 // for the timetable download below. Hides itself when no table answers.
                 tonight: outcome.cityCode == nil ? nil : AnyView(NightGuardSection(
@@ -55,7 +49,6 @@ struct RideEndView: View {
             }
         }
         .background(TapsoColor.backgroundPrimary)
-        .task { await model.loadReturnService(for: outcome) }
     }
 }
 
@@ -228,9 +221,7 @@ struct RideEndContent: View {
     }
 }
 
-/// The blocks of the screen after a live ride, in order. TAGO's route info usually has no
-/// Jeju last bus (V4 system audit F-03), so the last-bus rows mostly read "막차 정보 없음":
-/// tonight's official schedule comes first, then those rows, then the full table as reference.
+/// A live ride has one official answer, then its full timetable.
 enum ReturnScreenSection: Hashable {
     case handoff
     case tonight
@@ -242,7 +233,7 @@ enum ReturnScreenSection: Hashable {
 enum ReturnScreenLayout {
     /// `timetableOffered`: the ride has a city code, so official tables can be read for it.
     static func sections(timetableOffered: Bool) -> [ReturnScreenSection] {
-        timetableOffered ? [.handoff, .tonight, .returnTrips, .timetable, .done] : [.handoff, .returnTrips, .done]
+        timetableOffered ? [.handoff, .tonight, .timetable, .done] : [.handoff, .returnTrips, .done]
     }
 }
 

@@ -1,3 +1,4 @@
+import { stopLabel } from "../core/catalog.ts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp, useCatalog, useRide } from "../app/context.tsx";
 import { proposals, type RideGuidance, type RideMoment } from "../core/guidance.ts";
@@ -69,8 +70,8 @@ function RideHeader({ plan }: { plan: JourneyPlan }) {
     <div className="plan-head">
       <RouteBadge number={plan.routeNo} large />
       <div>
-        <p className="kicker">{t("web.options.direction", plan.terminus)}</p>
-        <strong>{t("ride.toDestination", plan.destination.name)}</strong>
+        <p className="kicker">{t("web.options.direction", stopLabel(plan.terminus))}</p>
+        <strong>{t("ride.toDestination", stopLabel(plan.destination.name))}</strong>
       </div>
     </div>
   );
@@ -260,8 +261,8 @@ function Guidance({ onEnded }: { onEnded: (plan: JourneyPlan, passed: boolean) =
         )}
 
         <dl className="ticket">
-          <div><dt>{t("web.ride.boarding")}</dt><dd>{plan.boarding.name}</dd></div>
-          <div><dt>{t("web.ride.destination")}</dt><dd>{plan.destination.name}</dd></div>
+          <div><dt>{t("web.ride.boarding")}</dt><dd>{stopLabel(plan.boarding.name)}</dd></div>
+          <div><dt>{t("web.ride.destination")}</dt><dd>{stopLabel(plan.destination.name)}</dd></div>
           <div><dt>{t("trust.vehicle.confirmed")}</dt><dd><Plate id={view.selectedVehicleId!} /></dd></div>
         </dl>
 
@@ -293,7 +294,7 @@ function Guidance({ onEnded }: { onEnded: (plan: JourneyPlan, passed: boolean) =
                   <span className="rail-node" aria-hidden="true" />
                 )}
                 <span className="rail-name">
-                  {stop.name}
+                  {stopLabel(stop.name)}
                   {busHere && <span className="sr-only">, {t("web.ride.current")}{guidance.count === "lastKnown" ? `, ${t("count.lastKnown")}` : ""}</span>}
                 </span>
                 <span className="rail-tag">{label}</span>

@@ -15,13 +15,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { routeTimetableView, validateTimetableBundle } from "../../services/api/src/officialTimetable.ts";
-import { validateHolidayCalendar } from "../../services/api/src/serviceDay.ts";
+import { nightGuardView } from "../../services/api/src/nightGuard.ts";
+import { routeTimetableView } from "../../services/api/src/officialTimetable.ts";
+import { fileStaticTransitData } from "../../services/api/src/staticTransitData.ts";
 
 const root = path.resolve(import.meta.dirname, "..", "..");
-const read = (relative: string): unknown => JSON.parse(readFileSync(path.join(root, relative), "utf8"));
-const { bundle } = validateTimetableBundle(read("services/api/data/jeju-timetables.json"));
-const calendar = validateHolidayCalendar(read("services/api/data/kr-public-holidays.json"));
+const data = fileStaticTransitData();
+const tables = data.timetables(), holidays = data.holidays(), routes = data.catalog();
+if (!tables.ok || !holidays.ok || !routes.ok) throw Error("Missing official data");
+const bundle = tables.value, calendar = holidays.value, catalog = routes.value;
 
 // Dates follow the bundle's own download date, so a weekly re-import never
 // silently turns "today" into "unknown" (a view read for a day before the
@@ -38,7 +40,9 @@ while (new Date(`${weekday}T00:00:00Z`).getUTCDay() !== 3 || isHoliday(weekday))
 const substituteHoliday = "2026-10-05";
 const asIfBefore = { ...bundle, retrievedOn: addDays(substituteHoliday, -1) };
 
-const cases = [
+const cases: { name: string; routeNo: string; date: string; readAsOf?: string }[] = [
+  ...["101", "102", "121", "320", "360"].map(routeNo => ({ name: "audit-" + routeNo, routeNo, date: "2027-01-04" })),
+  ...["320", "360"].map(routeNo => ({ name: "holiday-" + routeNo, routeNo, date: "2027-01-01" })),
   { name: "dated-weekday", routeNo: "365", date: weekday },
   { name: "dated-substitute-holiday", routeNo: "365", date: substituteHoliday, readAsOf: asIfBefore.retrievedOn },
   { name: "undated", routeNo: "201", date: weekday },
@@ -57,6 +61,9 @@ const output = {
   views: cases.map(({ name, routeNo, date, readAsOf }) => ({
     name,
     ...(readAsOf ? { readAsOf } : {}),
+    ...(date.startsWith("2027-01-") && /^(audit|holiday)-/.test(name) ? {
+      night: nightGuardView(bundle, calendar, routeNo, new Date(date + "T18:00:00+09:00"), { catalog }),
+    } : {}),
     item: routeTimetableView(readAsOf ? asIfBefore : bundle, calendar, routeNo, date),
   })),
 };

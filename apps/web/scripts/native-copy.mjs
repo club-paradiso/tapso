@@ -37,6 +37,8 @@ export const SHARED_KEYS = [
   "boarding.",
   "end.",
   "common.",
+  "home.lastBus.",
+  "home.place.",
   "home.question",
   "home.recentDestinations",
   "home.rideAgain",
@@ -78,6 +80,8 @@ export function touristGuides() {
       if (!match) throw new Error(`TouristStopGuides.swift: ${field} missing in a guide`);
       guide[field] = match[1].replace(/\\(["\\])/g, "$1");
     }
+    const extra = source.split("\n").find(line => line.trim().startsWith('"'+guide.stopId+'": ['));
+    guide.poleIDs = extra?.match(/JEB\d+/g) ?? [guide.stopId];
     guides.push(guide);
   }
   if (guides.length < 20) throw new Error(`TouristStopGuides.swift: only ${guides.length} guides parsed`);

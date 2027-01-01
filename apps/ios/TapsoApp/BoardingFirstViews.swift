@@ -191,6 +191,9 @@ struct CatalogTripsView: View {
                         onCancelWarning: { Task { await model.cancelHomeWarning() } },
                         onCountdown: { row in Task { await model.pinHomeCountdown(row, boardingName: boardingName) } }
                     )
+                    .task(id: model.homeWarning.map { $0.fireAt <= context.date }) {
+                        model.expireHomeWarning(now: context.date)
+                    }
                 }
                 .padding(.horizontal, TapsoSpace.gutter)
                 .padding(.top, TapsoSpace.lg)

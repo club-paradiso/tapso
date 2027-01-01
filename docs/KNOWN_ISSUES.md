@@ -1,5 +1,8 @@
 # Known issues
 
+- 2026-12-31 · `FIXED_IN_CODE` on the audit branch. Undated directions are displayed separately, conflicts withheld, and home departures require matched stop spans. Home changes invalidate pending warnings. Web home is browser-local and has no alarms. Deployment and device tests are outstanding.
+- 2026-12-31 · `OPEN`. [207 numbers](validation/JEJU_UNCONFIRMED_DAYS.csv) have incomplete day evidence. [181](validation/JEJU_181_REVIEW.md) has unresolved stop identity. A fresh download is still required. Check [the execution record](exec-plans/TAPSO_AUDIT_FIXES_2026-12-31.md) before the February 19 review. Do not disable certificate checks.
+
 - `FIXED_IN_CODE`, `UNIT_VERIFIED`, `UNVERIFIED` on a device, 2026-10-20 (PR #146): while the confirmed bus had not reached the boarding stop, the ride card and Lock Screen showed the bus-to-destination count labelled "정거장" (a waiting rider on a 3-stop ride could read "7"). `RideGuidance.stopsBeforeBoarding` now drives every surface ("N정거장 전", 돌이 off the rail), and `TapsoLiveActivityPolicy` takes the ride length. Regression: `RideBoardingRegressionTests`.
 - `OPEN` 2026-10-20: PR #145 (tourist pivot) is based on main but carries `TapsoAppModel.swift`/`HomeView.swift` older than #138–#144; merging it would remove `rideLength`, `RideReadScheduler`, out-of-order rejection and stale ageing. Its additive parts are in PR #146; #145 should be closed by the owner.
 - `OPEN` 2026-10-20: zh-Hans and ja are machine-translated and not native-reviewed (`docs/beta/LOCALIZATION_AUDIT.md`).

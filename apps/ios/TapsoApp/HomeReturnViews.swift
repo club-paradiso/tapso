@@ -15,6 +15,11 @@ struct HomeWarning: Codable, Equatable {
     let table: String
     let fireAt: Date
     let leadMinutes: Int
+
+    func matches(_ row: HomeLastBus, now: Date) -> Bool {
+        guard fireAt > now, routeNo == row.routeNo, case let .scheduled(departure) = row.advice else { return false }
+        return abs(fireAt.addingTimeInterval(Double(leadMinutes) * 60).timeIntervalSince(departure.date)) < 1
+    }
 }
 
 /// Schedules the one last-bus warning. A protocol so tests never touch the system centre.
@@ -36,6 +41,7 @@ struct SystemHomeWarningScheduler: HomeWarningScheduling {
         content.title = title
         content.body = body
         content.sound = .default
+        guard date.timeIntervalSinceNow > 0 else { return false }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
         do {
             try await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
@@ -212,10 +218,20 @@ struct HomeLastBusCard: View {
                             .foregroundStyle(TapsoColor.textSecondary)
                     }
                 } else if let passed {
-                    line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table)))
-                } else {
+                    if let to = passed.departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
+                    line(String(format: RideText.string("home.lastBus.passed"), passed.row.routeNo, RideText.clock(passed.departure.table, departure: passed.departure.date, now: now)))
+                } else if !rows.contains(where: { $0.published != nil }) {
                     line(RideText.string("home.lastBus.unknown"))
                 }
+                ForEach(rows) { row in
+                    if let trip = row.published {
+                        let time = TimetableCard.clock(trip.table)
+                        let end = TimetableCard.suffix(trip.to, nil, trip.table)
+                        line(String(format: RideText.string("home.lastBus.published"), row.routeNo, time + end))
+                        line(String(format: RideText.string("home.lastBus.origin"), trip.at))
+                    }
+                }
+                if rows.contains(where: { $0.published != nil }) { line(RideText.string("home.lastBus.noDay")) }
                 if let asOf = rows.compactMap(\.asOf).first {
                     Text(String(format: RideText.string("home.lastBus.asOf"), asOf))
                         .font(.tapso(.caption))
@@ -230,15 +246,16 @@ struct HomeLastBusCard: View {
 
     @ViewBuilder
     private func scheduled(_ row: HomeLastBus, _ departure: HomeLastBus.Departure) -> some View {
-        Text(String(format: RideText.string("home.lastBus.scheduled"), row.routeNo, RideText.clock(departure.table)))
+        Text(String(format: RideText.string("home.lastBus.scheduled"), row.routeNo, RideText.clock(departure.table, departure: departure.date, now: now)))
             .font(.tapso(.title3, .heavy))
             .foregroundStyle(TapsoColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
+        if let to = departure.to { line(String(format: RideText.string("route.timetable.to"), to)) }
         line(String(format: RideText.string("home.lastBus.origin"), departure.at))
         if row.directionAmbiguous {
             line(RideText.string("home.lastBus.ambiguous"))
         }
-        if let warning, warning.routeNo == row.routeNo {
+        if let warning, warning.matches(row, now: now) {
             HStack(spacing: TapsoSpace.sm) {
                 Label(String(format: RideText.string("home.lastBus.warn.on"), Self.clock(warning.fireAt)), systemImage: "bell.fill")
                     .font(.tapso(.footnote, .semibold))

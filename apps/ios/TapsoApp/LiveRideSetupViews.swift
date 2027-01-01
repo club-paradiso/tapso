@@ -170,13 +170,18 @@ struct LiveRouteSearchView: View {
                     Text("live.route.variants")
                         .font(.tapso(.subheadline, .semibold))
                         .foregroundStyle(TapsoColor.textSecondary)
-                    ForEach(routes) { route in
-                        Button {
-                            Task { await model.chooseLiveRoute(route) }
-                        } label: {
-                            LiveRouteRow(route: route)
+                    let groups = Dictionary(grouping: routes) {
+                        ($0.startStopName ?? "—") + " → " + ($0.endStopName ?? "—")
+                    }
+                    ForEach(groups.keys.sorted(), id: \.self) { ends in
+                        let members = groups[ends] ?? []
+                        if routes.count >= 6 {
+                            DisclosureGroup(ends + " (\(members.count))") {
+                                variants(members)
+                            }.padding(.vertical, TapsoSpace.xs)
+                        } else {
+                            variants(members)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -184,6 +189,30 @@ struct LiveRouteSearchView: View {
             LiveFailureNotice(failure: failure, retry: search)
         default:
             EmptyView()
+        }
+    }
+}
+
+extension LiveRouteSearchView {
+    private func variants(_ routes: [TransitAPIRoute]) -> some View {
+        ForEach(routes) { route in
+            Button {
+                Task { await model.chooseLiveRoute(route) }
+            } label: {
+                VStack(alignment: .leading) {
+                    LiveRouteRow(route: route)
+                    if let catalog = model.catalogIndex?.catalog, let variant = catalog.routes.first(where: { $0.routeId == route.routeId }) {
+                        let peers = catalog.routes.filter { other in routes.contains { $0.routeId == other.routeId } && other.routeId != variant.routeId }
+                        let interior = variant.stops.dropFirst().dropLast()
+                        let via = interior.first(where: { i in !peers.contains { $0.stops.contains(i) } }) ?? interior.dropFirst(interior.count / 2).first
+                        if let via {
+                            Text(String(format: RideText.string("boardFirst.trips.via"), catalog.stops[via].name) + " · " + variant.routeId)
+                                .font(.tapso(.footnote))
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 }

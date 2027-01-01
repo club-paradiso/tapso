@@ -5,7 +5,12 @@
  * publishes it (usually the trip's first stop), never at the rider's stop.
  */
 
-export interface ScheduledTime {
+export interface Run { time: string; from: string; to: string; start: number; end: number }
+export interface Destination { to?: string; through?: Run }
+export interface ScheduledTime extends Destination {
+  catalogVersion?: string;
+  spans?: { routeId: string; board: number; alight: number; time: string; from: string; to: string }[];
+  reach?: { points: string[]; terminal: number; runs: Run[] };
   table: string;
   clock: string;
   date: string;
@@ -45,15 +50,18 @@ export type NightGuardLine =
   | { direction: string; kind: "uncertain" };
 
 /**
- * Lines for the entries the server answered from an official table. A
- * conflicting, stale, undated or not-yet-effective table gives no line, and an
- * entry that claims a bus is operating (never sent) is dropped.
+ * Keep unanswerable directions visible, without a time.
  */
 export function nightGuardLines(view: NightGuardWire): NightGuardLine[] {
   if (view.label !== "OFFICIAL_DATED") return [];
   const lines: NightGuardLine[] = [];
   for (const entry of view.entries) {
-    if (entry.evidence !== "OFFICIAL_DATED" || entry.claimsOperating) continue;
+    if (entry.claimsOperating) continue;
+    if (entry.evidence !== "OFFICIAL_DATED" || entry.status === "unknown" || entry.status === "uncertain") {
+      if (!lines.some(l => l.direction === entry.direction && l.kind === "uncertain"))
+        lines.push({ direction: entry.direction, kind: "uncertain" });
+      continue;
+    }
     switch (entry.status) {
       case "scheduled_departures_remain":
         if (entry.next) lines.push({ direction: entry.direction, kind: "departuresRemain", time: entry.next });
@@ -63,9 +71,6 @@ export function nightGuardLines(view: NightGuardWire): NightGuardLine[] {
         break;
       case "last_scheduled_departed":
         if (entry.last) lines.push({ direction: entry.direction, kind: "lastDeparted", time: entry.last });
-        break;
-      case "uncertain":
-        lines.push({ direction: entry.direction, kind: "uncertain" });
         break;
       default:
         break;
@@ -124,7 +129,7 @@ export function displayClock(time: ScheduledTime, localDate: string): { text: st
 
 /* -------------------------------------------------------------- timetable */
 
-export interface TripEnd {
+export interface TripEnd extends Destination {
   time: string;
   from: string;
 }
@@ -165,18 +170,14 @@ export interface RouteTimetableWire {
 }
 
 /** What a timetable card may say about today, in the native card's order of precedence. */
-export type TimetableSummary =
-  | { kind: "today"; rows: RouteTimetableWire["today"]; stale: boolean }
-  | { kind: "withheld" }
-  | { kind: "unavailable" }
-  | { kind: "otherDays" };
-
-export function timetableSummary(view: RouteTimetableWire): TimetableSummary {
-  if (view.status === "source_conflict") return { kind: "withheld" };
-  if (view.status !== "available") return { kind: "unavailable" };
-  if (view.freshness === "stale" || view.freshness === "unknown") {
-    return view.today.length > 0 ? { kind: "today", rows: view.today, stale: true } : { kind: "unavailable" };
-  }
-  if (view.today.length === 0) return { kind: "otherDays" };
-  return { kind: "today", rows: view.today, stale: false };
+export function timetableSummary(view: RouteTimetableWire) {
+  const stale = !["fresh", "aging"].includes(view.freshness);
+  const available = view.status === "available";
+  const rows = available && !stale ? view.today : [];
+  const undated = available ? view.services.filter(s =>
+    s.status === "ok" && s.inEffect && s.applicability === "unstated" && (s.first || s.last)) : [];
+  const withheld = [...new Set(view.services.filter(s => s.status === "source_conflict").map(s => s.direction))];
+  const kind = view.status === "source_conflict" ? "withheld" : !available ? "unavailable"
+    : rows.length ? "today" : undated.length ? "undated" : "otherDays";
+  return { kind, rows, stale, undated, withheld };
 }

@@ -1,6 +1,9 @@
+import { stopLabel } from "../core/catalog.ts";
 import { useMemo, useState } from "react";
 import { useApp, useCatalog, useRide } from "../app/context.tsx";
-import { normalized, variantEnds } from "../core/catalog.ts";
+import { HomeCard } from "../ui/Schedule.tsx";
+import { HOME_KEY } from "../core/home.ts";
+import { normalized, placeName, variantEnds } from "../core/catalog.ts";
 import type { Language } from "../core/i18n.ts";
 import type { JourneyPlan } from "../core/rideStore.ts";
 import { IconSearch } from "../ui/Icons.tsx";
@@ -12,7 +15,7 @@ import { Banner, Empty, FailureBanner, Loading, RouteBadge } from "../ui/parts.t
  * the physical bus on the next screen.
  */
 export function Board({ routeId, destination, boarding }: { routeId: string; destination: number; boarding: number | null }) {
-  const { t, navigate, ride: controller, language } = useApp();
+  const { t, navigate, ride: controller, language, store } = useApp();
   const catalog = useCatalog();
   const ride = useRide();
   const [filter, setFilter] = useState("");
@@ -62,8 +65,8 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
       <div className="plan-head">
         <RouteBadge number={model.route.routeNo} large />
         <div>
-          <p className="kicker">{t("web.options.direction", model.ends.terminus)}</p>
-          <strong>{t("live.stops.fixedDestination", model.destinationStop.name)}</strong>
+          <p className="kicker">{t("web.options.direction", stopLabel(model.ends.terminus))}</p>
+          <strong>{t("live.stops.fixedDestination", stopLabel(model.destinationStop.name))}</strong>
         </div>
       </div>
       <h1 className="page-title" style={{ marginTop: 28 }}>{t("web.boarding.title")}</h1>
@@ -94,10 +97,14 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
                     onChange={() => setSelected(stop.sequence)}
                   />
                   <span className="row-main">
-                    <span className="row-title">{stop.name}</span>
+                    <span className="row-title">{stopLabel(stop.name)}</span>
                     <span className="row-sub">{t("web.boarding.order", stop.position + 1)} · {t("boarding.stopsToDestination", toGo)}</span>
                   </span>
                 </label>
+                {chosen && chosen.sequence === stop.sequence && store.get(HOME_KEY) === placeName(model.destinationStop.name) && (
+                  <HomeCard routeNo={model.route.routeNo} version={catalog.catalog!.catalogVersion}
+                    path={{routeId, board:chosen.position, home:model.destinationStop.position}} />
+                )}
               </li>
             );
           })}
@@ -107,7 +114,7 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
 
       <div className="sticky-actions">
         {ride.fatal && !creating && <FailureBanner failure={ride.fatal} t={t} />}
-        {ride.ride && <Banner tone="checking">{t("web.home.activeRide")}: {ride.ride.plan.routeNo} → {ride.ride.plan.destination.name}</Banner>}
+        {ride.ride && <Banner tone="checking">{t("web.home.activeRide")}: {ride.ride.plan.routeNo} → {stopLabel(ride.ride.plan.destination.name)}</Banner>}
         <label className="toggle">
           <span>{t("web.boarding.onBoard")}</span>
           <input type="checkbox" checked={onBoard} onChange={(event) => setOnBoard(event.target.checked)} />
@@ -115,7 +122,7 @@ export function Board({ routeId, destination, boarding }: { routeId: string; des
         <button type="button" className="button block" disabled={!chosen || creating} aria-busy={creating} onClick={() => void start()}>
           {creating ? (<><span className="spinner" aria-hidden="true" />{ride.creationReplaying ? t("web.start.retrying") : t("web.start.creating")}</>) : ride.ride ? t("web.home.activeRide.open") : t("web.boarding.start")}
         </button>
-        {chosen && <p className="fine summary">{chosen.name} → {model.destinationStop.name} · {t("boarding.stopsToDestination", model.destinationStop.position - chosen.position)}</p>}
+        {chosen && <p className="fine summary">{stopLabel(chosen.name)} → {stopLabel(model.destinationStop.name)} · {t("boarding.stopsToDestination", model.destinationStop.position - chosen.position)}</p>}
       </div>
     </>
   );

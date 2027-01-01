@@ -106,6 +106,9 @@ final class TapsoAppModel {
     /// The rider's home stop place (`HomeReturn`): on the phone only.
     private(set) var home: SavedHome?
     /// The last-bus warning scheduled on this phone, if any.
+    @ObservationIgnored private var homeGeneration = 0
+    @ObservationIgnored private var warningBusy = false
+    @ObservationIgnored private var homeCleanup: Task<Void, Never>?
     private(set) var homeWarning: HomeWarning?
     /// The rider asked for a warning and notifications are not allowed.
     private(set) var homeWarningDenied = false
@@ -212,7 +215,9 @@ final class TapsoAppModel {
         self.homeWarnings = homeWarnings ?? SystemHomeWarningScheduler()
         self.home = store.loadHome()
         // A warning whose moment has passed has nothing left to say.
-        self.homeWarning = store.loadHomeWarning().flatMap { $0.fireAt > Date() ? $0 : nil }
+        let savedWarning = store.loadHomeWarning()
+        self.homeWarning = savedWarning.flatMap { $0.fireAt > Date() ? $0 : nil }
+        if let savedWarning, savedWarning.fireAt <= Date() { store.saveHomeWarning(nil) }
         self.locationSampler = locationSampler ?? RideLocationSampler()
         self.readsInBackgroundOverride = readsInBackground
         self.catalogFile = catalogFile ?? .standard
@@ -430,6 +435,8 @@ final class TapsoAppModel {
         screenshotImport = .reading
         let importer = screenshotImporter
         screenshotTask = Task { [weak self] in
+            await self?.routeCatalog.useCatalog(self?.catalogIndex?.catalog)
+            guard !Task.isCancelled else { return }
             let result = await work(importer)
             guard !Task.isCancelled else { return }
             self?.finishScreenshotImport(result)
@@ -1470,6 +1477,7 @@ final class TapsoAppModel {
     }
 
     func saveHome(_ place: DestinationPlace) {
+        if home != nil && !isHome(place.name) { clearHomeReminders() }
         let saved = SavedHome(placeName: place.name, savedAt: Date())
         home = saved
         store.saveHome(saved)
@@ -1479,8 +1487,32 @@ final class TapsoAppModel {
     func removeHome() async {
         home = nil
         store.saveHome(nil)
-        await cancelHomeWarning()
+        clearHomeReminders()
+        await waitForHomeCleanup()
         if path.last == .homeSetup { path.removeLast() }
+    }
+
+    private func clearHomeReminders() {
+        homeGeneration += 1
+        homeWarning = nil
+        homeWarningDenied = false
+        store.saveHomeWarning(nil)
+        let previous = homeCleanup
+        homeCleanup = Task {
+            await previous?.value
+            await homeWarnings.cancel()
+            if (pinnedReturn?.routeID ?? returnReminders?.current?.attributes.routeID)?.hasPrefix("home:") == true {
+                await unpinReturnReminder()
+            }
+        }
+    }
+
+    func waitForHomeCleanup() async { await homeCleanup?.value }
+
+    func expireHomeWarning(now: Date = Date()) {
+        guard let warning = homeWarning, warning.fireAt <= now else { return }
+        homeWarning = nil
+        store.saveHomeWarning(nil)
     }
 
     func isHome(_ placeName: String) -> Bool {
@@ -1498,15 +1530,15 @@ final class TapsoAppModel {
     /// Route numbers whose timetable is read for one trips screen: each is one request.
     static let homeLastBusRouteBudget = 6
 
-    private static func homeRoutes(_ trips: [TripOption]) -> [(routeNo: String, terminus: String?)] {
+    private static func homeRoutes(_ trips: [TripOption]) -> [(routeNo: String, paths: [HomeReturn.Path])] {
         var order: [String] = []
-        var termini: [String: Set<String>] = [:]
+        var paths: [String: [HomeReturn.Path]] = [:]
         for trip in trips {
-            if termini[trip.route.routeNo] == nil { order.append(trip.route.routeNo) }
-            termini[trip.route.routeNo, default: []].insert(trip.terminus)
+            let number = trip.route.routeNo
+            if paths[number] == nil { order.append(number) }
+            paths[number, default: []].append(.init(routeID: trip.route.routeId, board: trip.boardingPosition, home: trip.destinationPosition))
         }
-        // One terminus per number tells the timetable's directions apart; several do not.
-        return order.prefix(homeLastBusRouteBudget).map { ($0, termini[$0]?.count == 1 ? termini[$0]?.first : nil) }
+        return order.prefix(homeLastBusRouteBudget).map { ($0, paths[$0] ?? []) }
     }
 
     func loadHomeLastBus(for trips: [TripOption]) async {
@@ -1519,7 +1551,7 @@ final class TapsoAppModel {
     /// The timetable's reading per route number on the trips screen, in screen order.
     func homeLastBusRows(for trips: [TripOption], now: Date = Date()) -> [HomeLastBus] {
         Self.homeRoutes(trips).map { route in
-            HomeReturn.lastBus(routeNo: route.routeNo, terminus: route.terminus, view: nightGuards[route.routeNo]?.view, now: now)
+            HomeReturn.lastBus(routeNo: route.routeNo, paths: route.paths, version: catalogIndex?.catalog.catalogVersion, view: nightGuards[route.routeNo]?.view, now: now)
         }
     }
 
@@ -1531,12 +1563,22 @@ final class TapsoAppModel {
         guard case let .scheduled(departure) = row.advice,
               let fireAt = HomeReturn.warningDate(for: row, leadMinutes: leadMinutes, now: now)
         else { return }
-        let clock = RideText.clock(departure.table)
+        guard !warningBusy else { return }
+        warningBusy = true
+        defer { warningBusy = false }
+        let generation = homeGeneration
+        await waitForHomeCleanup()
+        guard generation == homeGeneration else { return }
+        let clock = RideText.clock(departure.table, departure: departure.date, now: now)
         let scheduled = await homeWarnings.schedule(
             at: fireAt,
             title: String(format: RideText.string("home.lastBus.notify.title"), leadMinutes),
             body: String(format: RideText.string("home.lastBus.notify.body"), row.routeNo, clock)
         )
+        guard generation == homeGeneration else {
+            if scheduled { await homeWarnings.cancel() }
+            return
+        }
         homeWarningDenied = !scheduled
         guard scheduled else { return }
         let warning = HomeWarning(routeNo: row.routeNo, table: departure.table, fireAt: fireAt, leadMinutes: leadMinutes)
@@ -1545,9 +1587,10 @@ final class TapsoAppModel {
     }
 
     func cancelHomeWarning() async {
-        await homeWarnings.cancel()
+        homeGeneration += 1
         homeWarning = nil
         store.saveHomeWarning(nil)
+        await homeWarnings.cancel()
     }
 
     /// Whether the Lock Screen countdown can start for this row: the moment to be at the stop
@@ -1564,15 +1607,22 @@ final class TapsoAppModel {
             startStopName: boardingName,
             endStopName: home.placeName,
             beAtStopByText: HomeLastBusCard.clock(beAtStopBy),
-            lastDeparture: departure.table
+            lastDeparture: departure.table,
+            departureDate: departure.date
         )
         return (attributes, TapsoReturnAttributes.ContentState(startedAt: now, beAtStopBy: beAtStopBy))
     }
 
     func pinHomeCountdown(_ row: HomeLastBus, boardingName: String, now: Date = Date()) async {
-        guard let reminder = homeCountdown(for: row, boardingName: boardingName, now: now), let returnReminders else { return }
+        let generation = homeGeneration
+        await waitForHomeCleanup()
+        guard generation == homeGeneration, let reminder = homeCountdown(for: row, boardingName: boardingName, now: now), let returnReminders else { return }
         do {
             try await returnReminders.start(attributes: reminder.attributes, state: reminder.state)
+            guard generation == homeGeneration else {
+                await returnReminders.end()
+                return
+            }
             pinnedReturn = PinnedReturn(routeID: reminder.attributes.routeID, beAtStopBy: reminder.state.beAtStopBy)
             returnReminderUnavailable = false
         } catch {
@@ -1670,6 +1720,13 @@ final class TapsoAppModel {
         guard !number.isEmpty, number.count <= 16 else {
             liveRouteSearch = .idle
             return
+        }
+        if let data = catalogIndex?.catalog {
+            let cached = data.routes.filter { $0.routeNo == number }.map(data.apiRoute)
+            if !cached.isEmpty {
+                liveRouteSearch = .results(number, cached)
+                return
+            }
         }
         liveRouteSearch = .loading(number)
         do {
@@ -2133,6 +2190,7 @@ final class TapsoAppModel {
     }
 
     func rideSceneChanged(isActive: Bool) async {
+        if isActive { expireHomeWarning() }
         rideInForeground = isActive
         if isActive && isLiveRide { updateKeepAlive() }
         trace("lifecycle", detail: isActive ? "active" : "inactive")
